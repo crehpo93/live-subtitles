@@ -185,7 +185,17 @@ const RULES = [
 // The translator tends to drop a short sentence that shares a line with another,
 // so each sentence is translated alone.
 export function sentences(text) {
-  return text.split(/(?<=[.?!])(?<!\b(?:Mr|Mrs|Ms|Dr|St|Jr|Sr|vs)\.) +(?=[A-Z0-9])/).filter(Boolean);
+  // No lookbehind here: Safari before 16.4 cannot read it.
+  const found = [];
+  let from = 0;
+  for (const gap of text.matchAll(/[.?!] +(?=[A-Z0-9])/g)) {
+    const end = gap.index + 1;
+    if (/\b(?:Mr|Mrs|Ms|Dr|St|Jr|Sr|vs)\.$/.test(text.slice(from, end))) continue;
+    found.push(text.slice(from, end));
+    from = gap.index + gap[0].length;
+  }
+  found.push(text.slice(from));
+  return found.filter(Boolean);
 }
 
 export function plainEnglish(text) {

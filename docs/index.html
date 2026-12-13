@@ -33,7 +33,8 @@ body {
 #intro { max-width: 34em; }
 #intro h1 { font-size: clamp(32px, 7vw, 52px); line-height: 1.08; margin: 0 0 16px; text-wrap: balance; }
 #intro p { color: #d6d6d6; margin: 0 0 12px; }
-footer { border-top: 1px solid #2c2c2c; padding: 10px clamp(12px, 3vw, 32px) 12px; }
+/* At the top on purpose: Safari on iPhone can cover the bottom of a page with its own toolbar. */
+header { flex: none; border-bottom: 1px solid #2c2c2c; padding: 10px clamp(12px, 3vw, 32px) 12px; }
 #status { margin: 0 0 8px; color: var(--dim); font-size: 15px; }
 #status.problem { color: #ffb3a7; }
 progress { display: block; width: 100%; height: 6px; margin-bottom: 10px; accent-color: var(--yellow); }
@@ -63,15 +64,7 @@ dialog button.go { background: var(--yellow); color: #000; font-weight: 700; }
 </style>
 </head>
 <body>
-<main id="lines" aria-live="polite">
-  <section id="intro">
-    <h1>Speak English, read Spanish</h1>
-    <p>Put the phone or iPad near the person speaking. Spanish subtitles appear here as they talk.</p>
-    <p id="privacy"></p>
-    <p id="standalone" hidden><strong>Opened from the Home Screen?</strong> Listening may not work here. If it doesn't, open this page in Safari.</p>
-  </section>
-</main>
-<footer>
+<header>
   <p id="status" role="status"></p>
   <progress id="bar" max="100" value="0" aria-label="Translator download" hidden></progress>
   <form id="typing" hidden>
@@ -87,7 +80,15 @@ dialog button.go { background: var(--yellow); color: #000; font-weight: 700; }
     <button id="type" aria-pressed="false">Type</button>
     <button id="clear">Clear</button>
   </div>
-</footer>
+</header>
+<main id="lines" aria-live="polite">
+  <section id="intro">
+    <h1>Speak English, read Spanish</h1>
+    <p>Put the phone or iPad near the person speaking. Spanish subtitles appear here as they talk.</p>
+    <p id="privacy"></p>
+    <p id="standalone" hidden><strong>Opened from the Home Screen?</strong> Listening may not work here. If it doesn't, open this page in Safari.</p>
+  </section>
+</main>
 <dialog id="name-dialog" aria-labelledby="name-title">
   <form id="name-form">
     <h2 id="name-title"></h2>

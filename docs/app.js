@@ -34,6 +34,15 @@ box.addEventListener('scroll', () => {
 const toNewest = () => { if (following && lines.size) box.scrollTop = box.scrollHeight; };
 new ResizeObserver(toNewest).observe(box); // turning the phone, or the keyboard opening
 
+// Safari can report a page height that runs under its toolbar, which would hide
+// the newest line, so use the height that is really visible.
+const view = window.visualViewport;
+function fitScreen() {
+  if (view && Math.abs(view.scale - 1) < 0.01) document.body.style.height = `${view.height}px`;
+}
+view?.addEventListener('resize', fitScreen);
+fitScreen();
+
 function follow(change) {
   change();
   toNewest();
