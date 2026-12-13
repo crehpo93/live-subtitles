@@ -6,26 +6,25 @@ import { tidy } from './segmenter.js';
 
 env.allowLocalModels = false;
 
-const EXPECTED_BYTES = 113e6;
 let translator = null;
 let busy = false;
 let live = null;      // only the newest guess is worth translating
+let restUntil = 0;    // guesses wait their turn, so a settled line rarely has to
+let timer = null;
 const finals = [];    // settled lines are all translated, in order
 const recent = new Map(); // sentence -> Spanish, so a settled guess is not redone
 
 async function load() {
   const files = new Map();
-  let shown = -1;
   translator = await pipeline('translation', 'Xenova/opus-mt-en-es', {
     dtype: 'q8',
     device: 'wasm',
     progress_callback: (p) => {
       if (p.status !== 'progress' || !p.file) return;
       files.set(p.file, p.loaded || 0);
-      let sum = 0;
-      for (const n of files.values()) sum += n;
-      const percent = Math.min(99, Math.floor((sum / EXPECTED_BYTES) * 100));
-      if (percent > shown) postMessage({ type: 'progress', percent: (shown = percent) });
+      let loaded = 0;
+      for (const n of files.values()) loaded += n;
+      postMessage({ type: 'progress', loaded });
     },
   });
   await translator('Hello.', { max_new_tokens: 8 }); // warm up so the first line is quick
@@ -36,7 +35,14 @@ async function pump() {
   if (busy || !translator) return;
   busy = true;
   while (finals.length || live) {
+    const rest = restUntil - performance.now();
+    if (!finals.length && !live.likely && rest > 0) {
+      clearTimeout(timer);
+      timer = setTimeout(pump, rest);
+      break;
+    }
     const job = finals.shift() || live;
+    const began = performance.now();
     if (job === live) live = null;
     try {
       const spanish = [];
@@ -51,6 +57,7 @@ async function pump() {
         spanish.push(recent.get(sentence));
       }
       postMessage({ type: 'translation', line: job.line, final: job.final, text: spanish.join(' ') });
+      if (!job.final) restUntil = performance.now() + (performance.now() - began) * 1.2;
     } catch (e) {
       postMessage({ type: 'failed', line: job.line, final: job.final, message: String(e?.message || e) });
     }

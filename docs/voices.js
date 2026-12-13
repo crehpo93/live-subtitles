@@ -1,6 +1,7 @@
 // Voices mode: streams the microphone to Soniox, which returns the words, who
 // spoke them (as numbers) and the Spanish.
 import { Conversation } from './conversation.js';
+import { Microphone } from './mic.js';
 
 const ADDRESS = 'wss://stt-rt.soniox.com/transcribe-websocket';
 const MAX_QUEUE = 100;            // 10 seconds of audio kept while (re)connecting
@@ -33,8 +34,7 @@ const settings = (names) => ({
 
 export class VoiceSession {
   #socket = null;
-  #audio = null;
-  #stream = null;
+  #mic = new Microphone();
   #queue = [];
   #running = false;
   #retries = 0;
@@ -51,22 +51,11 @@ export class VoiceSession {
   // Call straight from a tap: iPhones only allow audio to start that way.
   async start() {
     this.#running = true;
-    this.#audio = new (window.AudioContext || window.webkitAudioContext)();
-    this.#audio.resume().catch(() => {});
     try {
-      this.#stream = await navigator.mediaDevices.getUserMedia({
-        // Call-style processing favours one close voice; a room needs them all.
-        audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true },
-      });
-      await this.#audio.audioWorklet.addModule('./mic-worklet.js');
-    } catch (e) {
-      return this.#end(e?.name === 'NotAllowedError' ? 'blocked' : 'no-mic');
+      await this.#mic.start({ onPiece: (piece) => this.#send(piece), onLost: () => this.#end('no-mic') });
+    } catch (reason) {
+      return this.#end(reason);
     }
-    if (!this.#running) return this.#releaseMic();
-    const mic = new AudioWorkletNode(this.#audio, 'mic', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
-    mic.port.onmessage = ({ data }) => this.#send(data);
-    this.#audio.createMediaStreamSource(this.#stream).connect(mic);
-    this.#stream.getAudioTracks()[0].onended = () => this.#end('no-mic');
     this.#lastHeard = Date.now();
     this.#quietTimer = setInterval(() => {
       if (Date.now() - this.#lastHeard > QUIET_LIMIT) this.#end('quiet');
@@ -135,17 +124,11 @@ export class VoiceSession {
     if (this.#queue.length > MAX_QUEUE) this.#queue.shift();
   }
 
-  #releaseMic() {
-    clearInterval(this.#quietTimer);
-    this.#stream?.getTracks().forEach((t) => { t.onended = null; t.stop(); });
-    this.#audio?.close().catch(() => {});
-    this.#stream = this.#audio = null;
-  }
-
   #end(reason) {
     if (!this.#running) return;
     this.#running = false;
-    this.#releaseMic();
+    clearInterval(this.#quietTimer);
+    this.#mic.stop();
     const socket = this.#socket;
     if (socket?.readyState === WebSocket.OPEN) {
       socket.send(''); // ask for the last words, then let it close itself

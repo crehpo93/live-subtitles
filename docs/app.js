@@ -1,9 +1,13 @@
 import { Segmenter, tidy } from './segmenter.js';
 import { VoiceSession } from './voices.js';
+import { Microphone } from './mic.js';
 
 const $ = (id) => document.getElementById(id);
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+// iPhones do not offer speech recognition to Home Screen apps, so there the
+// page listens by itself. Adding ?app to the address does the same anywhere.
+const OWN_EARS = standalone || !Recognition || new URLSearchParams(location.search).has('app');
 const MAX_LINES = 200;
 
 const store = {
@@ -83,57 +87,94 @@ function lineFor(english) {
   return current;
 }
 
-const segmenter = new Segmenter({
-  onLive(text) {
-    const line = lineFor(text);
-    worker?.postMessage({ type: 'translate', line: line.id, final: false, text });
-  },
-  onFinal(text) {
-    const line = lineFor(tidy(text));
-    current = null;
-    worker?.postMessage({ type: 'translate', line: line.id, final: true, text });
-  },
-});
+function showSpeaking(text, likely = false) {
+  const line = lineFor(text);
+  worker?.postMessage({ type: 'translate', line: line.id, final: false, likely, text });
+}
 
-// ---------- Translator ----------
+function showSpoken(text) {
+  const line = lineFor(tidy(text));
+  current = null;
+  worker?.postMessage({ type: 'translate', line: line.id, final: true, text });
+}
 
-let worker = null;
-let translatorReady = false;
+const segmenter = new Segmenter({ onLive: showSpeaking, onFinal: showSpoken });
+
+// What the page heard by itself.
+function showHeard(data) {
+  if (data.type === 'trouble') return console.error(data.message);
+  if (data.type !== 'heard') return;
+  if (!data.final) return showSpeaking(data.text, data.likely);
+  if (data.text) return showSpoken(data.text);
+  if (current) removeLine(current); // it turned out to be noise
+  current = null;
+}
+
+// ---------- Models that run on this device ----------
+
+let worker = null;        // translates
+let ears = null;          // listens, when the page has to do that itself
+let translatorReady = false; // everything needed has loaded
+const loaded = { worker: 0, ears: 0 };
+const TOTAL = OWN_EARS ? 176e6 : 113e6;
+const SAVED = OWN_EARS ? 'app-saved' : 'translator-saved';
 
 function loadTranslator() {
   if (worker) return;
   $('main').disabled = true;
   $('main').textContent = 'Getting ready…';
-  say('Loading the Spanish translator…');
-  worker = new Worker('./worker.js', { type: 'module' });
-  worker.onerror = () => translatorFailed();
-  worker.onmessage = ({ data }) => {
-    if (data.type === 'worker-ready') worker.postMessage({ type: 'load' });
+  say('Loading…');
+  // One after the other: an iPhone may not have the memory to load both at once.
+  worker = loadModel('./worker.js', 'worker', () => {
+    if (OWN_EARS) ears = loadModel('./ears.js', 'ears', allLoaded);
+    else allLoaded();
+  }, (data) => {
+    if (data.type === 'translation' || data.type === 'failed') showTranslation(data);
+  });
+}
+
+function loadModel(file, name, whenReady, onMessage = showHeard) {
+  const model = new Worker(file, { type: 'module' });
+  model.onerror = () => translatorFailed();
+  model.onmessage = ({ data }) => {
+    if (data.type === 'worker-ready') model.postMessage({ type: 'load' });
     else if (data.type === 'progress') {
-      if (voicesOn()) return;
-      $('bar').hidden = false;
-      $('bar').value = data.percent;
-      say(`Loading the Spanish translator… ${data.percent}%`);
-    } else if (data.type === 'ready') {
-      translatorReady = true;
-      store.set('translator-saved', '1');
-      navigator.storage?.persist?.().catch(() => {});
-      $('bar').hidden = true;
-      if (!voiceSession) showIdle();
-    } else if (data.type === 'load-error') translatorFailed(data.message);
-    else if (data.type === 'translation' || data.type === 'failed') showTranslation(data);
+      loaded[name] = data.loaded;
+      if (!voicesOn()) showProgress();
+    } else if (data.type === 'ready') whenReady();
+    else if (data.type === 'load-error') translatorFailed(data.message);
+    else onMessage(data);
   };
+  return model;
+}
+
+function showProgress() {
+  const percent = Math.min(99, Math.floor(((loaded.worker + loaded.ears) / TOTAL) * 100));
+  if ($('bar').value >= percent && !$('bar').hidden) return;
+  $('bar').hidden = false;
+  $('bar').value = percent;
+  say(`Loading… ${percent}%`);
+}
+
+function allLoaded() {
+  translatorReady = true;
+  store.set(SAVED, '1');
+  navigator.storage?.persist?.().catch(() => {});
+  $('bar').hidden = true;
+  if (!voiceSession) showIdle();
 }
 
 function translatorFailed(message) {
-  if (translatorReady) return say('The translator stopped. Reload the page to continue.', true);
   if (message) console.error(message);
+  if (translatorReady) return say('The translator stopped. Close and reopen this page to continue.', true);
   worker?.terminate();
-  worker = null;
+  ears?.terminate();
+  worker = ears = null;
+  loaded.worker = loaded.ears = $('bar').value = 0;
   $('bar').hidden = true;
   $('main').disabled = false;
   $('main').textContent = 'Try again';
-  say('The translator did not load. Check the internet connection and try again.', true);
+  say('The download did not finish. Check the internet connection and try again.', true);
 }
 
 function showTranslation(data) {
@@ -190,9 +231,7 @@ function listen() {
     if (r !== recogniser) return;
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
       stop();
-      say(standalone
-        ? 'Speech does not work from this Home Screen icon. Open the page in Safari instead.'
-        : 'Microphone or speech recognition is blocked. Allow the microphone for this page, and turn on Dictation in Settings › General › Keyboard.', true);
+      say('Microphone or speech recognition is blocked. Allow the microphone for this page, and turn on Dictation in Settings › General › Keyboard.', true);
     } else if (e.error === 'audio-capture') {
       stop();
       say('No microphone is available. Close other apps that use it and try again.', true);
@@ -216,7 +255,42 @@ function listen() {
   r.start();
 }
 
+const mic = new Microphone();
+let micWatch = null;
+
+function listenHere() {
+  let pieces = 0;
+  let lastPiece = 0;
+  mic.start({
+    onPiece(piece) {
+      if (!pieces++) say('Listening for English…');
+      lastPiece = Date.now();
+      ears.postMessage({ type: 'audio', piece }, [piece]);
+    },
+    onLost: () => giveUp('no-mic'),
+  }).then(() => {
+    // A call or another app can cut the sound without any warning.
+    lastPiece = Date.now();
+    clearInterval(micWatch);
+    micWatch = setInterval(() => {
+      if (!document.hidden && Date.now() - lastPiece > 3000) giveUp(pieces ? 'no-mic' : 'silent');
+    }, 1000);
+  }, (reason) => { if (reason !== 'stopped') giveUp(reason); });
+}
+
+function giveUp(reason) {
+  stop();
+  say(STOPPED[reason], true);
+}
+
+function stopListeningHere() {
+  clearInterval(micWatch);
+  mic.stop();
+  ears?.postMessage({ type: 'finish' });
+}
+
 function tryListen() {
+  if (OWN_EARS) return listenHere();
   try {
     listen();
   } catch (e) {
@@ -243,6 +317,7 @@ function stop() {
   const r = recogniser;
   recogniser = null;
   try { r?.abort(); } catch { /* already stopped */ }
+  if (OWN_EARS) stopListeningHere();
   segmenter.endSession();
   keepAwake(false);
   showIdle();
@@ -257,13 +332,8 @@ function showIdle() {
     return say('Voices mode is ready. Tap Start.');
   }
   if (!translatorReady) {
-    $('main').textContent = 'Download translator';
-    return say('The translator downloads once, about 110 MB. Wi-Fi is best.');
-  }
-  if (!Recognition) {
-    $('main').hidden = true;
-    openTyping();
-    return say('This browser cannot listen. Open the page in Safari, or type below.', true);
+    $('main').textContent = OWN_EARS ? 'Download' : 'Download translator';
+    return say(`Downloads once, about ${OWN_EARS ? 170 : 110} MB. Wi-Fi is best.`);
   }
   $('main').textContent = 'Start';
   say('Ready. Tap Start, then speak English.');
@@ -277,6 +347,7 @@ document.addEventListener('visibilitychange', () => {
   }
   if (!wanted) return;
   if (document.hidden) {
+    if (OWN_EARS) stopListeningHere();
     try { recogniser?.abort(); } catch { /* already stopped */ }
   } else {
     keepAwake(true);
@@ -302,6 +373,7 @@ const STOPPED = {
   credit: 'Your Soniox credit or budget has run out. Add credit there, or turn Voices off.',
   service: 'The speech service refused the request. Turn Voices off to keep going.',
   connection: 'The connection was lost. Check the internet and tap Start.',
+  silent: 'The microphone did not start. Tap Start again.',
 };
 
 let voiceSession = null;
@@ -413,7 +485,9 @@ function showMode() {
   if (on) $('typing').hidden = true;
   $('privacy').textContent = on
     ? 'Voices mode sends the audio to Soniox, which writes it down, tells the voices apart and translates it. Let people know before you start.'
-    : "Translation happens on this device. Safari's speech recognition may send the audio to Apple to turn it into text.";
+    : OWN_EARS
+      ? 'Listening and translation both happen on this device. No audio is sent anywhere.'
+      : "Translation happens on this device. Safari's speech recognition may send the audio to Apple to turn it into text.";
 }
 
 $('voices').onclick = () => {
@@ -442,12 +516,12 @@ function setVoices(on) {
   if (wanted || voiceSession) stop();
   store.set('voices', on ? '1' : '0');
   showMode();
-  if (!on && !translatorReady && store.get('translator-saved', '') === '1') loadTranslator();
+  if (!on && !translatorReady && store.get(SAVED, '') === '1') loadTranslator();
   else if (on || !worker || translatorReady) showIdle();
   else {
     $('main').disabled = true;
     $('main').textContent = 'Getting ready…';
-    say('Loading the Spanish translator…');
+    say('Loading…');
   }
 }
 
@@ -506,7 +580,7 @@ $('typing').onsubmit = (e) => {
 
 // ---------- First screen ----------
 
-if (standalone) $('standalone').hidden = false;
+$('install').hidden = standalone || !/iPhone|iPad|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints < 2;
 showMode();
-if (!voicesOn() && store.get('translator-saved', '') === '1') loadTranslator();
+if (!voicesOn() && store.get(SAVED, '') === '1') loadTranslator();
 else showIdle();

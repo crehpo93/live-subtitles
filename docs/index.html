@@ -6,6 +6,12 @@
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
 <title>Live Spanish subtitles</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Subtitles">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
 :root { color-scheme: dark; --size: 34px; --yellow: #ffe14a; --dim: #a9a9a9; --panel: #1c1c1c; }
 * { box-sizing: border-box; min-width: 0; }
@@ -86,7 +92,7 @@ dialog button.go { background: var(--yellow); color: #000; font-weight: 700; }
     <h1>Speak English, read Spanish</h1>
     <p>Put the phone or iPad near the person speaking. Spanish subtitles appear here as they talk.</p>
     <p id="privacy"></p>
-    <p id="standalone" hidden><strong>Opened from the Home Screen?</strong> Listening may not work here. If it doesn't, open this page in Safari.</p>
+    <p id="install" hidden><strong>To use it as an app:</strong> tap Share, then Add to Home Screen, and leave Open as Web App on. Then open it from the new icon and download there.</p>
   </section>
 </main>
 <dialog id="name-dialog" aria-labelledby="name-title">
