@@ -1,5 +1,6 @@
 // Plays recordings from dev/audio into the app as if they came from the
-// microphone, and reports what was shown and how long it took.
+// microphone, and reports what was shown and how long it took. Sounds can also be
+// given directly, as 16 kHz Float32Arrays.
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let context, out;
 const held = []; // otherwise the browser may clear a sound away while it plays
@@ -35,9 +36,13 @@ export async function play(names, { gap = 1500, volume = 1 } = {}) {
   }, 30);
   const spoken = [];
   for (const name of names) {
-    const bytes = await (await fetch(`/__audio/${name}.wav`)).arrayBuffer();
     const source = context.createBufferSource();
-    source.buffer = await context.decodeAudioData(bytes);
+    if (typeof name === 'string') {
+      source.buffer = await context.decodeAudioData(await (await fetch(`/__audio/${name}.wav`)).arrayBuffer());
+    } else {
+      source.buffer = context.createBuffer(1, name.length, 16000);
+      source.buffer.copyToChannel(name, 0);
+    }
     const level = context.createGain();
     level.gain.value = volume;
     source.connect(level).connect(out);
@@ -45,7 +50,7 @@ export async function play(names, { gap = 1500, volume = 1 } = {}) {
     const began = Math.round(performance.now() - start);
     source.start();
     await new Promise((r) => { source.onended = r; });
-    spoken.push([name, began, Math.round(performance.now() - start)]);
+    spoken.push([typeof name === 'string' ? name : 'sound', began, Math.round(performance.now() - start)]);
     await wait(gap);
   }
   await wait(4000);
@@ -53,7 +58,7 @@ export async function play(names, { gap = 1500, volume = 1 } = {}) {
   return {
     spoken,
     lines: [...document.querySelectorAll('.line')].map((l) => ({
-      en: l.querySelector('.en').textContent, es: l.querySelector('.es').textContent, ...seen.get(l),
+      who: l.querySelector('.who')?.textContent, en: l.querySelector('.en').textContent, es: l.querySelector('.es').textContent, ...seen.get(l),
     })),
   };
 }

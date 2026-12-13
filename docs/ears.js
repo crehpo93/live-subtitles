@@ -1,7 +1,7 @@
 // Listens on the device itself: finds where someone is speaking, then writes
 // down what they said in English. Used as a Home Screen app, where iPhones do
 // not offer their own speech recognition. No audio leaves the device.
-import { AutoModel, Tensor, pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+import { AutoModel, AutoProcessor, Tensor, pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
 env.allowLocalModels = false;
 
@@ -15,8 +15,13 @@ const LEAD_IN = 0.3 * RATE;        // kept from before speech was noticed
 const SHORTEST = 0.25 * RATE;      // anything briefer is a click or cough
 const LONGEST = 9 * RATE;          // talking non-stop: cut at the quietest recent moment
 const LIVE_EVERY = 0.6 * RATE;
+const VOICE_MODEL = 'onnx-community/wespeaker-voxceleb-resnet34-LM';
+const VOICE_FRAMES = Math.round((3 * RATE) / FRAME); // enough to know a voice by
 
 let detector, writer;
+let voices = null;                 // describes whose voice it is, when that is wanted
+let voicesWanted = false;
+let phraseNumber = 0;
 let memory;                        // the detector's running state
 const rate = new Tensor('int64', [BigInt(RATE)], []);
 
@@ -31,6 +36,12 @@ let guess = { spoken: 0, text: '' }; // the latest guess, and how much speech it
 let liveCost = 0;                  // how long the last guess took, in samples
 let working = false;
 let finish = false;
+
+async function loadVoices(progress_callback) {
+  const prepare = await AutoProcessor.from_pretrained(VOICE_MODEL);
+  const model = await AutoModel.from_pretrained(VOICE_MODEL, { dtype: 'q8', device: 'wasm', progress_callback });
+  voices = async (sound) => Object.values(await model(await prepare(sound)))[0].data.slice();
+}
 
 async function load() {
   const files = new Map();
@@ -47,6 +58,7 @@ async function load() {
   writer = await pipeline('automatic-speech-recognition', 'onnx-community/moonshine-base-ONNX', {
     dtype: 'q8', device: 'wasm', progress_callback,
   });
+  if (voicesWanted) await loadVoices(progress_callback);
   reset();
   await writer(new Float32Array(RATE), { max_new_tokens: 2 }); // warm up
   postMessage({ type: 'ready' });
@@ -118,10 +130,15 @@ function quietestRecent() {
 
 async function settle(count) {
   const said = phrase.slice(0, count);
+  const voiced = said.filter((_, i) => likelihoods[i] > SPEECH).slice(0, VOICE_FRAMES);
   const enough = spoken >= SHORTEST;
   const ready = count === phrase.length && guess.spoken === spoken ? guess.text : null;
   newPhrase(phrase.slice(count), likelihoods.slice(count));
-  postMessage({ type: 'heard', final: true, text: enough ? ready ?? await write(said) : '' });
+  const text = enough ? ready ?? await write(said) : '';
+  const number = ++phraseNumber;
+  postMessage({ type: 'heard', final: true, text, phrase: number });
+  if (!text || !voicesWanted || !voices || voiced.length * FRAME < RATE / 2) return;
+  postMessage({ type: 'voice', phrase: number, voice: await voices(join(voiced)), seconds: (voiced.length * FRAME) / RATE });
 }
 
 async function work() {
@@ -156,6 +173,7 @@ async function work() {
 
 onmessage = ({ data }) => {
   if (data.type === 'load') {
+    voicesWanted = data.voices;
     load().catch((e) => postMessage({ type: 'load-error', message: String(e?.message || e) }));
   } else if (data.type === 'audio') {
     const piece = new Int16Array(data.piece);
@@ -164,6 +182,9 @@ onmessage = ({ data }) => {
     for (let i = 0; i < piece.length; i++) more[audio.length + i] = piece[i] / 32768;
     audio = more;
     work().catch(failed);
+  } else if (data.type === 'voices') {
+    voicesWanted = data.on;
+    if (data.on && !voices) loadVoices().catch((e) => postMessage({ type: 'trouble', message: String(e?.message || e) }));
   } else if (data.type === 'finish') {
     finish = true;
     work().catch(failed);

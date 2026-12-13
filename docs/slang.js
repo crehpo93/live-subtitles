@@ -95,6 +95,7 @@ const RULES = [
   [/\bspot (me|him|her|us) (?=(?:a|\d|five|ten|twenty|thirty|forty|fifty|some)\b)/gi, 'lend $1 '],
   [/\bhit the (?:sack|hay)\b/gi, 'go to bed'],
   [/\ba couch potato\b/gi, 'a very lazy person'],
+  [/\b(has|have|had|'s got|'ve got) a sweet tooth\b/gi, (_, v) => (/had/i.test(v) ? 'loved sweets' : /has|'s/i.test(v) ? 'loves sweets' : 'love sweets')],
   [/\braining cats and dogs\b/gi, 'raining very hard'],
   [/\b(?:bombed|flunked) (the|my|his|her|that|a) (test|exam|interview|final|quiz)\b/gi, 'failed $1 $2'],
   [/\b(?:aced) (the|my|his|her|that|a) (test|exam|interview|final|quiz)\b/gi, 'did very well on $1 $2'],

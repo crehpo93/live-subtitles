@@ -3,6 +3,7 @@ import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transfo
 
 import { plainEnglish, sentences } from './slang.js';
 import { tidy } from './segmenter.js';
+import { readSpeech, likeSpain } from './spain.js';
 
 env.allowLocalModels = false;
 
@@ -46,15 +47,18 @@ async function pump() {
     if (job === live) live = null;
     try {
       const spanish = [];
+      let plural = false; // "Hi guys. Are you hungry?" speaks to several people throughout
       for (const sentence of sentences(tidy(plainEnglish(job.text)))) {
-        if (!recent.has(sentence)) {
-          const [out] = await translator(sentence, { max_new_tokens: 160 });
-          recent.set(sentence, out.translation_text);
+        const said = readSpeech(sentence, plural);
+        plural = said.plural;
+        if (said.text && !recent.has(said.text)) {
+          const [out] = await translator(said.text, { max_new_tokens: 160 });
+          recent.set(said.text, out.translation_text);
           if (recent.size > 100) recent.delete(recent.keys().next().value);
           // Let messages that arrived meanwhile in, so a settled line goes next.
           await new Promise((r) => setTimeout(r, 0));
         }
-        spanish.push(recent.get(sentence));
+        spanish.push(likeSpain(recent.get(said.text) ?? '', said));
       }
       postMessage({ type: 'translation', line: job.line, final: job.final, text: spanish.join(' ') });
       if (!job.final) restUntil = performance.now() + (performance.now() - began) * 1.2;

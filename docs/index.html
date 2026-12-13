@@ -34,8 +34,8 @@ body {
 .en { display: none; color: var(--dim); font-size: max(16px, calc(var(--size) * .45)); margin-top: 6px !important; }
 .with-english .en { display: block; }
 .who { display: block; background: none; min-height: 0; padding: 6px 12px 2px 0; font-weight: 700; font-size: max(17px, calc(var(--size) * .5)); text-align: left; }
-.same .who { display: none; }
-.line:has(+ .same) { margin-bottom: calc(var(--size) * .2); }
+body:not(.with-names) .who, .same .who { display: none; }
+.with-names .line:has(+ .same) { margin-bottom: calc(var(--size) * .2); }
 #intro { max-width: 34em; }
 #intro h1 { font-size: clamp(32px, 7vw, 52px); line-height: 1.08; margin: 0 0 16px; text-wrap: balance; }
 #intro p { color: #d6d6d6; margin: 0 0 12px; }
@@ -58,9 +58,6 @@ input { background: #111; color: #fff; border: 1px solid #555; padding: 0 12px; 
 dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; border: 1px solid #444; border-radius: 16px; background: #161616; color: #fff; padding: 22px; }
 dialog::backdrop { background: rgb(0 0 0 / .7); }
 dialog h2 { font-size: 24px; line-height: 1.2; margin: 0 0 12px; overflow-wrap: anywhere; }
-dialog p, dialog ol { color: #d6d6d6; margin: 0 0 14px; }
-dialog ol { padding-left: 1.3em; }
-dialog a { color: #7cc7ff; }
 dialog label { display: block; margin-bottom: 6px; }
 dialog input { width: 100%; margin-bottom: 14px; }
 dialog button { background: #333; }
@@ -91,6 +88,7 @@ dialog button.go { background: var(--yellow); color: #000; font-weight: 700; }
   <section id="intro">
     <h1>Speak English, read Spanish</h1>
     <p>Put the phone or iPad near the person speaking. Spanish subtitles appear here as they talk.</p>
+    <p>Voices shows who is speaking. Tap a name to change it.</p>
     <p id="privacy"></p>
     <p id="install" hidden><strong>To use it as an app:</strong> tap Share, then Add to Home Screen, and leave Open as Web App on. Then open it from the new icon and download there.</p>
   </section>
@@ -104,25 +102,6 @@ dialog button.go { background: var(--yellow); color: #000; font-weight: 700; }
     <div class="choices">
       <button class="go">Save name</button>
       <button type="button" id="name-cancel">Cancel</button>
-    </div>
-  </form>
-</dialog>
-<dialog id="voices-dialog" aria-labelledby="voices-title">
-  <form id="voices-form">
-    <h2 id="voices-title">Tell voices apart</h2>
-    <p>Shows who is speaking, so you can put a name to each voice. It uses Soniox, a paid online service, for listening and translation.</p>
-    <ol>
-      <li>Create an account at <a href="https://console.soniox.com" target="_blank" rel="noopener">console.soniox.com</a>, add a little credit and set a monthly budget.</li>
-      <li>Create an API key and paste it here.</li>
-    </ol>
-    <label for="key">Soniox key</label>
-    <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <p>The key is saved only on this device. Anyone who can unlock the device could use it, so keep the budget low.</p>
-    <div class="choices">
-      <button class="go">Turn on</button>
-      <button type="button" id="voices-off">Turn off</button>
-      <button type="button" id="key-forget">Forget key</button>
-      <button type="button" id="voices-cancel">Cancel</button>
     </div>
   </form>
 </dialog>

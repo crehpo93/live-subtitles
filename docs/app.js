@@ -1,13 +1,10 @@
 import { Segmenter, tidy } from './segmenter.js';
-import { VoiceSession } from './voices.js';
+import { People } from './people.js';
 import { Microphone } from './mic.js';
 
 const $ = (id) => document.getElementById(id);
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-// iPhones do not offer speech recognition to Home Screen apps, so there the
-// page listens by itself. Adding ?app to the address does the same anywhere.
-const OWN_EARS = standalone || !Recognition || new URLSearchParams(location.search).has('app');
 const MAX_LINES = 200;
 
 const store = {
@@ -15,6 +12,14 @@ const store = {
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* private browsing */ } },
   remove(key) { try { localStorage.removeItem(key); } catch { /* private browsing */ } },
 };
+
+// iPhones do not offer speech recognition to Home Screen apps, so there the
+// page listens by itself. Adding ?app to the address does the same anywhere.
+// Telling voices apart needs the sound too, which Safari's recognition keeps.
+const MUST_LISTEN = standalone || !Recognition || new URLSearchParams(location.search).has('app');
+const OWN_EARS = MUST_LISTEN || store.get('voices', '0') === '1';
+let voicesOn = OWN_EARS && store.get('voices', '1') === '1';
+store.remove('soniox-key'); // from when this used a paid service
 
 // ---------- Status ----------
 
@@ -96,6 +101,7 @@ function showSpoken(text) {
   const line = lineFor(tidy(text));
   current = null;
   worker?.postMessage({ type: 'translate', line: line.id, final: true, text });
+  return line;
 }
 
 const segmenter = new Segmenter({ onLive: showSpeaking, onFinal: showSpoken });
@@ -103,9 +109,10 @@ const segmenter = new Segmenter({ onLive: showSpeaking, onFinal: showSpoken });
 // What the page heard by itself.
 function showHeard(data) {
   if (data.type === 'trouble') return console.error(data.message);
+  if (data.type === 'voice') return showPerson(data);
   if (data.type !== 'heard') return;
   if (!data.final) return showSpeaking(data.text, data.likely);
-  if (data.text) return showSpoken(data.text);
+  if (data.text) return phrases.set(data.phrase, showSpoken(data.text));
   if (current) removeLine(current); // it turned out to be noise
   current = null;
 }
@@ -116,7 +123,7 @@ let worker = null;        // translates
 let ears = null;          // listens, when the page has to do that itself
 let translatorReady = false; // everything needed has loaded
 const loaded = { worker: 0, ears: 0 };
-const TOTAL = OWN_EARS ? 176e6 : 113e6;
+const TOTAL = OWN_EARS ? 182e6 : 113e6;
 const SAVED = OWN_EARS ? 'app-saved' : 'translator-saved';
 
 function loadTranslator() {
@@ -137,10 +144,10 @@ function loadModel(file, name, whenReady, onMessage = showHeard) {
   const model = new Worker(file, { type: 'module' });
   model.onerror = () => translatorFailed();
   model.onmessage = ({ data }) => {
-    if (data.type === 'worker-ready') model.postMessage({ type: 'load' });
+    if (data.type === 'worker-ready') model.postMessage({ type: 'load', voices: voicesOn });
     else if (data.type === 'progress') {
       loaded[name] = data.loaded;
-      if (!voicesOn()) showProgress();
+      showProgress();
     } else if (data.type === 'ready') whenReady();
     else if (data.type === 'load-error') translatorFailed(data.message);
     else onMessage(data);
@@ -161,7 +168,7 @@ function allLoaded() {
   store.set(SAVED, '1');
   navigator.storage?.persist?.().catch(() => {});
   $('bar').hidden = true;
-  if (!voiceSession) showIdle();
+  showIdle();
 }
 
 function translatorFailed(message) {
@@ -278,6 +285,12 @@ function listenHere() {
   }, (reason) => { if (reason !== 'stopped') giveUp(reason); });
 }
 
+const STOPPED = {
+  blocked: 'The microphone is blocked. Allow it for this page and tap Start.',
+  'no-mic': 'The microphone stopped. Close other apps that use it and tap Start.',
+  silent: 'The microphone did not start. Tap Start again.',
+};
+
 function giveUp(reason) {
   stop();
   say(STOPPED[reason], true);
@@ -301,7 +314,6 @@ function tryListen() {
 }
 
 function start() {
-  if (voicesOn()) return startVoices();
   wanted = true;
   quickEnds = 0;
   $('main').textContent = 'Stop';
@@ -312,7 +324,6 @@ function start() {
 }
 
 function stop() {
-  if (voiceSession) return voiceSession.stop();
   wanted = false;
   const r = recogniser;
   recogniser = null;
@@ -327,24 +338,15 @@ function showIdle() {
   $('main').classList.remove('on');
   $('main').disabled = false;
   $('main').hidden = false;
-  if (voicesOn()) {
-    $('main').textContent = 'Start';
-    return say('Voices mode is ready. Tap Start.');
-  }
   if (!translatorReady) {
     $('main').textContent = OWN_EARS ? 'Download' : 'Download translator';
-    return say(`Downloads once, about ${OWN_EARS ? 170 : 110} MB. Wi-Fi is best.`);
+    return say(`Downloads once, about ${OWN_EARS ? 180 : 110} MB. Wi-Fi is best.`);
   }
   $('main').textContent = 'Start';
   say('Ready. Tap Start, then speak English.');
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (voiceSession) {
-    // The service charges by the minute, so never leave it running unseen.
-    if (document.hidden) voiceSession.stop();
-    return;
-  }
   if (!wanted) return;
   if (document.hidden) {
     if (OWN_EARS) stopListeningHere();
@@ -356,105 +358,61 @@ document.addEventListener('visibilitychange', () => {
 });
 
 $('main').onclick = () => {
-  if (wanted || voiceSession) stop();
-  else if (!voicesOn() && !translatorReady) loadTranslator();
+  if (wanted) stop();
+  else if (!translatorReady) loadTranslator();
   else start();
 };
 
-// ---------- Voices mode: who is speaking ----------
+// ---------- Who is speaking ----------
 
 const COLOURS = ['#7cc7ff', '#ff9ecb', '#9be58a', '#ffb066', '#c9a8ff', '#5fe0d0', '#ff8f80', '#d6e36b'];
-const STOPPED = {
-  asked: '',
-  quiet: 'Stopped after 10 minutes of silence, to save your credit. Tap Start to continue.',
-  blocked: 'The microphone is blocked. Allow it for this page and tap Start.',
-  'no-mic': 'The microphone stopped. Close other apps that use it and tap Start.',
-  key: 'Soniox did not accept the key. Tap Voices to check it.',
-  credit: 'Your Soniox credit or budget has run out. Add credit there, or turn Voices off.',
-  service: 'The speech service refused the request. Turn Voices off to keep going.',
-  connection: 'The connection was lost. Check the internet and tap Start.',
-  silent: 'The microphone did not start. Tap Start again.',
-};
+const people = new People();
+const phrases = new Map(); // what was heard -> its line, until the voice is known
+const names = new Map();   // person's number -> name
+let naming = null;         // the number of the person being named
+let usedNames = [];        // offered again as one tap
+try { usedNames = JSON.parse(store.get('people', '[]')).filter((n) => typeof n === 'string'); } catch { /* start empty */ }
 
-let voiceSession = null;
-let naming = null; // the person whose name is being changed
-let people = [];   // names used before, offered again as one tap
-try { people = JSON.parse(store.get('people', '[]')).filter((n) => typeof n === 'string'); } catch { /* start empty */ }
-
-const voicesOn = () => store.get('voices', '0') === '1' && !!store.get('soniox-key', '');
-
-function startVoices() {
-  $('main').textContent = 'Stop';
-  $('main').classList.add('on');
-  say('Connecting…');
-  const session = new VoiceSession({
-    key: store.get('soniox-key', ''),
-    names: people,
-    on: {
-      lines: showVoices,
-      listening() { if (session === voiceSession) say('Listening. Tap a name to change it.'); },
-      reconnecting() { if (session === voiceSession) say('Reconnecting… Names may need setting again.', true); },
-      stopped(reason) {
-        if (session !== voiceSession) return;
-        voiceSession = null;
-        keepAwake(false);
-        showIdle();
-        if (STOPPED[reason]) say(STOPPED[reason], true);
-      },
-    },
-  });
-  voiceSession = session;
-  session.start();
-  keepAwake(true);
-}
-
-// `part` lasts as long as the service keeps the same numbers for the same voices.
-function showVoices({ from, lines: said }, part) {
-  part.shown ??= [];
-  part.names ??= new Map();
-  part.skip ??= 0;
-  part.total = said.length;
-  follow(() => {
-    for (let i = Math.max(from, part.skip); i < said.length; i++) {
-      const line = (part.shown[i] ??= withName(addLine(), part));
-      line.speaker = said[i].speaker;
-      line.es.textContent = said[i].es;
-      line.en.textContent = said[i].en;
-      line.root.classList.toggle('live', !said[i].es);
-      line.root.classList.toggle('same', i > part.skip && said[i - 1].speaker === said[i].speaker);
-      showName(line);
-    }
-    for (const extra of part.shown.splice(said.length)) if (extra) removeLine(extra);
-  });
-}
-
-function withName(line, part) {
-  line.part = part;
+function showPerson({ phrase, voice, seconds }) {
+  const line = phrases.get(phrase);
+  phrases.delete(phrase);
+  const person = people.whose(voice, seconds);
+  if (!line) return;
+  line.person = person;
   line.who = document.createElement('button');
   line.who.className = 'who';
-  line.who.onclick = () => askName(line);
-  line.root.prepend(line.who);
-  return line;
+  line.who.disabled = !person; // too short to tell
+  line.who.onclick = () => askName(line.person);
+  follow(() => {
+    line.root.prepend(line.who);
+    showNames();
+  });
 }
 
-function showName(line) {
-  const name = line.part.names.get(line.speaker);
-  const known = people.indexOf(name);
-  line.who.textContent = name || `Persona ${line.speaker}`;
-  line.who.setAttribute('aria-label', `${line.who.textContent}. Change name`);
-  line.who.style.color = COLOURS.at(known >= 0 ? known % COLOURS.length : -((Number(line.speaker) || 1) % COLOURS.length || COLOURS.length));
+function showNames() {
+  let before = null;
+  for (const line of lines.values()) {
+    if (line.who) {
+      const name = line.person ? names.get(line.person) || `Persona ${line.person}` : '¿?';
+      line.who.textContent = name;
+      line.who.setAttribute('aria-label', line.person ? `${name}. Change name` : 'Not sure who');
+      line.who.style.color = line.person ? COLOURS[(line.person - 1) % COLOURS.length] : '';
+      line.root.classList.toggle('same', !!line.person && line.person === before);
+    }
+    before = line.person ?? null;
+  }
 }
 
-function askName({ part, speaker }) {
-  naming = { part, speaker };
-  const name = part.names.get(speaker) || '';
-  $('name-title').textContent = `Who is ${name || `Persona ${speaker}`}?`;
+function askName(person) {
+  naming = person;
+  const name = names.get(person) || '';
+  $('name-title').textContent = `Who is ${name || `Persona ${person}`}?`;
   $('name').value = name;
-  $('people').replaceChildren(...people.map((known) => {
+  $('people').replaceChildren(...usedNames.map((used) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = known;
-    button.onclick = () => setName(known);
+    button.textContent = used;
+    button.onclick = () => setName(used);
     return button;
   }));
   $('name-dialog').showModal();
@@ -463,13 +421,18 @@ function askName({ part, speaker }) {
 function setName(name) {
   $('name-dialog').close();
   if (!naming || !name) return;
-  naming.part.names.set(naming.speaker, name);
-  if (!people.includes(name)) {
-    people.push(name);
-    people = people.slice(-12);
-    store.set('people', JSON.stringify(people));
+  // The same name twice means one person was taken for two.
+  const same = [...names].find(([person, used]) => used === name && person !== naming)?.[0];
+  if (same) {
+    people.join(same, naming);
+    names.delete(naming);
+    for (const line of lines.values()) if (line.person === naming) line.person = same;
+  } else {
+    names.set(naming, name);
   }
-  for (const line of lines.values()) if (line.part) showName(line);
+  usedNames = [...usedNames.filter((used) => used !== name), name].slice(-12);
+  store.set('people', JSON.stringify(usedNames));
+  follow(showNames);
 }
 
 $('name-form').onsubmit = (e) => {
@@ -479,52 +442,20 @@ $('name-form').onsubmit = (e) => {
 $('name-cancel').onclick = () => $('name-dialog').close();
 
 function showMode() {
-  const on = voicesOn();
-  $('voices').setAttribute('aria-pressed', on);
-  $('type').hidden = on;
-  if (on) $('typing').hidden = true;
-  $('privacy').textContent = on
-    ? 'Voices mode sends the audio to Soniox, which writes it down, tells the voices apart and translates it. Let people know before you start.'
-    : OWN_EARS
-      ? 'Listening and translation both happen on this device. No audio is sent anywhere.'
-      : "Translation happens on this device. Safari's speech recognition may send the audio to Apple to turn it into text.";
+  $('voices').setAttribute('aria-pressed', voicesOn);
+  document.body.classList.toggle('with-names', voicesOn);
+  $('privacy').textContent = OWN_EARS
+    ? 'Free. Everything happens on this device, and no audio is sent anywhere.'
+    : "Free. Translation happens on this device. Safari's speech recognition may send the audio to Apple to turn it into text.";
 }
 
 $('voices').onclick = () => {
-  $('key').value = '';
-  $('key').placeholder = store.get('soniox-key', '') ? 'Saved. Paste a new one to replace it' : 'Paste your Soniox key';
-  $('voices-off').hidden = !voicesOn();
-  $('key-forget').hidden = !store.get('soniox-key', '');
-  $('voices-dialog').showModal();
+  store.set('voices', voicesOn ? '0' : '1');
+  if (!MUST_LISTEN) return location.reload(); // changes who does the listening
+  voicesOn = !voicesOn;
+  ears?.postMessage({ type: 'voices', on: voicesOn });
+  follow(showMode);
 };
-$('voices-form').onsubmit = (e) => {
-  e.preventDefault();
-  const key = $('key').value.trim() || store.get('soniox-key', '');
-  if (!/^[\w.~-]+$/.test(key)) return $('key').focus();
-  store.set('soniox-key', key);
-  setVoices(true);
-};
-$('voices-off').onclick = () => setVoices(false);
-$('key-forget').onclick = () => {
-  store.remove('soniox-key');
-  setVoices(false);
-};
-$('voices-cancel').onclick = () => $('voices-dialog').close();
-
-function setVoices(on) {
-  $('voices-dialog').close();
-  if (wanted || voiceSession) stop();
-  store.set('voices', on ? '1' : '0');
-  showMode();
-  if (!on && !translatorReady && store.get(SAVED, '') === '1') loadTranslator();
-  else if (on || !worker || translatorReady) showIdle();
-  else {
-    $('main').disabled = true;
-    $('main').textContent = 'Getting ready…';
-    say('Loading…');
-  }
-}
-
 // ---------- Controls ----------
 
 let size = Number(store.get('size', 0)) || (Math.min(innerWidth, innerHeight) < 600 ? 30 : 48);
@@ -546,10 +477,7 @@ $('english').onclick = () => showEnglish(!document.body.classList.contains('with
 showEnglish(store.get('english', '0') === '1');
 
 $('clear').onclick = () => {
-  for (const line of lines.values()) {
-    if (line.part) line.part.skip = line.part.total;
-    line.root.remove();
-  }
+  for (const line of lines.values()) line.root.remove();
   lines.clear();
   current = null;
 };
@@ -582,5 +510,5 @@ $('typing').onsubmit = (e) => {
 
 $('install').hidden = standalone || !/iPhone|iPad|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints < 2;
 showMode();
-if (!voicesOn() && store.get(SAVED, '') === '1') loadTranslator();
+if (store.get(SAVED, '') === '1') loadTranslator();
 else showIdle();
