@@ -57,7 +57,7 @@ function follow(change) {
   toNewest();
 }
 
-function addLine() {
+function newLine() {
   const root = document.createElement('div');
   root.className = 'line live';
   const es = document.createElement('p');
@@ -67,11 +67,15 @@ function addLine() {
   en.className = 'en';
   en.lang = 'en';
   root.append(es, en);
-  const line = { id: nextLine++, root, es, en };
+  return { id: nextLine++, root, es, en };
+}
+
+function addLine() {
+  const line = newLine();
   lines.set(line.id, line);
   follow(() => {
     $('intro').hidden = true;
-    $('lines').append(root);
+    $('lines').append(line.root);
     while (lines.size > MAX_LINES) {
       const [id, oldest] = lines.entries().next().value;
       oldest.root.remove();
@@ -110,9 +114,19 @@ const segmenter = new Segmenter({ onLive: showSpeaking, onFinal: showSpoken });
 function showHeard(data) {
   if (data.type === 'trouble') return console.error(data.message);
   if (data.type === 'voice') return showPerson(data);
+  if (data.type === 'split') return splitLine(data);
   if (data.type !== 'heard') return;
-  if (!data.final) return showSpeaking(data.text, data.likely);
-  if (data.text) return phrases.set(data.phrase, showSpoken(data.text));
+  if (!data.final) {
+    showSpeaking(data.text, data.likely);
+    current.heard = true;
+    return showFocus();
+  }
+  if (data.text) {
+    const line = showSpoken(data.text);
+    line.heard = true;
+    phrases.set(data.phrase, line);
+    return showFocus();
+  }
   if (current) removeLine(current); // it turned out to be noise
   current = null;
 }
@@ -369,16 +383,43 @@ const COLOURS = ['#7cc7ff', '#ff9ecb', '#9be58a', '#ffb066', '#c9a8ff', '#5fe0d0
 const people = new People();
 const phrases = new Map(); // what was heard -> its line, until the voice is known
 const names = new Map();   // person's number -> name
+const chosen = new Set();  // numbers of the people to follow; empty means everyone
 let naming = null;         // the number of the person being named
 let usedNames = [];        // offered again as one tap
 try { usedNames = JSON.parse(store.get('people', '[]')).filter((n) => typeof n === 'string'); } catch { /* start empty */ }
 
+// Two people were heard in one phrase: give each their own line, in its place.
+function splitLine({ phrase, parts }) {
+  const line = phrases.get(phrase);
+  phrases.delete(phrase);
+  if (!line || !lines.has(line.id)) return;
+  follow(() => {
+    let last = line;
+    const made = parts.map(({ phrase: part, text }, i) => {
+      const own = i ? newLine() : line;
+      if (i) last.root.after(own.root);
+      last = own;
+      own.heard = true;
+      own.en.textContent = tidy(text);
+      phrases.set(part, own);
+      worker?.postMessage({ type: 'translate', line: own.id, final: true, text });
+      return own;
+    });
+    // Keep the list in the order it is shown.
+    const order = [...lines.values()].flatMap((l) => (l === line ? made : [l]));
+    lines.clear();
+    for (const l of order) lines.set(l.id, l);
+    showFocus();
+  });
+}
+
 function showPerson({ phrase, voice, seconds }) {
   const line = phrases.get(phrase);
   phrases.delete(phrase);
-  const person = people.whose(voice, seconds);
+  const person = people.whose(voice, seconds, new Set(names.keys()));
   if (!line) return;
   line.person = person;
+  line.alike = people.likeness(voice);
   line.who = document.createElement('button');
   line.who.className = 'who';
   line.who.disabled = !person; // too short to tell
@@ -399,8 +440,45 @@ function showNames() {
       line.who.style.color = line.person ? COLOURS[(line.person - 1) % COLOURS.length] : '';
       line.root.classList.toggle('same', !!line.person && line.person === before);
     }
-    before = line.person ?? null;
+    if (!passedOver(line)) before = line.person ?? null;
   }
+  showFocus();
+}
+
+// Following some people: other voices are hidden. When it is not clear who spoke,
+// the line stays, dimmed, so that nothing important disappears unnoticed. That
+// includes someone without a name who sounds a little like a chosen person.
+const PERHAPS = 0.2;
+const perhapsChosen = (line) => !line.person || (!names.has(line.person) && [...chosen].some((person) => line.alike?.get(person) >= PERHAPS));
+const passedOver = (line) => voicesOn && chosen.size > 0 && !chosen.has(line.person) && !!line.person && !perhapsChosen(line);
+
+function showFocus() {
+  const focused = voicesOn && chosen.size > 0;
+  let hidden = 0;
+  for (const line of lines.values()) {
+    const other = passedOver(line);
+    if (other) hidden++;
+    line.root.hidden = other;
+    line.root.classList.toggle('unsure', focused && !!line.heard && !chosen.has(line.person) && !other);
+  }
+  const chip = (label, on, onclick) => {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.setAttribute('aria-pressed', on);
+    button.onclick = onclick;
+    return button;
+  };
+  const key = JSON.stringify([voicesOn, [...names], [...chosen], hidden]);
+  if (key === $('focus').dataset.key) return;
+  $('focus').dataset.key = key;
+  $('focus').hidden = !voicesOn || !names.size;
+  $('focus').replaceChildren(
+    chip(hidden ? `Everyone (${hidden} hidden)` : 'Everyone', !focused, () => { chosen.clear(); follow(showNames); }),
+    ...[...names].map(([person, name]) => chip(name, chosen.has(person), () => {
+      if (!chosen.delete(person)) chosen.add(person);
+      follow(showNames);
+    })),
+  );
 }
 
 function askName(person) {
@@ -426,6 +504,7 @@ function setName(name) {
   if (same) {
     people.join(same, naming);
     names.delete(naming);
+    if (chosen.delete(naming)) chosen.add(same);
     for (const line of lines.values()) if (line.person === naming) line.person = same;
   } else {
     names.set(naming, name);
@@ -444,6 +523,7 @@ $('name-cancel').onclick = () => $('name-dialog').close();
 function showMode() {
   $('voices').setAttribute('aria-pressed', voicesOn);
   document.body.classList.toggle('with-names', voicesOn);
+  showFocus();
   $('privacy').textContent = OWN_EARS
     ? 'Free. Everything happens on this device, and no audio is sent anywhere.'
     : "Free. Translation happens on this device. Safari's speech recognition may send the audio to Apple to turn it into text.";
@@ -480,6 +560,7 @@ $('clear').onclick = () => {
   for (const line of lines.values()) line.root.remove();
   lines.clear();
   current = null;
+  showFocus();
 };
 
 function openTyping() {

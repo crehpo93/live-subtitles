@@ -35,6 +35,9 @@ body {
 .with-english .en { display: block; }
 .who { display: block; background: none; min-height: 0; padding: 6px 12px 2px 0; font-weight: 700; font-size: max(17px, calc(var(--size) * .5)); text-align: left; }
 body:not(.with-names) .who, .same .who { display: none; }
+.line.unsure { opacity: .5; }
+#focus { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; }
+#focus button { flex: none; min-height: 44px; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .with-names .line:has(+ .same) { margin-bottom: calc(var(--size) * .2); }
 #intro { max-width: 34em; }
 #intro h1 { font-size: clamp(32px, 7vw, 52px); line-height: 1.08; margin: 0 0 16px; text-wrap: balance; }
@@ -83,12 +86,13 @@ dialog button.go { background: var(--yellow); color: #000; font-weight: 700; }
     <button id="type" aria-pressed="false">Type</button>
     <button id="clear">Clear</button>
   </div>
+  <div id="focus" role="group" aria-label="Whose words to show" hidden></div>
 </header>
 <main id="lines" aria-live="polite">
   <section id="intro">
     <h1>Speak English, read Spanish</h1>
     <p>Put the phone or iPad near the person speaking. Spanish subtitles appear here as they talk.</p>
-    <p>Voices shows who is speaking. Tap a name to change it.</p>
+    <p>Voices shows who is speaking. Tap a name to change it. Once people have names, tap them at the top to follow only those people.</p>
     <p id="privacy"></p>
     <p id="install" hidden><strong>To use it as an app:</strong> tap Share, then Add to Home Screen, and leave Open as Web App on. Then open it from the new icon and download there.</p>
   </section>

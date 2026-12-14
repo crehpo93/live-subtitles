@@ -251,6 +251,13 @@ const regender = (word, to) => {
 
 // [Latin American word, word in Spain, new gender if it changes, only when the English has this]
 const WORDS = [
+  ['tu tarea', 'tus deberes', '', /homework/i], ['la tarea(?! (?:es|está|era|fue))', 'los deberes', '', /homework/i], ['mi tarea', 'mis deberes', '', /homework/i],
+  ['su tarea', 'sus deberes', '', /homework/i], ['tareas', 'deberes', 'm', /homework/i],
+  ['clima', 'tiempo', '', /\bweather\b/i], ['lastimando', 'haciendo daño'], ['lastimaste', 'hiciste daño'], ['lastimé', 'hice daño'],
+  ['hazme saber', 'dime'], ['grosero', 'maleducado'], ['grosera', 'maleducada'],
+  ['exhausto', 'agotado'], ['exhausta', 'agotada'], ['exhaustos', 'agotados'], ['exhaustas', 'agotadas'],
+  ['disfruta de tu comida', 'que aproveche'], ['disfruten de su comida', 'que aproveche'], ['disfrute de su comida', 'que aproveche'],
+  ['pagar la mitad', 'pagar a medias', '', /each pay half/i],
   ['jugo', 'zumo'], ['durazno', 'melocotón'], ['duraznos', 'melocotones'], ['suéter', 'jersey'], ['suéteres', 'jerséis'],
   ['camarón', 'gamba', 'f'], ['camarones', 'gambas', 'f'], ['frijoles', 'judías', 'f'], ['frijol', 'judía', 'f'],
   ['apartamento', 'piso'], ['apartamentos', 'pisos'], ['departamento', 'piso', '', /apartment|flat/i],

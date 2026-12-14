@@ -14,7 +14,8 @@ export class People {
   #next = 1;
 
   // Returns the person's number, or null when it is impossible to tell.
-  whose(voice, seconds) {
+  // `keep` holds the numbers that have names: those are never given up.
+  whose(voice, seconds, keep = new Set()) {
     let best = null;
     let likeness = -1;
     for (const person of this.#known) {
@@ -22,7 +23,7 @@ export class People {
       if (alike > likeness) [best, likeness] = [person, alike];
     }
     const sure = likeness >= enough(seconds);
-    if (!sure && seconds >= LONG_ENOUGH && this.#known.length < MOST) {
+    if (!sure && seconds >= LONG_ENOUGH && this.#room(keep)) {
       best = { id: this.#next++, sum: new Float32Array(voice.length), heard: 0 };
       this.#known.push(best);
     } else if (!sure && likeness < UNSURE) {
@@ -34,6 +35,20 @@ export class People {
       best.heard += seconds;
     }
     return best?.id ?? null;
+  }
+
+  // How alike a voice is to everyone known: number -> likeness.
+  likeness(voice) {
+    return new Map(this.#known.map((person) => [person.id, similarity(person.sum, voice)]));
+  }
+
+  // In a crowd, forget the unnamed voice heard least to make room for a new one.
+  #room(keep) {
+    if (this.#known.length < MOST) return true;
+    const spare = this.#known.filter((p) => !keep.has(p.id)).sort((a, b) => a.heard - b.heard)[0];
+    if (!spare) return false;
+    this.#known.splice(this.#known.indexOf(spare), 1);
+    return true;
   }
 
   // Two numbers turned out to be one person.

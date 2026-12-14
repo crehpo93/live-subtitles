@@ -7,11 +7,29 @@
 
 const BE = "(?:is|was|are|were|am|'s|'re|'m)";
 
+// Words people repeat while they think. Not "that", "had", "it" or "you", which can
+// properly come twice, nor "very", "no" or "so", which are repeated on purpose.
+const REPEATED = "i|the|a|an|and|is|it's|we|he|she|they|to|of|for|but|if|what|that's|there's|i'm|we're|my|your|his|her|our|this|was|are|or|with|can|then|at|as";
+const KNOWN = "what|how|that|who|where|why|when|if|whether|which|him|her|them|it|the|my|your|his|our|their|me|us|about|this|these|anything|everything|nothing|something|each|any|a|better|more|of";
+
 const RULES = [
   // Fillers
   [/\b(?:um+|uh+|erm*|uhm+|hmm+)\b,?\s*/gi, ''],
   [/\b(so|and|but|was|is|it's|i'm|he's|she's),? like,? (?=i\b|i'm|he\b|she\b|we\b|they\b|you\b|really|so\b)/gi, '$1 '],
   [/\b(but|and|so|like),? you know,? (?=i\b|he\b|she\b|we\b|they\b|it\b)/gi, '$1 '],
+
+  // Stumbles: "I I think", "it's it's good", "I was I was going"
+  [new RegExp(`\\b(${REPEATED})(?:,? \\1\\b)+(?!')`, 'gi'), '$1'],
+  [/\b((?:i|he|she|we|they|it|there) (?:was|is|am|are|were|have|had|would|will|can|could|think|thought|don't|didn't|just|want|need))(?:,? \1\b)+/gi, '$1'],
+  [/\b(like)(?:,? like\b)+/gi, '$1'],
+  [/\b(?:i|i'm|i'll|i've|i'd),? (?=i'(?:m|ll|ve|d)\b)/gi, ''],
+  [/(^|\b(?:and|but|so|because|if|which|when|then) )(you|it),? \2\b/gi, '$1$2'],
+  [/\bT\. ?V\.(?= ?[a-z]|$)/g, 'TV'],
+  // "you know" and "I mean" when they only fill a gap
+  [new RegExp(`(^|, |\\b(?:and|but|so|or|of|like|just|about|is|was|it's|that's|because|well|yeah) )you know\\b(?! (?:${KNOWN})\\b|\\?),? ?`, 'gi'), '$1'],
+  [/(^|\b(?:and|but|so|because|well|yeah),? )i mean\b(?! (?:it|that|this|the|what|you|him|her|them|business|well|no)\b(?!'))(?=[ ,]),? ?/gi, '$1'],
+  [/\b(?:it's|that's|is|was) (?:kind|sort) of (?=$|[.!?])/gi, ''],
+  [/\b(but|and|so|or|then),? like,? (?=(?:if|when|because|there|there's|it's|that's|we're|they're|you're|you can)\b)/gi, '$1 '],
 
   // Getting in touch, meeting, leaving
   [/\bhit(s|ting)? (me|him|her|us|them|you) up\b/gi, (_, s, who) => `${s === 'ting' ? 'contacting' : s ? 'contacts' : 'contact'} ${who}`],
@@ -141,6 +159,69 @@ const RULES = [
   [/\b(?:grab|get) me a cold one\b/gi, 'bring me a cold beer'],
   [/\bgood to go\b/gi, 'ready'],
 
+  // British and Irish everyday speech
+  [/\b(i|we|you|they|he|she) (?:(?:really|just) )?(?:can't|cannot|couldn't) be (?:bothered|arsed)(?: to)? (?=\w)/gi, "$1 don't feel like ¤"],
+  [/\b(i|we|you|they|he|she) (?:(?:really|just) )?(?:can't|cannot|couldn't) be (?:bothered|arsed)\b/gi, "$1 don't feel like it"],
+  [/\b(he|she) don't feel like/gi, "$1 doesn't feel like"],
+  [/¤(\w+)/g, (_, verb) => doing(verb)],
+  [/\b(it's|this is|this one's|that's|dinner's|lunch is|dinner is|(?:the )?(?:drinks|drink|coffee|dinner|lunch|food|next round|first round)(?: is| are|'s)) on me\b(?! (?:to|that)\b)/gi, "I'm paying"],
+  [/\b(?:to die for)\b/gi, 'absolutely delicious'],
+  [/\b(?:doing|does|did|do) my head in\b/gi, (m) => (/doing/i.test(m) ? 'driving me crazy' : /did/i.test(m) ? 'drove me crazy' : /does/i.test(m) ? 'drives me crazy' : 'drive me crazy')],
+  [/\b(driv(?:e|es|ing)|drove) (me|him|her|us|them|you) (?:up the wall|round the bend|around the bend|bonkers|nuts|bananas)\b/gi, '$1 $2 crazy'],
+  [/\b(?:'s|has|have|'ve|went) gone off (?=(?:me|him|her|them|it|the)\b)/gi, " doesn't like "],
+  [/\b(i|we|they|you) doesn't like (me|him|her|them|it|the)\b/gi, "$1 don't like $2"],
+  [/\bgutted\b(?! (?:the|a|fish))/gi, 'very disappointed'],
+  [/\bover the moon\b/gi, 'very happy'],
+  [/\bon the mend\b/gi, 'getting better'],
+  [/\b(pop|pops|popping|popped|nip|nips|nipping|nipped) (?=(?:to|into|in to|out|over|round|down|back|up)\b)/gi, (_, v) => (/ing$/i.test(v) ? 'going ' : /ed$/i.test(v) ? 'went ' : /s$/i.test(v) ? 'goes ' : 'go ')],
+  [/\b(are you|you're|you) having a laugh\b/gi, (_, v) => (/^are/i.test(v) ? 'are you joking' : "you're joking")],
+  [/\b(i'm|he's|she's|we're|they're|i was|we were|i am) (?:a bit |totally |completely |really )?skint\b/gi, '$1 out of money'],
+  [/\b(?:that's|that is|this is|it's|it is|what) (?:absolute |total |complete |utter )?(?:rubbish|bollocks|codswallop)\b/gi, (m) => (/^what/i.test(m) ? 'what nonsense' : "that's nonsense")],
+  [/\b(that was|it was) (?:absolute |total )?rubbish\b/gi, '$1 terrible'],
+  [/\b(?:chuffed(?: to bits)?)\b/gi, 'very happy'],
+  [/\b(?:gobsmacked)\b/gi, 'astonished'],
+  [/\b(?:dodgy)\b/gi, 'suspicious'],
+  [/\b(is|are|was|were|'s|'re|feels|feel|feeling|looks|look|'m) (?:a bit |really |so )?(?:rough|ropey)\b(?=$|[.!,]| (?:today|this morning))/gi, '$1 unwell'],
+  [/\b(?:faffing|faff)(?: about| around)?\b/gi, (m) => (/ing/i.test(m) ? 'wasting time' : 'hassle')],
+  [/\b(?:taking the (?:mickey|mick|piss))\b/gi, 'making fun'],
+  [/\b(?:legless|sloshed|trolleyed)\b/gi, 'very drunk'],
+  [/\b(?:chucking|pouring|tipping|pissing|bucketing) (?:it )?down\b/gi, 'raining very hard'],
+  [/\b(the|a|your) (?:loo|lav|bog)\b/gi, '$1 toilet'],
+  [/\b(?:got|get|getting|was given|been given) the (?:sack|boot)\b/gi, (m) => (/^getting/i.test(m) ? 'getting fired' : /^get\b/i.test(m) ? 'get fired' : 'was fired')],
+  [/\b(?:got|been|getting|get|was) sacked\b/gi, (m) => m.replace(/sacked/i, 'fired')],
+  [/\b(get|have|order|grab|fancy|want) (?:a )?takeaway\b/gi, '$1 food to take home'],
+  [/\b(?:a )?splitting headache\b/gi, 'a terrible headache'],
+  [/\b(?:could|can) (?:murder|kill for|do with|go for) (?=an?\b|some\b)/gi, 'would love '],
+  [/\bhow much did (that|it|this) set you back\b/gi, 'how much did $1 cost you'],
+  [/\bset (me|him|her|us|them) back (?=\d|a (?:few|couple|lot|fortune|hundred|thousand)|about|around|over|nearly|(?:ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|\w+ hundred|\w+ thousand)\b)/gi, 'cost $1 '],
+  [/\bi'm not being funny,? but\b/gi, "I don't want to be rude, but"],
+  [/\b(?:put|stick|pop) the kettle on\b/gi, 'boil some water for tea'],
+  [/\bspot on\b(?=$|[.!,])/gi, 'completely right'],
+  [/\b(i|he|she|we|they) (?:was|were) (?:all )?like,? (?=(?:oh|what|why|no|yes|yeah|wow|hey|are you|do you|did you|you're|okay|seriously|how|who|where)\b)/gi, '$1 said, '],
+  [/\b(?:a )?right (?=(?:pain|mess|idiot|nightmare|laugh|state)\b)/gi, 'a real '],
+  [/\b(?:bloke|geezer|lad)\b/gi, 'guy'],
+  [/\bquid\b/gi, 'pounds'],
+  [/\b(?:nippy|parky)\b/gi, 'cold'],
+  [/\b(in|in such) a (?:right |real )?(mood)\b(?! (?:to|for))/gi, '$1 a bad $2'],
+  [/\b(put|puts|putting) (?:my|his|her|your|our|their) foot in (?:it|my mouth|his mouth|her mouth|your mouth)\b/gi, 'said something I should not have said'],
+  [/\b(he|she|you|they|we) said something I should/gi, '$1 said something $1 should'],
+  [/\b(?:coming|come|came) down with (?=something|a |the )/gi, (m) => (/ing/i.test(m) ? 'getting sick with ' : /came/i.test(m) ? 'got sick with ' : 'get sick with ')],
+  [/\bgetting sick with something\b/gi, 'getting sick'],
+  [/\b(do (?:you|they)|can i pay by|you) take cards?\b/gi, '$1 take credit cards'],
+  [/\bcheers(?=,? (?:mate|love|pal|buddy|guys|man)\b)/gi, 'thanks'],
+  [/\b(?:peckish)\b/gi, 'a bit hungry'],
+  [/\bsorted\b(?=$|[.!])/gi, 'solved'],
+  [/\b(?:be there|see you(?: there)?|back) in (five|ten|fifteen|twenty|thirty|\d+)\b(?! (?:min|hour|sec|day|week|month|year|o'clock))/gi, '$& minutes'],
+  [/\b(?:let's split (?:it|the bill)|shall we split (?:it|the bill)|we can split (?:it|the bill))\b/gi, (m) => (/^shall/i.test(m) ? 'shall we each pay half' : /^we/i.test(m) ? 'we can each pay half' : "let's each pay half")],
+  [/\b(just|only|mostly) (relaxing)(?= (?:at|in|on|with)\b)/gi, (m, just, v, at, all) => (/(?:'m|'re|'s|am|is|are|was|were|been) $/i.test(all.slice(0, at)) ? m : "I'm just relaxing")],
+
+  [/\bflak(?:ed|es|ing) (?:out )?on (me|him|her|us|them|you)\b/gi, 'let $1 down'],
+  [/\b(?:let's|we should|time to) call it a (?:day|night)\b/gi, (m) => (/^time/i.test(m) ? 'time to finish for today' : /^we/i.test(m) ? 'we should finish for today' : "that's enough for today")],
+  [/\b(?:i call |i've got |i got )?dibs on (the|that|this) ([\w ]+?)(?=$|[.!,])/gi, '$1 $2 is mine'],
+  [/\b(that's|that is|this is) (?:so |really |pretty )?messed up\b/gi, '$1 terrible'],
+  [/\b(phone|laptop|tablet|ipad) (?:just )?died\b/gi, '$1 ran out of battery'],
+  [/\byou(?:'ve)? made my day\b/gi, 'you made me very happy today'],
+
   // Money, food, plans
   [/\bbucks?\b/gi, 'dollars'],
   [/\b(i'm|he's|she's|we're|they're|i am) (?:so |totally |flat )?broke\b/gi, '$1 out of money'],
@@ -182,6 +263,15 @@ const RULES = [
   [/\bain't\b/gi, "isn't"],
   [/\bi isn't\b/gi, "I'm not"],
 ];
+
+// "can't be bothered to cook" -> "don't feel like cooking"
+function doing(verb) {
+  if (/^(?:be|see|flee)$/i.test(verb) || /(?:ee|oe|ye)$/i.test(verb)) return verb + 'ing';
+  if (/ie$/i.test(verb)) return verb.replace(/ie$/i, 'ying');
+  if (/e$/i.test(verb)) return verb.replace(/e$/i, 'ing');
+  if (/^(?:get|go|put|sit|run|stop|shop|swim|chat|cut|plan|set|drop|dig|win|let|hit|clap|nap|jog)$/i.test(verb) && !/^go$/i.test(verb)) return verb + verb.slice(-1) + 'ing';
+  return verb + 'ing';
+}
 
 // The translator tends to drop a short sentence that shares a line with another,
 // so each sentence is translated alone.

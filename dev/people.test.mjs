@@ -29,3 +29,12 @@ test('two numbers can be joined into one person', () => {
   assert.equal(people.whose(voice(5, 0), 3), 1);
   assert.equal(people.whose(voice(1, 0), 3), 1);
 });
+
+test('in a crowd, named people are kept and others make room', () => {
+  const people = new People();
+  const clear = (who) => Float32Array.from({ length: 32 }, (_, i) => (i === who ? 1 : 0));
+  for (let who = 0; who < 20; who++) people.whose(clear(who), 2, new Set([1, 2]));
+  assert.equal(people.whose(clear(0), 2, new Set([1, 2])), 1);
+  assert.equal(people.whose(clear(1), 2, new Set([1, 2])), 2);
+  assert.equal(people.whose(clear(19), 2, new Set([1, 2])), 20);
+});
