@@ -520,6 +520,10 @@ $('name-form').onsubmit = (e) => {
 };
 $('name-cancel').onclick = () => $('name-dialog').close();
 
+// Change this with every update, so people can tell which one they have.
+const VERSION = '14 December 2026, update 2';
+if ($('version')) $('version').textContent = `Version: ${VERSION}`;
+
 function showMode() {
   $('voices').setAttribute('aria-pressed', voicesOn);
   document.body.classList.toggle('with-names', voicesOn);
