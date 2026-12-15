@@ -281,6 +281,8 @@ const WORDS = [
   ['extraño', 'echo de menos', '', /\bmiss\b/i], ['extrañas', 'echas de menos', '', /\bmiss/i], ['extraña', 'echa de menos', '', /\bmiss/i],
   ['extrañé', 'eché de menos', '', /\bmiss/i], ['extrañamos', 'echamos de menos', '', /\bmiss/i], ['extrañar', 'echar de menos', '', /\bmiss/i],
   ['extrañaré', 'echaré de menos', '', /\bmiss/i], ['extrañado', 'echado de menos', '', /\bmiss/i],
+  ['una patada de penalti', 'un penalti', 'm'], ['patada de penalti', 'penalti', 'm'],
+  ['te ves bien', 'tienes buena cara', '', /\blook (?:well|good|great)\b/i],
 ];
 
 const RIDE = '(?=(?: (?:el|un|la|otro|ese|este|nuestro|mi))?(?: (?:primer|segundo|tercer|último|próximo|siguiente|mismo|otro))? (?:autobús|bus|tren|metro|taxi|tranvía|avión|vuelo)\\b)';

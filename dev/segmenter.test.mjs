@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Segmenter, tidy } from '../docs/segmenter.js';
+import { Segmenter, tidy, joinable, joined } from '../docs/segmenter.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 function make() {
@@ -60,4 +60,13 @@ test('tidy adds capitals and punctuation', () => {
   assert.equal(tidy('when I was young'), 'When I was young.');
   assert.equal(tidy("i think i'm late"), "I think I'm late.");
   assert.equal(tidy('Already done!'), 'Already done!');
+});
+
+test('a sentence cut by a pause is put back together', () => {
+  assert.equal(joinable('If you press the other button in another mode,', 'It will change the colour.'), true);
+  assert.equal(joined('If you press the other button in another mode,', 'It will change the colour.'), 'If you press the other button in another mode, it will change the colour.');
+  assert.equal(joined('So these are all', "I'm sure"), "So these are all I'm sure");
+  assert.equal(joinable('That is all.', 'Then we go'), false);       // already finished
+  assert.equal(joinable('Somebody playing with it. Okay', 'We are going'), false); // a new sentence after okay
+  assert.equal(joinable('Maybe I can find anyone', 'Well, if you find it'), false);
 });

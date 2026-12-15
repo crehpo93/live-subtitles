@@ -1,4 +1,4 @@
-import { Segmenter, tidy } from './segmenter.js';
+import { Segmenter, tidy, joinable, joined } from './segmenter.js';
 import { People, isOther, heardTalking } from './people.js';
 import { Microphone } from './mic.js';
 
@@ -126,7 +126,7 @@ function showHeard(data) {
   }
   if (data.text) {
     const line = showSpoken(data.text);
-    line.heard = true;
+    Object.assign(line, { heard: true, raw: data.text, begin: data.begin, end: data.end });
     phrases.set(data.phrase, line);
     return showFocus();
   }
@@ -418,11 +418,11 @@ function splitLine({ phrase, parts }) {
   if (!line || !lines.has(line.id)) return;
   follow(() => {
     let last = line;
-    const made = parts.map(({ phrase: part, text }, i) => {
+    const made = parts.map(({ phrase: part, text, begin, end }, i) => {
       const own = i ? newLine() : line;
       if (i) last.root.after(own.root);
       last = own;
-      own.heard = true;
+      Object.assign(own, { heard: true, raw: text, begin, end });
       own.en.textContent = tidy(text);
       phrases.set(part, own);
       worker?.postMessage({ type: 'translate', line: own.id, final: true, text });
@@ -453,6 +453,32 @@ function showPerson({ phrase, voice, seconds }) {
     line.root.prepend(line.who);
     showNames();
   });
+  joinPrevious(line);
+}
+
+// A sentence that a pause cut in two, said by one person: put the second half
+// back on the first half's line and translate them together.
+const MOST_JOINED = 40; // words: more would not fit on screen as one subtitle
+function joinPrevious(line) {
+  if (!line.raw || !lines.has(line.id)) return;
+  let before = null;
+  for (const l of lines.values()) {
+    if (l === line) break;
+    before = l;
+  }
+  if (!before?.raw || !before.told || line.begin - before.end > 2.5) return;
+  if (voicesOn && (!line.person || line.person !== before.person)) return;
+  if (!joinable(before.raw, line.raw)) return;
+  const text = joined(before.raw, line.raw);
+  if (text.split(/\s+/).length > MOST_JOINED) return;
+  before.raw = text;
+  before.end = line.end;
+  for (const [phrase, l] of phrases) if (l === line) phrases.set(phrase, before);
+  follow(() => {
+    removeLine(line);
+    before.en.textContent = tidy(text);
+  });
+  worker?.postMessage({ type: 'translate', line: before.id, final: true, text });
 }
 
 function showNames() {
@@ -553,7 +579,7 @@ $('name-form').onsubmit = (e) => {
 $('name-cancel').onclick = () => $('name-dialog').close();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '14 December 2026, update 3';
+const VERSION = '15 December 2026, update 4';
 if ($('version')) $('version').textContent = `Version: ${VERSION}`;
 
 function showMode() {

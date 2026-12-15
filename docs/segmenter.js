@@ -89,6 +89,23 @@ const QUESTION = new RegExp(
   `|(?:who|what|where|when|why|which)(?:'s|'re|'d| ${AUX})\\b` +
   `|how (?:much|many|long|old|far|often|about|come|is|are|was|were|do|does|did|can|could|will|would|should)\\b)`, 'i');
 
+// People pause to think in the middle of a sentence, which cuts it in two.
+// Translated apart, both halves lose their meaning; together they read well.
+// A "yeah" or "okay" at the seam is a new sentence more often than not.
+const ASIDES = new Set(['yeah', 'yes', 'yep', 'yup', 'no', 'nope', 'well', 'okay', 'ok', 'oh', 'hm', 'hmm', 'mm', 'uh', 'um', 'right', 'alright', 'anyway']);
+
+export function joinable(before, after) {
+  const a = before.trim();
+  const b = after.trim();
+  if (!a || !b || /[.?!…]$/.test(a)) return false;
+  return !ASIDES.has(plain(a.split(/\s+/).pop())) && !ASIDES.has(plain(b.split(/\s+/)[0]));
+}
+
+export function joined(before, after) {
+  const rest = after.trim().replace(/^\S+/, (w) => (/^I(?:'|$)/.test(w) ? w : w.toLowerCase()));
+  return before.trim() + ' ' + rest;
+}
+
 export function tidy(text) {
   let t = text.trim().replace(/\s+/g, ' ').replace(/’/g, "'");
   if (!t) return '';
