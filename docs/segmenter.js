@@ -85,8 +85,8 @@ export class Segmenter {
 // closing punctuation. Only unmistakable question openings get a question mark.
 const AUX = "(?:is|are|am|was|were|do|does|did|can|could|will|would|should|have|has|don't|didn't|isn't|aren't|can't|won't)";
 const QUESTION = new RegExp(
-  `^(?:${AUX} (?:i|you|he|she|it|we|they|this|that|there|the|your|my|his|her|our|their)\\b` +
-  `|(?:who|what|where|when|why|which)(?:'s|'re| ${AUX})\\b` +
+  `^(?:(?:and|so|but|well|okay|yeah),? )?(?:${AUX} (?:i|you|he|she|it|we|they|this|that|there|the|your|my|his|her|our|their)\\b` +
+  `|(?:who|what|where|when|why|which)(?:'s|'re|'d| ${AUX})\\b` +
   `|how (?:much|many|long|old|far|often|about|come|is|are|was|were|do|does|did|can|could|will|would|should)\\b)`, 'i');
 
 export function tidy(text) {

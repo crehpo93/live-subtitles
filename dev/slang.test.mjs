@@ -50,3 +50,9 @@ test('fillers and stumbles are dropped, real uses stay', () => {
     ['I know what it is.', 'I know what it is.'],
   ]) assert.equal(plainEnglish(said), plain);
 });
+
+test('initials do not end a sentence, and "just so you know" keeps its meaning', () => {
+  assert.deepEqual(sentences('She got her S.A.T. Score today. He lives in the U.S. Now.'), ['She got her S.A.T. Score today.', 'He lives in the U.S. Now.']);
+  assert.deepEqual(sentences('So do I. He left.'), ['So do I.', 'He left.']);
+  assert.match(plainEnglish("Just so you know, I'm not going."), /^just to let you know, I'm not going/i);
+});

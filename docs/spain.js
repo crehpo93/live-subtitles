@@ -42,9 +42,10 @@ export function readSpeech(english, pluralSoFar = false) {
   });
   text = text.replace(EACH_OF_YOU, () => { plural = true; return 'you'; });
   text = text.replace(PLURAL_YOU, (_, you) => { plural = true; return you; }).replace(/,? you([.!]?)$/i, (all, end, at) => (/^(?:come|go|sit|stop|wait|look|listen|be|hurry|get|shut|calm|eat)\b/i.test(text) && plural && !pluralSoFar ? end : all));
+  const named = text !== english; // "you guys", not just "you" again
   text = text.trim();
   if (!/\w/.test(text)) text = '';
-  return { text: recentPast(text.charAt(0).toUpperCase() + text.slice(1)), plural, before, greeted, after };
+  return { text: recentPast(text.charAt(0).toUpperCase() + text.slice(1)), plural, named, before, greeted, after };
 }
 
 const PARTICIPLES = {};
@@ -270,7 +271,7 @@ const WORDS = [
   ['billetes', 'entradas', 'f', /ticket.*(?:show|concert|movie|game|match|play|museum|theat)|(?:show|concert|movie|game|match|museum|theat).*ticket/i],
   ['mesero', 'camarero'], ['mesera', 'camarera'], ['popote', 'pajita', 'f'], ['aretes', 'pendientes'], ['recámara', 'dormitorio', 'm'],
   ['renta', 'alquiler', 'm', /\brent\b/i], ['video', 'vídeo'], ['videos', 'vídeos'], ['estacionamiento', 'aparcamiento'], ['medias', 'calcetines', 'm', /socks/i],
-  ['calcetas', 'calcetines', 'm'], ['gasolinería', 'gasolinera'], ['acá', 'aquí'], ['ahorita', 'ahora mismo'], ['lindo', 'bonito'], ['linda', 'bonita'],
+  ['calcetas', 'calcetines', 'm'], ['gasolinería', 'gasolinera'], ['acá', 'aquí'], ['ahorita', 'ahora mismo'], ['lindo', 'bonito'], ['linda', 'bonita', '', /^(?!.*\blinda\b)/i],
   ['lindos', 'bonitos'], ['lindas', 'bonitas'], ['enojado', 'enfadado'], ['enojada', 'enfadada'], ['enojados', 'enfadados'], ['enojadas', 'enfadadas'],
   ['enojes', 'enfades'], ['enoja', 'enfada'], ['enojar', 'enfadar'], ['enojó', 'enfadó'], ['platicar', 'hablar'], ['manejar', 'conducir', '', /driv/i],
   ['manejando', 'conduciendo', '', /driv/i], ['manejo', 'conduzco', '', /driv/i], ['manejas', 'conduces', '', /driv/i], ['maneja', 'conduce', '', /driv/i],
@@ -307,6 +308,14 @@ function wholeWord(source) { return new RegExp(`(^|[^\\p{L}])(${source})(?!\\p{L
 const SWAPS = WORDS.map(([from, to, gender, only]) =>
   [new RegExp(`(^|[^\\p{L}])((?:\\p{L}+ ){0,2})(${from})(?!\\p{L})( \\p{L}+)?`, 'giu'), to, gender, only]);
 const TAKING = new RegExp(`(^|[^\\p{L}])(${Object.keys(TAKE).join('|')}|tomamos)${RIDE}`, 'giu');
+
+// Does this Spanish already speak to several people the way Spain does?
+const SEVERAL = /(^|[^\p{L}])(?:os|vosotr[oa]s|vuestr[oa]s?|sois|vais|dais|veis|\p{L}+(?:áis|éis|ís|abais|íais|arais|erais|isteis|asteis)|(?:\p{L}{2,})(?:aos|eos|íos)|(?:ven|ten|hac|pon|sal|dec|o|s|com|beb|escrib|abr|sub)(?:id|ed|íd)(?:me|nos|lo|la|le)?|(?:mir|esper|escuch|par|call|pas|and|dej|entr|llam|ayud|tom|cuid|prob|mand)ad(?:me|nos|lo|la|le)?)(?!\p{L})/iu;
+const NOT_SEVERAL = /^(?:país|anís|maíz|parís|raíz|caos|seis)$/i;
+export function toSeveral(spanish) {
+  if (/(^|[^\p{L}])(?:ustedes|sus)(?!\p{L})/iu.test(spanish)) return false;
+  return (spanish.match(/\p{L}+/gu) || []).some((w) => !NOT_SEVERAL.test(w) && SEVERAL.test(w));
+}
 
 // `said` is what readSpeech returned for the sentence this Spanish came from.
 export function likeSpain(spanish, said) {

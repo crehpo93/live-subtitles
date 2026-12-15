@@ -1,0 +1,143 @@
+// Writes down English speech with NVIDIA's Parakeet (CC BY 4.0), whose one pass
+// over the sound makes it both quicker and more accurate than guessing word by word.
+import { AutoModel, Tensor } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+
+import pieces from './parakeet-words.js';
+
+const MODEL = 'OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx';
+const RATE = 16000;
+const SIZE = 512;    // transform
+const WINDOW = 400;  // 25 ms
+const HOP = 160;     // 10 ms
+const BINS = SIZE / 2 + 1;
+const MELS = 80;
+
+const hann = Float64Array.from({ length: WINDOW }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (WINDOW - 1)));
+const cos = Float64Array.from({ length: SIZE / 2 }, (_, i) => Math.cos((2 * Math.PI * i) / SIZE));
+const sin = Float64Array.from({ length: SIZE / 2 }, (_, i) => Math.sin((2 * Math.PI * i) / SIZE));
+const flipped = Uint16Array.from({ length: SIZE }, (_, i) => {
+  let out = 0;
+  for (let bit = 1, left = SIZE >> 1; bit < SIZE; bit <<= 1, left >>= 1) if (i & bit) out |= left;
+  return out;
+});
+
+// Triangular filters spaced the way ears hear pitch.
+const filters = (() => {
+  const toMel = (hz) => (hz < 1000 ? (hz * 3) / 200 : 15 + Math.log(hz / 1000) * (27 / Math.log(6.4)));
+  const toHz = (mel) => (mel < 15 ? (mel * 200) / 3 : 1000 * Math.exp((mel - 15) * (Math.log(6.4) / 27)));
+  const edges = Array.from({ length: MELS + 2 }, (_, i) => toHz((toMel(RATE / 2) * i) / (MELS + 1)));
+  return Array.from({ length: MELS }, (_, m) => {
+    const [low, middle, high] = [edges[m], edges[m + 1], edges[m + 2]];
+    const weights = [];
+    for (let b = 0; b < BINS; b++) {
+      const hz = (b * RATE) / SIZE;
+      const w = Math.min((hz - low) / (middle - low), (high - hz) / (high - middle));
+      if (w > 0) weights.push([b, (w * 2) / (high - low)]);
+    }
+    return weights;
+  });
+})();
+
+// The sound as 80 bands of loudness, 100 times a second, each band evened out.
+export function features(sound) {
+  const count = Math.floor(sound.length / HOP) + 1;
+  const out = new Float32Array(MELS * count);
+  const re = new Float64Array(SIZE);
+  const im = new Float64Array(SIZE);
+  const loud = new Float64Array(BINS);
+  for (let t = 0; t < count; t++) {
+    re.fill(0);
+    im.fill(0);
+    const from = t * HOP - WINDOW / 2;
+    for (let i = 0; i < WINDOW; i++) {
+      const at = from + i;
+      if (at < 0 || at >= sound.length) continue;
+      re[flipped[i + (SIZE - WINDOW) / 2]] = (sound[at] - (at ? 0.97 * sound[at - 1] : 0)) * hann[i];
+    }
+    for (let half = 1; half < SIZE; half *= 2) {
+      const step = SIZE / 2 / half;
+      for (let start = 0; start < SIZE; start += 2 * half) {
+        for (let k = 0; k < half; k++) {
+          const a = start + k;
+          const b = a + half;
+          const c = cos[k * step];
+          const s = sin[k * step];
+          const x = re[b] * c + im[b] * s;
+          const y = im[b] * c - re[b] * s;
+          re[b] = re[a] - x;
+          im[b] = im[a] - y;
+          re[a] += x;
+          im[a] += y;
+        }
+      }
+    }
+    for (let b = 0; b < BINS; b++) loud[b] = re[b] * re[b] + im[b] * im[b];
+    for (let m = 0; m < MELS; m++) {
+      let sum = 0;
+      for (const [b, w] of filters[m]) sum += loud[b] * w;
+      out[m * count + t] = Math.log(sum + 2 ** -24);
+    }
+  }
+  for (let m = 0; m < MELS; m++) {
+    const band = out.subarray(m * count, (m + 1) * count);
+    let mean = 0;
+    for (const v of band) mean += v;
+    mean /= count;
+    let spread = 0;
+    for (const v of band) spread += (v - mean) ** 2;
+    spread = Math.sqrt(spread / Math.max(1, count - 1)) + 1e-5;
+    for (let t = 0; t < count; t++) band[t] = (band[t] - mean) / spread;
+  }
+  return { data: out, count };
+}
+
+export async function loadParakeet(progress_callback) {
+  const part = (model_file_name) => AutoModel.from_pretrained(MODEL, {
+    config: { model_type: 'custom' }, subfolder: '', model_file_name, dtype: 'fp32', device: 'wasm', progress_callback,
+  });
+  const encoder = await part('encoder-model.int8');
+  const speller = await part('decoder_joint-model.int8');
+  const blank = pieces.length - 1;
+  const one = new Tensor('int32', Int32Array.of(1), [1]);
+  const fresh = () => new Tensor('float32', new Float32Array(640), [1, 1, 640]);
+  const largest = (scores, from, to) => {
+    let best = from;
+    for (let i = from + 1; i < to; i++) if (scores[i] > scores[best]) best = i;
+    return best;
+  };
+  return async (sound) => {
+    const { data, count } = features(sound);
+    const { outputs } = await encoder({
+      audio_signal: new Tensor('float32', data, [1, MELS, count]),
+      length: new Tensor('int64', [BigInt(count)], [1]),
+    });
+    const [, width, steps] = outputs.dims;
+    let text = '';
+    let last = blank;
+    let [a, b] = [fresh(), fresh()];
+    // At each moment the speller gives the next piece, and how far ahead to listen next.
+    for (let t = 0, here = 0; t < steps;) {
+      const moment = Float32Array.from({ length: width }, (_, i) => outputs.data[i * steps + t]);
+      const next = await speller({
+        encoder_outputs: new Tensor('float32', moment, [1, width, 1]),
+        targets: new Tensor('int32', Int32Array.of(last), [1, 1]),
+        target_length: one,
+        input_states_1: a,
+        input_states_2: b,
+      });
+      const scores = next.outputs.data;
+      const piece = largest(scores, 0, blank + 1);
+      let ahead = largest(scores, blank + 1, scores.length) - blank - 1;
+      if (piece !== blank) {
+        text += pieces[piece];
+        last = piece;
+        [a, b] = [next.output_states_1, next.output_states_2];
+        here++;
+      }
+      if (!ahead && (piece === blank || here >= 10)) ahead = 1;
+      if (ahead) here = 0;
+      t += ahead;
+    }
+    return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+/g, ' ').trim();
+  };
+}

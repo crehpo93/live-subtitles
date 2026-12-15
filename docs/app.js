@@ -1,5 +1,5 @@
 import { Segmenter, tidy } from './segmenter.js';
-import { People } from './people.js';
+import { People, isOther, heardTalking } from './people.js';
 import { Microphone } from './mic.js';
 
 const $ = (id) => document.getElementById(id);
@@ -115,8 +115,11 @@ function showHeard(data) {
   if (data.type === 'trouble') return console.error(data.message);
   if (data.type === 'voice') return showPerson(data);
   if (data.type === 'split') return splitLine(data);
+  if (data.type === 'speaking') return showTalking(data);
   if (data.type !== 'heard') return;
   if (!data.final) {
+    // Someone else has taken over: do not add their words to a chosen person's line.
+    if (current?.held) return;
     showSpeaking(data.text, data.likely);
     current.heard = true;
     return showFocus();
@@ -137,11 +140,12 @@ let worker = null;        // translates
 let ears = null;          // listens, when the page has to do that itself
 let translatorReady = false; // everything needed has loaded
 const loaded = { worker: 0, ears: 0 };
-const TOTAL = OWN_EARS ? 182e6 : 113e6;
+const TOTAL = OWN_EARS ? 258e6 : 113e6;
 const SAVED = OWN_EARS ? 'app-saved' : 'translator-saved';
 
 function loadTranslator() {
   if (worker) return;
+  store.set('loading', '1');
   $('main').disabled = true;
   $('main').textContent = 'Getting ready…';
   say('Loading…');
@@ -179,6 +183,7 @@ function showProgress() {
 
 function allLoaded() {
   translatorReady = true;
+  store.remove('loading');
   store.set(SAVED, '1');
   navigator.storage?.persist?.().catch(() => {});
   $('bar').hidden = true;
@@ -188,6 +193,7 @@ function allLoaded() {
 function translatorFailed(message) {
   if (message) console.error(message);
   if (translatorReady) return say('The translator stopped. Close and reopen this page to continue.', true);
+  store.remove('loading');
   worker?.terminate();
   ears?.terminate();
   worker = ears = null;
@@ -284,8 +290,12 @@ function listenHere() {
   let lastPiece = 0;
   mic.start({
     onPiece(piece) {
-      if (!pieces++) say('Listening for English…');
+      if (!pieces++) {
+        say('Listening for English…');
+        $('meter').hidden = false;
+      }
       lastPiece = Date.now();
+      showLevel(piece);
       ears.postMessage({ type: 'audio', piece }, [piece]);
     },
     onLost: () => giveUp('no-mic'),
@@ -297,6 +307,18 @@ function listenHere() {
       if (!document.hidden && Date.now() - lastPiece > 3000) giveUp(pieces ? 'no-mic' : 'silent');
     }, 1000);
   }, (reason) => { if (reason !== 'stopped') giveUp(reason); });
+}
+
+// How loud the microphone hears the room right now, so that people can see
+// whether the phone is near enough. 0 is silence, 1 is someone close by.
+let level = 0;
+function showLevel(piece) {
+  let sum = 0;
+  for (const v of new Float32Array(piece)) sum += v * v;
+  const decibels = 10 * Math.log10(sum / (piece.byteLength / 4) + 1e-12);
+  const now = Math.max(0, Math.min(1, (decibels + 75) / 50));
+  level = now > level ? now : level * 0.8 + now * 0.2;
+  $('level').style.transform = `scaleX(${level.toFixed(3)})`;
 }
 
 const STOPPED = {
@@ -313,6 +335,7 @@ function giveUp(reason) {
 function stopListeningHere() {
   clearInterval(micWatch);
   mic.stop();
+  $('meter').hidden = true;
   ears?.postMessage({ type: 'finish' });
 }
 
@@ -354,7 +377,7 @@ function showIdle() {
   $('main').hidden = false;
   if (!translatorReady) {
     $('main').textContent = OWN_EARS ? 'Download' : 'Download translator';
-    return say(`Downloads once, about ${OWN_EARS ? 180 : 110} MB. Wi-Fi is best.`);
+    return say(`Downloads once, about ${OWN_EARS ? 260 : 110} MB. Wi-Fi is best.`);
   }
   $('main').textContent = 'Start';
   say('Ready. Tap Start, then speak English.');
@@ -416,10 +439,12 @@ function splitLine({ phrase, parts }) {
 function showPerson({ phrase, voice, seconds }) {
   const line = phrases.get(phrase);
   phrases.delete(phrase);
-  const person = people.whose(voice, seconds, new Set(names.keys()));
+  const [closest] = voice ? people.closest(voice) : [null];
+  const person = voice ? people.whose(voice, seconds, new Set(names.keys())) : null;
   if (!line) return;
   line.person = person;
-  line.alike = people.likeness(voice);
+  line.closest = closest;
+  line.told = true;
   line.who = document.createElement('button');
   line.who.className = 'who';
   line.who.disabled = !person; // too short to tell
@@ -445,21 +470,28 @@ function showNames() {
   showFocus();
 }
 
-// Following some people: other voices are hidden. When it is not clear who spoke,
-// the line stays, dimmed, so that nothing important disappears unnoticed. That
-// includes someone without a name who sounds a little like a chosen person.
-const PERHAPS = 0.2;
-const perhapsChosen = (line) => !line.person || (!names.has(line.person) && [...chosen].some((person) => line.alike?.get(person) >= PERHAPS));
-const passedOver = (line) => voicesOn && chosen.size > 0 && !chosen.has(line.person) && !!line.person && !perhapsChosen(line);
+// The voice talking right now, while its words are still being guessed.
+function showTalking({ voice }) {
+  if (!chosen.size) return;
+  current ??= addLine();
+  current.heard = true;
+  heardTalking(current, people.isChosen(voice, chosen));
+  showFocus();
+}
+
+const passedOver = (line) => voicesOn && isOther(line, chosen);
 
 function showFocus() {
   const focused = voicesOn && chosen.size > 0;
+  if (focused !== ears?.following && ears) {
+    ears.following = focused;
+    ears.postMessage({ type: 'follow', on: focused });
+  }
   let hidden = 0;
   for (const line of lines.values()) {
     const other = passedOver(line);
     if (other) hidden++;
     line.root.hidden = other;
-    line.root.classList.toggle('unsure', focused && !!line.heard && !chosen.has(line.person) && !other);
   }
   const chip = (label, on, onclick) => {
     const button = document.createElement('button');
@@ -521,7 +553,7 @@ $('name-form').onsubmit = (e) => {
 $('name-cancel').onclick = () => $('name-dialog').close();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '14 December 2026, update 2';
+const VERSION = '14 December 2026, update 3';
 if ($('version')) $('version').textContent = `Version: ${VERSION}`;
 
 function showMode() {
@@ -595,5 +627,11 @@ $('typing').onsubmit = (e) => {
 
 $('install').hidden = standalone || !/iPhone|iPad|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints < 2;
 showMode();
-if (store.get(SAVED, '') === '1') loadTranslator();
+if (store.get('loading', '') === '1') {
+  // The phone closed the page while it was loading, most likely for lack of memory.
+  store.remove('loading');
+  showIdle();
+  $('main').textContent = 'Try again';
+  say('This page closed while loading. Close other apps, then tap Try again.', true);
+} else if (store.get(SAVED, '') === '1') loadTranslator();
 else showIdle();

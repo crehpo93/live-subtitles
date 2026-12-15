@@ -1,4 +1,4 @@
-// The microphone as 16 kHz, 16-bit mono pieces of 100 ms.
+// The microphone as 16 kHz mono pieces of 100 ms.
 export class Microphone {
   #context = null;
   #stream = null;
@@ -27,7 +27,7 @@ export class Microphone {
       throw e?.name === 'NotAllowedError' ? 'blocked' : 'no-mic';
     }
     if (this.#context !== context) throw 'stopped';
-    const node = new AudioWorkletNode(context, 'mic', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
+    const node = new AudioWorkletNode(context, 'mic', { numberOfOutputs: 0 });
     node.port.onmessage = ({ data }) => { if (this.#context === context) onPiece(data); };
     const source = context.createMediaStreamSource(this.#stream);
     source.connect(node);

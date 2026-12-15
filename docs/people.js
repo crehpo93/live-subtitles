@@ -37,9 +37,30 @@ export class People {
     return best?.id ?? null;
   }
 
-  // How alike a voice is to everyone known: number -> likeness.
-  likeness(voice) {
-    return new Map(this.#known.map((person) => [person.id, similarity(person.sum, voice)]));
+  // The known person who sounds most like this voice, and how alike they are:
+  // [number, likeness], or [null, likeness] when nobody is even close.
+  closest(voice) {
+    let best = [null, 0.15];
+    for (const person of this.#known) {
+      const alike = similarity(person.sum, voice);
+      if (alike > best[1]) best = [person.id, alike];
+    }
+    return best;
+  }
+
+  // Is one of the chosen people talking, judging by a second or so of sound?
+  // true or false when it is clear, null when it is not. Measured on 12 meetings:
+  // 1 in 75 of other people's sentences passes for a chosen person's this early.
+  isChosen(voice, chosen) {
+    let ours = -1;
+    let others = -1;
+    for (const person of this.#known) {
+      const alike = similarity(person.sum, voice);
+      if (chosen.has(person.id)) ours = Math.max(ours, alike);
+      else others = Math.max(others, alike);
+    }
+    if (ours >= 0.3 && ours >= others + 0.1) return true;
+    return others > ours ? false : null;
   }
 
   // In a crowd, forget the unnamed voice heard least to make room for a new one.
@@ -60,6 +81,24 @@ export class People {
     a.heard += b.heard;
     this.#known.splice(this.#known.indexOf(b), 1);
   }
+}
+
+// Following some people: only their words are shown. A line waits out of sight
+// until its voice is known, and when that stays unclear, the closest voice decides.
+export function isOther(line, chosen) {
+  if (!chosen.size || !line.heard) return false;
+  return !(line.told ? chosen.has(line.person ?? line.closest) : line.talking);
+}
+
+// A sentence still being spoken, and whether a chosen person is talking now:
+// true, false, or null when that is unclear. People often take over without a
+// pause, and then one sentence holds the words of both until it is divided.
+export function heardTalking(line, ours) {
+  if (ours && !line.others) line.talking = (line.talking || 0) + 1; // after someone else: wait
+  if (ours !== false) return;
+  line.others = true;
+  if (line.talking > 1) line.held = true; // theirs so far: keep that, add nothing
+  else line.talking = 0;                  // taken for them by mistake
 }
 
 function similarity(a, b) {

@@ -1,11 +1,22 @@
 // Runs the English-to-Spanish model on the device, off the main thread.
 import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
-import { plainEnglish, sentences } from './slang.js';
-import { tidy } from './segmenter.js';
-import { readSpeech, likeSpain } from './spain.js';
+import { toSpanish } from './translate.js';
 
+// The translator lives next to the app: opus-mt-en-es, taught how people talk in Spain.
+// Phones keep what they downloaded, so a new version needs a new folder name.
+const MODEL = 'translator-1';
 env.allowLocalModels = false;
+env.remoteHost = new URL('./', import.meta.url).href;
+env.remotePathTemplate = '{model}/';
+
+// Earlier versions of the app downloaded other models. Give that space back.
+async function dropOldModels() {
+  const cache = await caches.open('transformers-cache');
+  for (const { url } of await cache.keys()) {
+    if (/\/(?:Xenova\/opus-mt-en-es|onnx-community\/moonshine-base-ONNX)\//.test(url)) await cache.delete(url);
+  }
+}
 
 let translator = null;
 let busy = false;
@@ -17,7 +28,7 @@ const recent = new Map(); // sentence -> Spanish, so a settled guess is not redo
 
 async function load() {
   const files = new Map();
-  translator = await pipeline('translation', 'Xenova/opus-mt-en-es', {
+  translator = await pipeline('translation', MODEL, {
     dtype: 'q8',
     device: 'wasm',
     progress_callback: (p) => {
@@ -30,6 +41,7 @@ async function load() {
   });
   await translator('Hello.', { max_new_tokens: 8 }); // warm up so the first line is quick
   postMessage({ type: 'ready' });
+  dropOldModels().catch(() => {}); // only tidying up
 }
 
 async function pump() {
@@ -46,21 +58,17 @@ async function pump() {
     const began = performance.now();
     if (job === live) live = null;
     try {
-      const spanish = [];
-      let plural = false; // "Hi guys. Are you hungry?" speaks to several people throughout
-      for (const sentence of sentences(tidy(plainEnglish(job.text)))) {
-        const said = readSpeech(sentence, plural);
-        plural = said.plural;
-        if (said.text && !recent.has(said.text)) {
-          const [out] = await translator(said.text, { max_new_tokens: 160 });
-          recent.set(said.text, out.translation_text);
+      const text = await toSpanish(job.text, async (sentence) => {
+        if (!recent.has(sentence)) {
+          const [out] = await translator(sentence, { max_new_tokens: 160, no_repeat_ngram_size: 6 }); // never "no sé, no sé, no sé..." without end
+          recent.set(sentence, out.translation_text);
           if (recent.size > 100) recent.delete(recent.keys().next().value);
           // Let messages that arrived meanwhile in, so a settled line goes next.
           await new Promise((r) => setTimeout(r, 0));
         }
-        spanish.push(likeSpain(recent.get(said.text) ?? '', said));
-      }
-      postMessage({ type: 'translation', line: job.line, final: job.final, text: spanish.join(' ') });
+        return recent.get(sentence) ?? '';
+      });
+      postMessage({ type: 'translation', line: job.line, final: job.final, text });
       if (!job.final) restUntil = performance.now() + (performance.now() - began) * 1.2;
     } catch (e) {
       postMessage({ type: 'failed', line: job.line, final: job.final, message: String(e?.message || e) });

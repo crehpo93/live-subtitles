@@ -16,6 +16,7 @@ const RULES = [
   // Fillers
   [/\b(?:um+|uh+|erm*|uhm+|hmm+)\b,?\s*/gi, ''],
   [/\b(so|and|but|was|is|it's|i'm|he's|she's),? like,? (?=i\b|i'm|he\b|she\b|we\b|they\b|you\b|really|so\b)/gi, '$1 '],
+  [/\bjust so you know\b/gi, 'just to let you know'],
   [/\b(but|and|so|like),? you know,? (?=i\b|he\b|she\b|we\b|they\b|it\b)/gi, '$1 '],
 
   // Stumbles: "I I think", "it's it's good", "I was I was going"
@@ -98,7 +99,7 @@ const RULES = [
   [/\b(?:hooked up with)\b/gi, 'had a fling with'],
   [/\bdumped (?=me|him|her)/gi, 'broke up with '],
   [/\b(?:dude|bro|bruh)\b/gi, 'friend'],
-  [/\b(?:rip|ripped|ripping) (me|him|her|us|them|you) off\b/gi, 'overcharged $1'],
+  [/\b(?:rip|ripped|ripping) (me|him|her|us|them|you) off\b/gi, 'scammed $1'],
   [/\bbail(?:ed)? on (me|him|her|us|them|you)\b/gi, 'let $1 down'],
   [/\b(?:bailed)\b(?! (?:out|on))/gi, 'left'],
   [/\bflaky\b/gi, 'unreliable'],
@@ -148,7 +149,7 @@ const RULES = [
   [/\bleft (me|him|her|us|them) on read\b/gi, 'read the message and did not reply to $1'],
   [/\b(?:crushed it|nailed it)\b/gi, 'did it very well'],
   [/\b(he's|she's|they're) loaded\b(?=$|[.!])/gi, '$1 very rich'],
-  [/\b(?:got|was|were|been) ripped off\b/gi, 'was overcharged'],
+  [/\b(?:got|was|were|been) ripped off\b/gi, 'was scammed'],
   [/\ba no[- ]brainer\b/gi, 'an easy decision'],
   [/\ba lot on (my|your|his|her|our|their) plate\b/gi, 'a lot of things to do'],
   [/\b(?:at each other's throats)\b/gi, 'arguing'],
@@ -160,6 +161,25 @@ const RULES = [
   [/\bgood to go\b/gi, 'ready'],
 
   // British and Irish everyday speech
+  [/\bdead (?=(?:nice|good|easy|funny|cheap|posh|clever|kind|boring|quick|simple|lucky|proud|chuffed|pleased|happy|excited)\b)/gi, 'very '],
+  [/\b(a bit|too|very|quite|rather|so) dear\b(?=$|[,.?!]| (?:for|isn't|these|now)\b)/gi, '$1 expensive'],
+  [/\b(get|getting) cracking\b/gi, (_, v) => (/ting/i.test(v) ? 'getting started' : 'get started')],
+  [/\b(get|got|getting) (?:hold of )?the wrong end of the stick\b/gi, 'misunderstood'],
+  [/\bcuppa\b/gi, 'cup of tea'],
+  [/\b(he|she)(?:'s| is) (?:just )?(?:about )?getting by\b/gi, '$1 is managing'],
+  [/\b(i|we|they)(?:'m|'re| am| are) (?:just )?(?:about )?getting by\b/gi, "$1 can manage"],
+  [/\bjumper(s?)\b(?! cable)/gi, 'sweater$1'],
+  [/\b(?:you're|you are|the line is|the line's|the phone is|the phone's) breaking up\b(?! with)/gi, "I can't hear you well"],
+  [/\b(?:the |this |my )?(?:line|phone|signal|call) keeps breaking up\b/gi, 'the call keeps cutting off'],
+  [/\b(cut|cutting) down on\b/gi, (_, v) => (/ing/i.test(v) ? 'reducing' : 'reduce')],
+  [/(^|[,.] )i'm easy\b(?=$|[,.!]| either)(?: either way)?/gi, "$1I don't mind"],
+  [/\b(do|doing|did|does) the (?:washing[- ]up|dishes)\b/gi, (_, v) => `${{ do: 'wash', doing: 'washing', did: 'washed', does: 'washes' }[v.toLowerCase()]} the dishes`],
+  [/\b(get|getting|got) (?:a ?)?hold of (?=(?:me|you|him|her|us|them|someone|anyone|(?:the|my|your|his|her|our|their) (?:plumber|doctor|nurse|dentist|electrician|builder|landlord|police|bank|office|boss|mum|mom|dad|mother|father|brother|sister|son|daughter|wife|husband|friend|teacher|school))\b)/gi, (_, v) => (/ting/i.test(v) ? 'contacting ' : /got/i.test(v) ? 'contacted ' : 'contact ')],
+  [/\b(careful|watch out|mind out|look out|don't touch (?:it|that)),? (it's|that's|the plate's|they're) (?:very |really |so )?hot\b/gi, (_, w, it) => `${w}, ${/they/i.test(it) ? 'they burn' : 'it burns'}`],
+  [/\b(could|can|may) (we|i) (?:get|have) the (?:bill|check)\b/gi, 'could you bring $2 the bill'],
+  [/\bcould you bring (we|i) the bill\b/gi, (_, who) => `could you bring ${/we/i.test(who) ? 'us' : 'me'} the bill`],
+  [/\b(i|we|you|they)(?:'ve| have) (?:really |just )?had enough of\b/gi, (_, who) => `${/^i$/i.test(who) ? "I'm" : `${who} are`} fed up with`],
+  [/\b(he|she)(?:'s| has) (?:really |just )?had enough of\b/gi, '$1 is fed up with'],
   [/\b(i|we|you|they|he|she) (?:(?:really|just) )?(?:can't|cannot|couldn't) be (?:bothered|arsed)(?: to)? (?=\w)/gi, "$1 don't feel like ¤"],
   [/\b(i|we|you|they|he|she) (?:(?:really|just) )?(?:can't|cannot|couldn't) be (?:bothered|arsed)\b/gi, "$1 don't feel like it"],
   [/\b(he|she) don't feel like/gi, "$1 doesn't feel like"],
@@ -282,6 +302,7 @@ export function sentences(text) {
   for (const gap of text.matchAll(/[.?!] +(?=[A-Z0-9])/g)) {
     const end = gap.index + 1;
     if (/\b(?:Mr|Mrs|Ms|Dr|St|Jr|Sr|vs)\.$/.test(text.slice(from, end))) continue;
+    if (/(?:^|[\s.])[A-HJ-Z]\.$/.test(text.slice(from, end))) continue; // the U.S. Army
     found.push(text.slice(from, end));
     from = gap.index + gap[0].length;
   }
