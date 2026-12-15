@@ -13,102 +13,279 @@
 <meta name="apple-mobile-web-app-title" content="Subtitles">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
-:root { color-scheme: dark; --size: 34px; --yellow: #ffe14a; --dim: #a9a9a9; --panel: #1c1c1c; }
-* { box-sizing: border-box; min-width: 0; }
+:root {
+  color-scheme: dark; --size: 34px; --level: 0;
+  --grey: rgb(235 235 245 / .6); --faint: rgb(235 235 245 / .3); --group: #1c1c1e; --raised: #2c2c2e;
+  --line: rgb(84 84 88 / .6); --red: #ff453a; --green: #30d158; --blue: #0a84ff;
+}
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body {
   display: flex; flex-direction: column; height: 100dvh; background: #000; color: #fff;
-  font: 17px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif;
+  font: 17px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-#lines { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding: 24px clamp(18px, 4vw, 56px); overscroll-behavior: contain; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.label-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- People to follow, at the top ---------- */
+#focus { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 4px; scrollbar-width: none; }
+#focus::-webkit-scrollbar { display: none; }
+#focus button {
+  flex: none; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 15px; border-radius: 18px;
+  background: var(--raised); font-size: 15px; font-weight: 600; max-width: 60vw; white-space: nowrap;
+}
+#focus button span { overflow: hidden; text-overflow: ellipsis; }
+#focus button i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+#focus button[aria-pressed="true"] { background: #fff; color: #000; }
+
+/* ---------- Subtitles ---------- */
+#lines {
+  flex: 1; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+  padding: 28px clamp(20px, 5vw, 64px) 12px;
+  -webkit-mask-image: linear-gradient(transparent, #000 56px); mask-image: linear-gradient(transparent, #000 56px);
+}
 #lines > * { flex: none; }
-/* Pushes the first lines to the bottom, where subtitles belong, and still scrolls. */
+/* Pushes the first lines to the bottom, next to the button, and still scrolls. */
 #intro[hidden] + .line { margin-top: auto; }
-.line { margin-bottom: calc(var(--size) * .5); }
+.line { margin-bottom: calc(var(--size) * .55); }
 .line p { margin: 0; overflow-wrap: break-word; }
-.es { font-size: var(--size); line-height: 1.22; font-weight: 600; text-wrap: pretty; }
-.line:last-child .es { color: var(--yellow); }
+.es {
+  font-size: var(--size); line-height: 1.2; font-weight: 600; letter-spacing: -.01em; text-wrap: pretty;
+  color: rgb(255 255 255 / .42); transition: color .4s; hyphens: auto; -webkit-hyphens: auto;
+}
+.line.newest .es { color: #fff; }
 .line.live .es:empty::before { content: "…"; }
-.en { display: none; color: var(--dim); font-size: max(16px, calc(var(--size) * .45)); margin-top: 6px !important; }
+.en { display: none; color: var(--grey); font-size: max(15px, calc(var(--size) * .45)); margin-top: 4px !important; }
 .with-english .en { display: block; }
-.who { display: block; background: none; min-height: 0; padding: 6px 12px 2px 0; font-weight: 700; font-size: max(17px, calc(var(--size) * .5)); text-align: left; }
+.who {
+  display: block; padding: 10px 24px 4px 0; margin-top: -8px; font-size: max(16px, calc(var(--size) * .45)); font-weight: 600;
+  text-align: left; color: var(--grey); min-height: 0;
+}
 body:not(.with-names) .who, .same .who { display: none; }
-#focus { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; }
-#focus button { flex: none; min-height: 44px; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .with-names .line:has(+ .same) { margin-bottom: calc(var(--size) * .2); }
-#intro { max-width: 34em; }
-#intro h1 { font-size: clamp(32px, 7vw, 52px); line-height: 1.08; margin: 0 0 16px; text-wrap: balance; }
-#intro p { color: #d6d6d6; margin: 0 0 12px; }
-/* At the top on purpose: Safari on iPhone can cover the bottom of a page with its own toolbar. */
-header { flex: none; border-bottom: 1px solid #2c2c2c; padding: 10px clamp(12px, 3vw, 32px) 12px; }
-#status { margin: 0 0 8px; color: var(--dim); font-size: 15px; }
-#status.problem { color: #ffb3a7; }
-progress { display: block; width: 100%; height: 6px; margin-bottom: 10px; accent-color: var(--yellow); }
-#meter { height: 6px; margin-bottom: 10px; border-radius: 3px; background: #2c2c2c; overflow: hidden; }
-#level { height: 100%; background: #7ddc8a; transform: scaleX(0); transform-origin: left; transition: transform .1s linear; }
-.controls { display: flex; flex-wrap: wrap; gap: 8px; }
-button, input { font: inherit; border-radius: 10px; min-height: 48px; }
-button { border: 0; background: var(--panel); color: #fff; padding: 0 14px; cursor: pointer; touch-action: manipulation; }
-button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-button:disabled { opacity: .6; cursor: default; }
-button[aria-pressed="true"] { background: #fff; color: #000; }
-#main { background: var(--yellow); color: #000; font-weight: 700; padding: 0 26px; flex: 1 0 150px; max-width: 320px; }
-#main.on { background: #d92d20; color: #fff; }
-#typing { display: flex; gap: 8px; margin-bottom: 10px; }
-input { background: #111; color: #fff; border: 1px solid #555; padding: 0 12px; }
-#typed { flex: 1; }
-dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; border: 1px solid #444; border-radius: 16px; background: #161616; color: #fff; padding: 22px; }
-dialog::backdrop { background: rgb(0 0 0 / .7); }
-dialog h2 { font-size: 24px; line-height: 1.2; margin: 0 0 12px; overflow-wrap: anywhere; }
-dialog label { display: block; margin-bottom: 6px; }
-dialog input { width: 100%; margin-bottom: 14px; }
-dialog button { background: #333; }
-dialog button.go { background: var(--yellow); color: #000; font-weight: 700; }
-.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+#intro { margin: auto 0; text-align: center; color: var(--grey); padding: 0 8px; }
+#intro p { margin: 0 auto 10px; max-width: 22em; }
+.ver { color: var(--faint); font-size: 13px; text-align: center; margin-top: 18px !important; }
+#intro .big { font-size: 22px; font-weight: 600; color: #fff; line-height: 1.25; }
+
+/* ---------- First visit ---------- */
+#welcome { flex: 1; overflow-y: auto; padding: 48px 28px 16px; display: flex; flex-direction: column; align-items: center; }
+#welcome > * { width: 100%; max-width: 400px; }
+#welcome img { width: 84px; height: 84px; border-radius: 19px; box-shadow: 0 0 0 1px var(--raised); }
+#welcome h1 { font-size: 34px; line-height: 1.1; letter-spacing: -.02em; text-align: center; margin: 20px 0 34px; text-wrap: balance; }
+#welcome img, #welcome h1 { width: auto; }
+.point { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 24px; }
+.point svg { flex: none; width: 34px; height: 34px; margin-top: 2px; }
+.point b { display: block; font-size: 16px; }
+.point span { color: var(--grey); font-size: 15px; line-height: 1.35; }
+#install { color: var(--grey); font-size: 15px; background: var(--group); border-radius: 14px; padding: 14px 16px; margin-top: 4px; }
+
+/* ---------- Bottom: status and buttons ---------- */
+footer { flex: none; padding: 4px 20px 14px; position: relative; }
+#latest {
+  position: absolute; left: 50%; top: -52px; transform: translateX(-50%); height: 38px; padding: 0 16px; border-radius: 19px;
+  background: var(--raised); font-size: 15px; font-weight: 600; box-shadow: 0 4px 16px rgb(0 0 0 / .5); white-space: nowrap;
+}
+#status { margin: 0 auto 12px; max-width: 30em; text-align: center; color: var(--grey); font-size: 14px; min-height: 1.4em; }
+#status.problem { color: #ff9f8f; }
+progress {
+  display: block; width: min(100%, 360px); height: 4px; margin: -4px auto 14px; border: 0; border-radius: 2px;
+  appearance: none; background: var(--raised); overflow: hidden; accent-color: #fff;
+}
+progress::-webkit-progress-bar { background: var(--raised); }
+progress::-webkit-progress-value { background: #fff; border-radius: 2px; transition: width .3s; }
+progress::-moz-progress-bar { background: #fff; }
+.controls { display: flex; align-items: center; justify-content: center; gap: clamp(36px, 12vw, 72px); }
+.side {
+  width: 50px; height: 50px; border-radius: 50%; background: var(--group); display: grid; place-items: center;
+  font-size: 19px; font-weight: 600;
+}
+.side svg { width: 24px; height: 24px; }
+.side[aria-pressed="true"] { background: #fff; color: #000; }
+
+/* Listening button, like a voice recorder: a red circle that becomes a square to stop. */
+#main {
+  position: relative; width: 76px; height: 76px; border-radius: 50%; border: 4px solid #fff; padding: 0;
+  display: grid; place-items: center; flex: none;
+}
+#main::before {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%; background: var(--red); opacity: 0;
+  transform: scale(calc(1 + var(--level) * .55)); transition: transform .1s linear, opacity .2s; z-index: -1;
+}
+#main.on::before { opacity: calc(.12 + var(--level) * .35); }
+#main::after {
+  content: ""; width: 60px; height: 60px; border-radius: 30px; background: var(--red);
+  transition: width .25s, height .25s, border-radius .25s;
+}
+#main.on::after { width: 28px; height: 28px; border-radius: 7px; }
+#main:disabled { border-color: var(--faint); cursor: default; }
+#main:disabled::after { background: rgb(255 69 58 / .35); }
+#main:active:not(:disabled)::after { opacity: .8; }
+
+/* Before the first download the button is a wide one with words on it. */
+.setup #lines, .setup #focus, .setup .side { display: none !important; }
+body:not(.setup) #welcome { display: none; }
+.setup #main {
+  width: min(100%, 360px); height: 52px; border: 0; border-radius: 14px; background: #fff; color: #000;
+  font-weight: 600; display: block;
+}
+.setup #main::before, .setup #main::after { display: none; }
+.setup #main:disabled { background: var(--raised); color: var(--grey); }
+.setup #main .label-only { position: static; width: auto; height: auto; clip-path: none; }
+
+/* Typing instead of listening */
+#typing { display: flex; gap: 8px; align-items: center; max-width: 640px; margin: 0 auto 14px; }
+#typed {
+  flex: 1; height: 44px; border: 1px solid var(--raised); border-radius: 22px; background: var(--group);
+  padding: 0 18px; outline: none;
+}
+#typed:focus { border-color: #636366; }
+#send { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center; }
+#send svg { width: 18px; height: 18px; }
+
+/* ---------- Panels ---------- */
+dialog {
+  color: #fff; border: 0; padding: 0; max-height: calc(100dvh - 24px); overflow-y: auto;
+}
+dialog::backdrop { background: rgb(0 0 0 / .55); }
+#settings-sheet::backdrop { background: rgb(0 0 0 / .25); }
+/* While Settings is open, the subtitles move up above it, to show the text size. */
+.sheet-open #lines { padding-bottom: var(--sheet, 12px); }
+#settings-sheet {
+  width: min(100%, 540px); max-width: 100%; margin: auto auto 0; border-radius: 14px 14px 0 0; background: var(--group);
+  padding: 6px 16px calc(24px + env(safe-area-inset-bottom));
+  animation: rise .28s cubic-bezier(.2, .9, .3, 1);
+}
+@keyframes rise { from { transform: translateY(40%); opacity: 0; } }
+.grabber { width: 36px; height: 5px; border-radius: 3px; background: #48484a; margin: 0 auto 8px; }
+.sheet-top { display: flex; align-items: center; justify-content: center; position: relative; height: 40px; margin-bottom: 10px; }
+.sheet-top h2 { font-size: 17px; margin: 0; }
+.sheet-top button { position: absolute; right: 0; color: var(--blue); font-weight: 600; height: 40px; padding: 0 4px; }
+.group { background: var(--raised); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; }
+.row + .row { box-shadow: 0 -1px 0 var(--line); }
+.row label, .row .grow { flex: 1; }
+.note { color: var(--grey); font-size: 13px; margin: 0 16px 22px; line-height: 1.35; }
+.small-a { font-size: 13px; font-weight: 600; } .big-a { font-size: 24px; font-weight: 600; }
+input[type="range"] { flex: 1; accent-color: #fff; height: 30px; margin: 0; }
+input[type="checkbox"][role="switch"] {
+  appearance: none; flex: none; width: 51px; height: 31px; border-radius: 16px; margin: 0; background: #39393d;
+  position: relative; cursor: pointer; transition: background .2s;
+}
+input[type="checkbox"][role="switch"]::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / .3); transition: transform .2s;
+}
+input[type="checkbox"][role="switch"]:checked { background: var(--green); }
+input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20px); }
+#clear { width: 100%; min-height: 50px; color: var(--red); }
+.fine { color: var(--faint); font-size: 13px; text-align: center; margin: 18px 16px 0; }
+.fine p { margin: 0 0 4px; }
+
+#name-dialog {
+  width: min(320px, calc(100vw - 48px)); border-radius: 16px; background: #1e1e1e; text-align: center;
+  animation: pop .2s ease-out;
+}
+@keyframes pop { from { transform: scale(1.1); opacity: 0; } }
+#name-dialog .inside { padding: 20px 16px 16px; }
+#name-dialog h2 { font-size: 17px; margin: 0 0 4px; overflow-wrap: anywhere; }
+#name-dialog p { color: var(--grey); font-size: 13px; margin: 0 0 14px; }
+#name {
+  width: 100%; height: 38px; border-radius: 9px; border: 1px solid var(--raised); background: #000; padding: 0 10px; outline: none;
+}
+#people { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 #people:not(:empty) { margin-bottom: 14px; }
+#people button { height: 32px; padding: 0 13px; border-radius: 16px; background: var(--raised); font-size: 15px; }
+.answers { display: flex; box-shadow: 0 -1px 0 var(--line); }
+.answers button { flex: 1; height: 46px; color: var(--blue); }
+.answers button + button { box-shadow: -1px 0 0 var(--line); font-weight: 600; }
 </style>
 </head>
-<body>
-<header>
-  <p id="status" role="status"></p>
-  <progress id="bar" max="100" value="0" aria-label="Translator download" hidden></progress>
-  <div id="meter" aria-hidden="true" hidden><div id="level"></div></div>
-  <form id="typing" hidden>
-    <input id="typed" aria-label="English text to translate" placeholder="Type or dictate English" autocomplete="off" enterkeyhint="send">
-    <button>Translate</button>
-  </form>
-  <div class="controls">
-    <button id="main">Download translator</button>
-    <button id="smaller" aria-label="Smaller text">A−</button>
-    <button id="larger" aria-label="Larger text">A+</button>
-    <button id="voices" aria-pressed="false">Voices</button>
-    <button id="english" aria-pressed="false">English</button>
-    <button id="type" aria-pressed="false">Type</button>
-    <button id="clear">Clear</button>
+<body class="setup">
+<div id="focus" role="group" aria-label="Whose words to show" hidden></div>
+
+<section id="welcome" aria-labelledby="welcome-title">
+  <img src="icon-180.png" alt="">
+  <h1 id="welcome-title">Live Spanish Subtitles</h1>
+  <div class="point">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#ff453a"/><rect x="13" y="7" width="8" height="13" rx="4" fill="#fff"/><path d="M10 16a7 7 0 0 0 14 0M17 23v4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <div><b>Listens to English</b><span>Put it near the person speaking.</span></div>
   </div>
-  <div id="focus" role="group" aria-label="Whose words to show" hidden></div>
-</header>
+  <div class="point">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#30d158"/><rect x="7" y="13" width="14" height="3" rx="1.5" fill="#fff"/><rect x="7" y="19" width="20" height="3" rx="1.5" fill="#fff"/></svg>
+    <div><b>Shows Spanish from Spain</b><span>Subtitles appear as people talk.</span></div>
+  </div>
+  <div class="point">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#ff9f0a"/><circle cx="13" cy="13" r="4" fill="#fff"/><circle cx="22.5" cy="14" r="3.2" fill="#fff"/><path d="M6 26a7 6 0 0 1 14 0zM18 25a5.5 5 0 0 1 10 0z" fill="#fff"/></svg>
+    <div><b>Knows who is speaking</b><span>Name each voice, then follow just the people you want.</span></div>
+  </div>
+  <div class="point">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#636366"/><rect x="10" y="15" width="14" height="11" rx="2.5" fill="#fff"/><path d="M13 15v-3a4 4 0 0 1 8 0v3" stroke="#fff" stroke-width="2.2" fill="none"/></svg>
+    <div><b>Free and private</b><span id="privacy"></span></div>
+  </div>
+  <p id="install" hidden>To use it as an app, tap Share, then <b>Add to Home Screen</b>, and leave Open as Web App on. Then open it from the new icon.</p>
+  <p class="version ver"></p>
+</section>
+
 <main id="lines" aria-live="polite">
   <section id="intro">
-    <h1>Speak English, read Spanish</h1>
-    <p>Put the phone or iPad near the person speaking. Spanish subtitles appear here as they talk.</p>
-    <p>Voices shows who is speaking. Tap a name to change it. Once people have names, tap them at the top to follow only those people.</p>
-    <p id="privacy"></p>
-    <p id="version"></p>
-    <p id="install" hidden><strong>To use it as an app:</strong> tap Share, then Add to Home Screen, and leave Open as Web App on. Then open it from the new icon and download there.</p>
+    <p class="big">Tap the red button and speak English.</p>
+    <p>Spanish subtitles will appear here.</p>
+    <p class="version ver"></p>
   </section>
 </main>
+
+<footer>
+  <button id="latest" hidden>Latest ↓</button>
+  <form id="typing" hidden>
+    <input id="typed" aria-label="English text to translate" placeholder="Type English" autocomplete="off" enterkeyhint="send">
+    <button id="send" aria-label="Translate"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </form>
+  <p id="status" role="status"></p>
+  <progress id="bar" max="100" value="0" aria-label="Download" hidden></progress>
+  <div class="controls">
+    <button id="type" class="side" aria-pressed="false" aria-label="Type instead"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 13h1M17 13h1M8.5 15.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button id="main"><span class="label-only" id="main-label">Download</span></button>
+    <button id="settings" class="side" aria-label="Settings">Aa</button>
+  </div>
+</footer>
+
+<dialog id="settings-sheet" aria-labelledby="settings-title">
+  <div class="grabber"></div>
+  <div class="sheet-top"><h2 id="settings-title">Settings</h2><button id="done">Done</button></div>
+  <div class="group">
+    <div class="row">
+      <span class="small-a" aria-hidden="true">A</span>
+      <input id="size" type="range" min="20" max="110" step="2" aria-label="Text size">
+      <span class="big-a" aria-hidden="true">A</span>
+    </div>
+  </div>
+  <p class="note">Text size</p>
+  <div class="group">
+    <div class="row"><label for="voices">Names</label><input id="voices" type="checkbox" role="switch"></div>
+    <div class="row"><label for="english">Show English</label><input id="english" type="checkbox" role="switch"></div>
+  </div>
+  <p class="note">Names shows who is speaking. Tap a name to change it, then tap names at the top to follow only those people.</p>
+  <div class="group"><button id="clear">Clear subtitles</button></div>
+  <div class="fine"><p id="privacy-2"></p><p class="version"></p></div>
+</dialog>
+
 <dialog id="name-dialog" aria-labelledby="name-title">
   <form id="name-form">
-    <h2 id="name-title"></h2>
-    <div id="people" class="choices"></div>
-    <label for="name">Name</label>
-    <input id="name" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done">
-    <div class="choices">
-      <button class="go">Save name</button>
+    <div class="inside">
+      <h2 id="name-title"></h2>
+      <p>If this is someone you already named, use the same name.</p>
+      <div id="people"></div>
+      <input id="name" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Name" placeholder="Name">
+    </div>
+    <div class="answers">
       <button type="button" id="name-cancel">Cancel</button>
+      <button>Save</button>
     </div>
   </form>
 </dialog>

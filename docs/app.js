@@ -37,10 +37,37 @@ let current = null; // the line still being spoken
 // Stay on the newest line, unless the reader scrolled up to look back.
 const box = $('lines');
 let following = true;
+// Only a finger, mouse or key can stop it following: turning the screen must not.
+let touched = 0;
+for (const kind of ['touchstart', 'touchmove', 'wheel', 'pointerdown', 'keydown']) {
+  box.addEventListener(kind, () => { touched = Date.now(); }, { passive: true });
+}
 box.addEventListener('scroll', () => {
-  following = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  if (atEnd || Date.now() - touched < 1500) following = atEnd;
+  $('latest').hidden = following || !lines.size;
 }, { passive: true });
-const toNewest = () => { if (following && lines.size) box.scrollTop = box.scrollHeight; };
+$('latest').onclick = () => {
+  following = true;
+  $('latest').hidden = true;
+  box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+};
+
+// The newest line that is shown is the bright one: the last line may be hidden,
+// when it belongs to someone who is not being followed.
+let newest = null;
+function markNewest() {
+  let last = null;
+  for (const line of lines.values()) if (!line.root.hidden) last = line;
+  if (last === newest) return;
+  newest?.root.classList.remove('newest');
+  last?.root.classList.add('newest');
+  newest = last;
+}
+const toNewest = () => {
+  markNewest();
+  if (following && lines.size) box.scrollTop = box.scrollHeight;
+};
 new ResizeObserver(toNewest).observe(box); // turning the phone, or the keyboard opening
 
 // Safari can report a page height that runs under its toolbar, which would hide
@@ -142,13 +169,20 @@ let translatorReady = false; // everything needed has loaded
 const loaded = { worker: 0, ears: 0 };
 const TOTAL = OWN_EARS ? 258e6 : 113e6;
 const SAVED = OWN_EARS ? 'app-saved' : 'translator-saved';
+let firstTime = store.get(SAVED, '') !== '1'; // shows the welcome screen until the first download
+
+// The round button: start and stop listening, or download before that.
+function setMain(label, { on = false, disabled = false } = {}) {
+  $('main-label').textContent = label;
+  $('main').classList.toggle('on', on);
+  $('main').disabled = disabled;
+}
 
 function loadTranslator() {
   if (worker) return;
   store.set('loading', '1');
-  $('main').disabled = true;
-  $('main').textContent = 'Getting ready…';
-  say('Loading…');
+  setMain(firstTime ? 'Downloading…' : 'Getting ready…', { disabled: true });
+  say(firstTime ? 'Downloading…' : 'Getting ready…');
   // One after the other: an iPhone may not have the memory to load both at once.
   worker = loadModel('./worker.js', 'worker', () => {
     if (OWN_EARS) ears = loadModel('./ears.js', 'ears', allLoaded);
@@ -178,11 +212,12 @@ function showProgress() {
   if ($('bar').value >= percent && !$('bar').hidden) return;
   $('bar').hidden = false;
   $('bar').value = percent;
-  say(`Loading… ${percent}%`);
+  say(`${firstTime ? 'Downloading' : 'Getting ready'}… ${percent}%`);
 }
 
 function allLoaded() {
   translatorReady = true;
+  firstTime = false;
   store.remove('loading');
   store.set(SAVED, '1');
   navigator.storage?.persist?.().catch(() => {});
@@ -199,8 +234,7 @@ function translatorFailed(message) {
   worker = ears = null;
   loaded.worker = loaded.ears = $('bar').value = 0;
   $('bar').hidden = true;
-  $('main').disabled = false;
-  $('main').textContent = 'Try again';
+  setMain('Try again');
   say('The download did not finish. Check the internet connection and try again.', true);
 }
 
@@ -245,7 +279,7 @@ function listen() {
   const startedAt = Date.now();
   let heard = false;
 
-  r.onstart = () => { if (r === recogniser) say('Listening for English…'); };
+  r.onstart = () => { if (r === recogniser) say('Listening…'); };
   r.onresult = (e) => {
     if (r !== recogniser) return;
     heard = true;
@@ -275,7 +309,7 @@ function listen() {
     if (!heard && Date.now() - startedAt < 1500) quickEnds++;
     if (quickEnds >= 5) {
       stop();
-      return say('Listening keeps stopping. Tap Start to try again.', true);
+      return say('Listening keeps stopping. Tap the red button to try again.', true);
     }
     setTimeout(() => { if (wanted && !recogniser && !document.hidden) tryListen(); }, 200 + quickEnds * 500);
   };
@@ -291,8 +325,7 @@ function listenHere() {
   mic.start({
     onPiece(piece) {
       if (!pieces++) {
-        say('Listening for English…');
-        $('meter').hidden = false;
+        say('Listening…');
       }
       lastPiece = Date.now();
       showLevel(piece);
@@ -318,13 +351,13 @@ function showLevel(piece) {
   const decibels = 10 * Math.log10(sum / (piece.byteLength / 4) + 1e-12);
   const now = Math.max(0, Math.min(1, (decibels + 75) / 50));
   level = now > level ? now : level * 0.8 + now * 0.2;
-  $('level').style.transform = `scaleX(${level.toFixed(3)})`;
+  $('main').style.setProperty('--level', level.toFixed(3));
 }
 
 const STOPPED = {
-  blocked: 'The microphone is blocked. Allow it for this page and tap Start.',
-  'no-mic': 'The microphone stopped. Close other apps that use it and tap Start.',
-  silent: 'The microphone did not start. Tap Start again.',
+  blocked: 'The microphone is blocked. Allow it for this page, then tap the red button.',
+  'no-mic': 'The microphone stopped. Close other apps that use it, then tap the red button.',
+  silent: 'The microphone did not start. Tap the red button again.',
 };
 
 function giveUp(reason) {
@@ -335,7 +368,8 @@ function giveUp(reason) {
 function stopListeningHere() {
   clearInterval(micWatch);
   mic.stop();
-  $('meter').hidden = true;
+  level = 0;
+  $('main').style.setProperty('--level', 0);
   ears?.postMessage({ type: 'finish' });
 }
 
@@ -346,15 +380,14 @@ function tryListen() {
   } catch (e) {
     recogniser = null;
     stop();
-    say('Listening could not start. Tap Start to try again.', true);
+    say('Listening could not start. Tap the red button to try again.', true);
   }
 }
 
 function start() {
   wanted = true;
   quickEnds = 0;
-  $('main').textContent = 'Stop';
-  $('main').classList.add('on');
+  setMain('Stop listening', { on: true });
   say('Starting…');
   tryListen();
   keepAwake(true);
@@ -372,15 +405,13 @@ function stop() {
 }
 
 function showIdle() {
-  $('main').classList.remove('on');
-  $('main').disabled = false;
-  $('main').hidden = false;
+  document.body.classList.toggle('setup', firstTime && !translatorReady);
   if (!translatorReady) {
-    $('main').textContent = OWN_EARS ? 'Download' : 'Download translator';
+    setMain(firstTime ? 'Download' : 'Try again');
     return say(`Downloads once, about ${OWN_EARS ? 260 : 110} MB. Wi-Fi is best.`);
   }
-  $('main').textContent = 'Start';
-  say('Ready. Tap Start, then speak English.');
+  setMain('Start listening');
+  say('Ready');
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -402,7 +433,8 @@ $('main').onclick = () => {
 
 // ---------- Who is speaking ----------
 
-const COLOURS = ['#7cc7ff', '#ff9ecb', '#9be58a', '#ffb066', '#c9a8ff', '#5fe0d0', '#ff8f80', '#d6e36b'];
+const COLOURS = ['#64d2ff', '#ff9f0a', '#30d158', '#ff6482', '#da8fff', '#ffd60a', '#66d4cf', '#ff8a7a'];
+const colourOf = (person) => COLOURS[(person - 1) % COLOURS.length];
 const people = new People();
 const phrases = new Map(); // what was heard -> its line, until the voice is known
 const names = new Map();   // person's number -> name
@@ -488,7 +520,7 @@ function showNames() {
       const name = line.person ? names.get(line.person) || `Persona ${line.person}` : '¿?';
       line.who.textContent = name;
       line.who.setAttribute('aria-label', line.person ? `${name}. Change name` : 'Not sure who');
-      line.who.style.color = line.person ? COLOURS[(line.person - 1) % COLOURS.length] : '';
+      line.who.style.color = line.person ? colourOf(line.person) : '';
       line.root.classList.toggle('same', !!line.person && line.person === before);
     }
     if (!passedOver(line)) before = line.person ?? null;
@@ -519,9 +551,17 @@ function showFocus() {
     if (other) hidden++;
     line.root.hidden = other;
   }
-  const chip = (label, on, onclick) => {
+  markNewest();
+  const chip = (label, on, onclick, colour) => {
     const button = document.createElement('button');
-    button.textContent = label;
+    const name = document.createElement('span');
+    name.textContent = label;
+    if (colour) {
+      const dot = document.createElement('i');
+      dot.style.background = colour;
+      button.append(dot);
+    }
+    button.append(name);
     button.setAttribute('aria-pressed', on);
     button.onclick = onclick;
     return button;
@@ -535,7 +575,7 @@ function showFocus() {
     ...[...names].map(([person, name]) => chip(name, chosen.has(person), () => {
       if (!chosen.delete(person)) chosen.add(person);
       follow(showNames);
-    })),
+    }, colourOf(person))),
   );
 }
 
@@ -579,19 +619,21 @@ $('name-form').onsubmit = (e) => {
 $('name-cancel').onclick = () => $('name-dialog').close();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '15 December 2026, update 4';
-if ($('version')) $('version').textContent = `Version: ${VERSION}`;
+const VERSION = '15 December 2026, update 5';
+for (const place of document.querySelectorAll('.version')) place.textContent = `Version: ${VERSION}`;
 
 function showMode() {
-  $('voices').setAttribute('aria-pressed', voicesOn);
+  $('voices').checked = voicesOn;
   document.body.classList.toggle('with-names', voicesOn);
   showFocus();
-  $('privacy').textContent = OWN_EARS
-    ? 'Free. Everything happens on this device, and no audio is sent anywhere.'
-    : "Free. Translation happens on this device. Safari's speech recognition may send the audio to Apple to turn it into text.";
+  const privacy = OWN_EARS
+    ? 'Everything happens on this device. No sound is sent anywhere.'
+    : "Translation happens on this device. Safari's speech recognition may send the sound to Apple.";
+  $('privacy').textContent = privacy;
+  $('privacy-2').textContent = `Free. ${privacy}`;
 }
 
-$('voices').onclick = () => {
+$('voices').onchange = () => {
   store.set('voices', voicesOn ? '0' : '1');
   if (!MUST_LISTEN) return location.reload(); // changes who does the listening
   voicesOn = !voicesOn;
@@ -603,27 +645,49 @@ $('voices').onclick = () => {
 let size = Number(store.get('size', 0)) || (Math.min(innerWidth, innerHeight) < 600 ? 30 : 48);
 function setSize(next) {
   size = Math.max(20, Math.min(110, next));
+  $('size').value = size;
   follow(() => document.documentElement.style.setProperty('--size', size + 'px'));
   store.set('size', size);
 }
-$('smaller').onclick = () => setSize(size - 6);
-$('larger').onclick = () => setSize(size + 6);
+$('size').oninput = () => setSize(Number($('size').value));
 setSize(size);
 
 function showEnglish(on) {
   follow(() => document.body.classList.toggle('with-english', on));
-  $('english').setAttribute('aria-pressed', on);
+  $('english').checked = on;
   store.set('english', on ? '1' : '0');
 }
-$('english').onclick = () => showEnglish(!document.body.classList.contains('with-english'));
+$('english').onchange = () => showEnglish($('english').checked);
 showEnglish(store.get('english', '0') === '1');
 
 $('clear').onclick = () => {
   for (const line of lines.values()) line.root.remove();
   lines.clear();
   current = null;
+  following = true;
+  $('latest').hidden = true;
   showFocus();
+  $('settings-sheet').close();
 };
+
+// Panels close with Done, Cancel, or a tap outside them.
+$('settings').onclick = () => {
+  following = true;
+  $('latest').hidden = true;
+  $('settings-sheet').showModal();
+  const covered = $('settings-sheet').offsetHeight - document.querySelector('footer').offsetHeight;
+  document.body.style.setProperty('--sheet', `${Math.max(12, covered + 24)}px`);
+  follow(() => document.body.classList.add('sheet-open'));
+};
+$('settings-sheet').addEventListener('close', () => follow(() => document.body.classList.remove('sheet-open')));
+$('done').onclick = () => $('settings-sheet').close();
+for (const panel of document.querySelectorAll('dialog')) {
+  panel.addEventListener('click', (e) => {
+    const r = panel.getBoundingClientRect();
+    const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    if (outside && e.target === panel) panel.close();
+  });
+}
 
 function openTyping() {
   $('typing').hidden = false;
@@ -651,13 +715,14 @@ $('typing').onsubmit = (e) => {
 
 // ---------- First screen ----------
 
+document.body.classList.toggle('setup', firstTime);
 $('install').hidden = standalone || !/iPhone|iPad|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints < 2;
 showMode();
 if (store.get('loading', '') === '1') {
   // The phone closed the page while it was loading, most likely for lack of memory.
   store.remove('loading');
   showIdle();
-  $('main').textContent = 'Try again';
+  setMain('Try again');
   say('This page closed while loading. Close other apps, then tap Try again.', true);
 } else if (store.get(SAVED, '') === '1') loadTranslator();
 else showIdle();
