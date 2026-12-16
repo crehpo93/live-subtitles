@@ -583,3 +583,24 @@ test('a phone call to mum', () => {
   assert.match(plainEnglish("How did it go at the doctor's?"), /at the doctor\?/);
   assert.match(plainEnglish('See you Sunday, lots of love.'), /big kiss/);
 });
+
+test('school and children', () => {
+  assert.match(plainEnglish("Who's doing the school run tomorrow?"), /taking the kids to school/);
+  assert.match(plainEnglish("He's got a nasty cough, I'm keeping him off school."), /a bad cough.*keeping him at home today/);
+  assert.match(plainEnglish('They are doing a nativity play.'), /a Christmas play/);
+  assert.match(plainEnglish("He's been a little monkey all day."), /very naughty/);
+});
+
+test('more listener spellings', () => {
+  assert.equal(plainEnglish('Fancy a cocker.'), plainEnglish('Fancy a cuppa.'));
+  assert.equal(plainEnglish('Wear skinned until pay day.'), plainEnglish("We're skint until pay day."));
+  assert.equal(plainEnglish("She's gone to bed in a half."), plainEnglish("She's gone to bed in a huff."));
+  assert.equal(plainEnglish('Cut it in a half.'), 'Cut it in a half.');
+});
+
+test('listener spellings in louder noise', () => {
+  assert.equal(plainEnglish('Fancy a kucker.'), plainEnglish('Fancy a cuppa.'));
+  assert.equal(plainEnglish("I'm absolutely nackered."), plainEnglish("I'm absolutely knackered."));
+  assert.equal(plainEnglish('The tell is on the blink again.'), plainEnglish("The telly is on the blink again."));
+  assert.match(plainEnglish('Tell is a name.'), /^Tell is/);
+});

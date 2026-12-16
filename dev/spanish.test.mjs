@@ -292,3 +292,57 @@ test('accents the listener leaves out', async () => {
   assert.match(plainSpanish('Pero hacia un calor horrible.'), /hacía un calor/);
   assert.equal(plainSpanish('Fuimos hacia el norte.'), 'Fuimos hacia el norte.');
 });
+
+test('meanings the translator lost', async () => {
+  const { plainSpanish, likeEnglish } = await import('../docs/spanish.js');
+  assert.equal(plainSpanish('Hay que ver lo que ha crecido el crío.'), '¡Cuánto ha crecido el niño!');
+  assert.equal(plainSpanish('Hay que ver lo que hay que hacer.'), 'Hay que ver lo que hay que hacer.');
+  assert.match(plainSpanish('Con lo que le costaba el inglés.'), /con lo difícil que le resultaba/i);
+  assert.equal(likeEnglish("I'm out of mobile battery."), 'My phone has run out of battery.');
+});
+
+test('letters the listener wrote twice', async () => {
+  const { tidySpanish } = await import('../docs/spanish.js');
+  assert.equal(tidySpanish('poddemos ir, puess claro, obbviamente.'), 'Podemos ir, pues claro, obviamente.');
+  assert.equal(tidySpanish('¿Haas visto a la Pili?'), '¿Has visto a la Pili?');
+  assert.equal(tidySpanish('Una pizza y jazz, leer, creer, carro, calle, acción, innovación.'), 'Una pizza y jazz, leer, creer, carro, calle, acción, innovación.');
+  assert.equal(tidySpanish('Messi es un crack.'), 'Messi es un crack.');
+});
+
+test('more Aragonese', async () => {
+  const { plainSpanish, likeEnglish } = await import('../docs/spanish.js');
+  assert.equal(plainSpanish('No me peta nada salir.'), 'No me apetece nada salir.');
+  assert.match(plainSpanish('Está bolisqueando, coge el paraguas.'), /lloviendo un poco/);
+  assert.match(plainSpanish('Qué jauto está este guiso.'), /soso/);
+  assert.match(plainSpanish('Vamos a hacer una lifara.'), /una comida con amigos/);
+  assert.match(plainSpanish('Me he esbafado subiendo la cuesta.'), /sin aliento/);
+  assert.match(plainSpanish('Está todo hecho un batiburrillo.'), /muy desordenado/);
+  assert.equal(likeEnglish('This stew is so dull, pour salt on it.', 'Qué soso está este guiso, échale sal.'), 'This stew is so bland, add some salt.');
+  assert.equal(likeEnglish('We met in town.', 'Nos vimos en el centro.'), 'We met in town.');
+});
+
+test('household chores', async () => {
+  const { plainSpanish, likeEnglish } = await import('../docs/spanish.js');
+  assert.match(plainSpanish('Apaga la luz, que se gasta.'), /gastamos mucha electricidad/);
+  assert.match(plainSpanish('Tiende la ropa, que hace sol.'), /Cuelga la ropa para que se seque/);
+  assert.equal(likeEnglish('Hang up your clothes to dry, it\'s sunny.', 'Cuelga la ropa para que se seque, que hace sol.'), "Hang the washing out, it's sunny.");
+  assert.equal(likeEnglish("Turn down the TV, I don't hear anything.", 'Baja la tele, que no oigo nada.'), "Turn down the TV, I can't hear anything.");
+});
+
+test('mishearings from the café test', async () => {
+  const { plainSpanish, tidySpanish } = await import('../docs/spanish.js');
+  const p = (t) => plainSpanish(tidySpanish(t));
+  assert.equal(p('QueQué jauto está este guiso. chale sal.'), 'Qué soso está este guiso. Échale sal.');
+  assert.match(p('me essbafado subiendo la cuesta.'), /sin aliento/);
+  assert.match(p('friega los platos que hoy te toca a ti.'), /^Lava los platos/);
+  assert.equal(p('El chiquero está sucio.'), 'El chiquero está sucio.');
+});
+
+test('mishearings in louder noise', async () => {
+  const { plainSpanish, tidySpanish } = await import('../docs/spanish.js');
+  const p = (t) => plainSpanish(tidySpanish(t));
+  assert.equal(tidySpanish('CEPIónN. Qué tormenta.'), 'Qué tormenta.');
+  assert.match(p('ay, maño, que ciertoer hace hoy.'), /viento frío del norte/);
+  assert.match(p('friega los platos que hoy te toca a ti.'), /platos, que hoy te toca/);
+  assert.match(p('Dime lo que te toca.'), /Dime lo que te toca/);
+});

@@ -129,6 +129,31 @@ const RULES = [
   [/(^|[.?!] +|, |\bque )si,/gu, (m, gap) => `${gap}${gap && !/[.?!] +$/.test(gap) ? 'sí' : 'Sí'},`],
   [/(^|[.?!] +)Si,/gu, '$1Sí,'],
   [word('hacia (un |mucho |muchísimo |bastante |tanto |demasiado |poco )?(calor|frío|viento|sol|bueno|malo|buen tiempo|mal tiempo|fresco|bochorno)'), (m, gap, much = '', what) => `${gap}hacía ${much}${what}`],
+  [/(^|[.?!] +)¡?hay que ver lo que (ha|han|has|habéis) (crecido|cambiado|engordado|adelgazado|envejecido)( [^.?!]*)?[.!]?/giu, (m, gap, has, done, rest = '') => `${gap}¡Cuánto ${has} ${done}${rest}!`],
+  [word('con lo que le (costaba|cuesta|costó)'), (m, gap, v) => `${gap}con lo difícil que le ${({ costaba: 'resultaba', cuesta: 'resulta', 'costó': 'resultó' })[v.toLowerCase()]}`],
+  // more Aragonese
+  [word('(me|te|le|nos|os|les) (peta|petan|petaba)'), (m, gap, who, v) => `${gap}${who} ${({ peta: 'apetece', petan: 'apetecen', petaba: 'apetecía' })[v.toLowerCase()]}`],
+  [word('(está|estaba|empieza a|ha empezado a) bolisque(ando|ar)'), (m, gap) => `${gap}está lloviendo un poco`],
+  [word('bolisquea'), (m, gap) => `${gap}llueve un poco`],
+  [word('jaut(o|a|os|as)'), (m, gap, end) => `${gap}sos${end}`],
+  [word('(?:una|la|un) (?:a?l)?lifara'), (m, gap) => `${gap}una comida con amigos`],
+  [word('(?:me|te|se|nos) (?:(?:he|has|ha|hemos|habéis|han) )?esbafad[oa]s?'), (m, gap) => `${gap}me he quedado sin aliento`],
+  [word('(ese|este|el|un) mocete'), (m, gap, the) => `${gap}${the} chico`],
+  [word('mocetes'), (m, gap) => `${gap}chicos`],
+  [word('qu[eé] cacho de'), (m, gap) => `${gap}menuda`],
+  [word('esgarram\\p{L}*'), (m, gap) => `${gap}descuidado`],
+  [word('qu[eé] royo tiene el pelo'), (m, gap) => `${gap}qué pelo tan rojo tiene`],
+  [word('(?:está |estaba )?(?:todo )?hecho un batiburrillo'), (m, gap) => `${gap}está todo muy desordenado`],
+  [word('que tira (?:para|pa) atrás'), (m, gap) => `${gap}que no se puede aguantar`],
+  [word('no hay quien le haga cambiar'), (m, gap) => `${gap}nadie le hace cambiar de idea`],
+  [word('el chiquer?'), (m, gap) => `${gap}el niño`],
+  [word('(apaga|apagad) la luz,? que se gasta'), (m, gap, v) => `${gap}${v} la luz, que gastamos mucha electricidad`],
+  [word('(tiende|tended|tender) la ropa'), (m, gap, v) => `${gap}${({ tiende: 'cuelga', tended: 'colgad', tender: 'colgar' })[v.toLowerCase()]} la ropa para que se seque`],
+  [/(qu[eé])(qu[eé])(?![\p{L}])/giu, (m, a, b) => b],
+  [word('(qu[eé]) ciert?o?er'), (m, gap, what) => `${gap}${what} cierzo`],
+  [/([^,\s]) que (hoy|ahora) (te|os|me|le|nos) toca/giu, '$1, que $2 $3 toca'],
+  [word('chale sal'), (m, gap) => `${gap}échale sal`],
+  [word('(friega|fregad|fregar) los platos'), (m, gap, v) => `${gap}${({ friega: 'lava', fregad: 'lavad', fregar: 'lavar' })[v.toLowerCase()]} los platos`],
   [word('a ver a los tíos'), (m, gap) => `${gap}a ver a nuestros tíos`],
   [word('majic(o|a|os|as)'), (m, gap, end) => `${gap}simpátic${end}`],
   [word('chandrío'), (m, gap) => `${gap}lío`],
@@ -287,6 +312,15 @@ const AFTER = [
   [/^You come\b/, 'Are you coming', /^¿vienes/i],
   [/^You (want|have|know|like|need|think|see|understand|fancy|mind)\b/, 'Do you $1', /^¿/],
   [/^Kiss everyone\b/, 'Love to everyone', /un beso/i],
+  [/\bthe table in the entrance\b/g, 'the hall table'],
+  [/\bHang up your clothes to dry\b/g, 'Hang the washing out', /cuelga la ropa para que se seque/i],
+  [/\bI don't hear anything\b/g, "I can't hear anything", /no oigo/i],
+  [/\bthe heat's going away\b/g, "the heat's getting out"],
+  [/\b(so |very |too )?dull\b/g, '$1bland', /\bsos[oa]s?\b/i],
+  [/\bpour salt on it\b/g, 'add some salt', /échale sal/i],
+  [/\bin town\b/g, 'in the village', /en el pueblo/i],
+  [/\b(?:that )?cannot be endured\b/g, "that's unbearable"],
+  [/\bI'm out of (?:mobile|phone|cell phone) battery\b/g, 'My phone has run out of battery'],
   [/\buntil (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|tomorrow|later|then)\b/g, 'see you $1', /(?:^|, )(?:pues )?hasta (?:el |mañana|luego|entonces)/i],
   [/,? a (?:big )?kiss\.$/, ', love.', /un beso\.?$/i],
   [/\ba toast with (?:a )?tomato\b/gi, 'toast with tomato'],
@@ -414,13 +448,22 @@ function bothMarks(sentence) {
   return comma > 0 ? `${f.slice(0, comma + 2)}¿${f.slice(comma + 2)}` : `¿${f}`;
 }
 
+// The listener sometimes writes a letter twice ("poddemos", "puess", "obbviamente").
+// Spanish never doubles these, but a few borrowed words do.
+const DOUBLED = new Set(['pizza', 'pizzas', 'pizzería', 'jazz', 'happy', 'staff', 'fitness', 'puzzle', 'puzzles', 'hobby', 'lobby', 'ferry', 'mozzarella', 'cappuccino', 'espresso', 'paddle', 'grill', 'muffin', 'muffins', 'toffee', 'coffee', 'cottage', 'boss', 'express', 'stress', 'messenger', 'tuppers', 'tupper', 'hippie', 'hippy', 'buffet', 'gossip', 'kiss', 'miss', 'bluff', 'rally', 'sheriff', 'shopping', 'aaron', 'isaac', 'app', 'apps', 'whatsapp', 'whatsapps', 'jurassic', 'twitter', 'messi', 'nutella', 'gaming', 'kpop', 'pokémon']);
+const undouble = (t) => t.replace(/(^|[^\p{L}])(\p{Ll}+)(?![\p{L}])/gu, (m, gap, w) => {
+  if (DOUBLED.has(w) || !/([bdfgjkmpqstvxzaiuáéíóú])\1|nn$/u.test(w)) return m;
+  return gap + w.replace(/([bdfgjkmpqstvxzaiuáéíóú])\1+/gu, '$1').replace(/nn$/u, 'n');
+});
+
 export function tidySpanish(text) {
-  let t = text.trim().replace(/\s+/g, ' ');
+  let t = undouble(text.trim().replace(/\s+/g, ' '));
   if (!t) return '';
+  t = t.replace(/(^|[.?!¿¡] *)Haas(?![\p{L}])/gu, '$1Has');
   // A sentence cannot end on "de", "en" or "la": the listener broke it ("cerca de. HUESCA.")
   t = t.replace(/(^|[^\p{L}])(de|del|a|al|en|la|el|los|las|un|una|que|con|por|para|mi|tu|su)\. (\p{L}+)/giu, (m, gap, small, next) => `${gap}${small} ${/^\p{Lu}{3,}$/u.test(next) ? next[0] + next.slice(1).toLowerCase() : next}`);
   t = t.replace(/(^|[.?!…] +)([¿¡"«]*)(\p{Ll})/gu, (m, gap, marks, first) => gap + marks + first.toUpperCase());
   if (!/[.?!…]$/.test(t)) t = t.replace(/[,;:]$/, '') + (/¿[^.?!…]*$/.test(t) ? '?' : /¡[^.?!…]*$/.test(t) ? '!' : '.');
   // In noise the listener sometimes writes a breath as one made-up word in capitals ("CIPÓN.")
-  return frases(t).map(bothMarks).filter((f) => !/^[¿¡]?(\p{Lu}{3,}|\p{L})[.?!,]?$/u.test(f)).map(asking).join(' ');
+  return frases(t).map(bothMarks).filter((f) => !/^[¿¡]?(\p{Lu}{3,}\p{L}*|\p{L})[.?!,]?$/u.test(f)).map(asking).join(' ');
 }
