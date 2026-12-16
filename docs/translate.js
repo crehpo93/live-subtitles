@@ -29,6 +29,6 @@ export async function toSpanish(english, translate) {
 // One heard line of Spanish -> English.
 export async function toEnglish(spanish, translate) {
   const english = [];
-  for (const part of joinShort(frases(plainSpanish(tidySpanish(spanish))))) english.push(likeEnglish(await translate(tidySpanish(part))));
+  for (const part of joinShort(frases(plainSpanish(tidySpanish(spanish))))) { const plain = tidySpanish(part); english.push(likeEnglish(await translate(plain), plain)); }
   return english.join(' ');
 }

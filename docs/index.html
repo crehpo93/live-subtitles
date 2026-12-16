@@ -32,6 +32,13 @@ button { border: 0; background: none; cursor: pointer; touch-action: manipulatio
 button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .label-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* ---------- Back to the menu, at the top ---------- */
+#top { flex: none; display: flex; align-items: center; height: 44px; padding: 0 8px; position: relative; }
+#back { display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 8px 0 4px; color: var(--blue); font-size: 17px; }
+#back svg { width: 13px; height: 21px; }
+#way { position: absolute; left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: 600; color: var(--grey); white-space: nowrap; pointer-events: none; }
+.setup #top { display: none; }
+
 /* ---------- People to follow, at the top ---------- */
 .ways { display: flex; padding: 2px; border-radius: 9px; background: var(--group); margin: 0 auto 26px; max-width: 360px; }
 .ways button { flex: 1; min-height: 34px; padding: 6px 4px; border-radius: 7px; font-size: 14px; font-weight: 600; color: var(--grey); }
@@ -213,6 +220,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 </style>
 </head>
 <body class="setup">
+<nav id="top" aria-label="Menu"><button id="back" type="button"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2 3 10.5l8 8.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Menu</button><span id="way"></span></nav>
 <div id="focus" role="group" aria-label="Whose words to show" hidden></div>
 
 <section id="welcome" aria-labelledby="welcome-title">

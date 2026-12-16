@@ -498,3 +498,88 @@ test("Nan's and the Pilar festival", () => {
   assert.match(plainEnglish('My nan makes the best cakes.'), /My grandma/);
   assert.match(plainEnglish('Shall we go to Zaragoza for the fiestas del Pilar?'), /the Pilar festival/);
 });
+
+test('more home phrases from a British family', () => {
+  assert.match(plainEnglish('The kids are running riot upstairs.'), /going wild/);
+  assert.match(plainEnglish("That's a bit of a cheek."), /a bit rude/i);
+  assert.match(plainEnglish("I'm off to bed, night night."), /good night/);
+  assert.match(plainEnglish('Cheers for dinner, it was gorgeous.'), /delicious/);
+  assert.match(plainEnglish('She looked gorgeous at the wedding.'), /gorgeous/);
+  assert.match(plainEnglish("I couldn't eat another thing."), /can't eat anything else/);
+  assert.match(plainEnglish('The cheek of it!'), /cheek of it/);
+});
+
+test('a family visit', () => {
+  assert.match(plainEnglish("It's really kind of you to put us up."), /let us stay/);
+  assert.match(plainEnglish('Put your hand up if you want cake.'), /Put your hand up/);
+  assert.match(plainEnglish('I could murder a coffee.'), /would love a coffee/);
+  assert.match(plainEnglish("I'll wash up, you sit down."), /do the dishes/);
+  assert.match(plainEnglish("The weather's been glorious."), /wonderful/);
+});
+
+test('a phone chat', () => {
+  assert.match(plainEnglish('Are you coming to ours for Sunday lunch?'), /to our house/);
+  assert.match(plainEnglish('Give him a bell.'), /call him/i);
+  assert.match(plainEnglish('Bless him.'), /poor thing/i);
+  assert.doesNotMatch(plainEnglish('Bless you!'), /poor thing/i);
+  assert.match(plainEnglish("She's ever so bright."), /very clever/);
+  assert.match(plainEnglish('The light is too bright.'), /too bright/);
+  assert.match(plainEnglish('Half twelve-ish?'), /around half past twelve/i);
+  assert.match(plainEnglish('What time shall we come round?'), /come over/);
+});
+
+test('Christmas at home', () => {
+  assert.match(plainEnglish('Who wants a mince pie?'), /small Christmas fruit pie/);
+  assert.match(plainEnglish('The sprouts are a bit overdone.'), /the Brussels sprouts are a bit too cooked/i);
+  assert.match(plainEnglish('I love Brussels sprouts.'), /I love Brussels sprouts/);
+  assert.match(plainEnglish('Father Christmas only comes if you are asleep.'), /Santa Claus/);
+  assert.match(plainEnglish("We should book a table for New Year's Eve."), /the last night of the year/);
+  assert.match(plainEnglish('Boxing Day we are going to see the in-laws.'), /December 26th/);
+});
+
+test('English times said the British way', () => {
+  assert.match(plainEnglish("It's twenty to five."), /4:40/);
+  assert.match(plainEnglish('Meet at ten to twelve.'), /11:50/);
+  assert.match(plainEnglish('From ten to twelve we are busy.'), /ten to twelve/);
+  assert.match(plainEnglish('We need ten to twelve people.'), /ten to twelve people/);
+
+});
+
+test('a story told at the table', () => {
+  assert.match(plainEnglish('She tells us her lads moved to Madrid.'), /her son has moved/);
+  assert.match(plainEnglish('He was hopeless at Spanish.'), /very bad at Spanish/);
+  assert.match(plainEnglish('Come for Sunday dinner.'), /Sunday lunch/);
+});
+
+test('how British teenagers talk', () => {
+  assert.match(plainEnglish("He's proper fit."), /very attractive/);
+  assert.match(plainEnglish("She's fit and healthy."), /fit and healthy/);
+  assert.match(plainEnglish("It's not that deep."), /not that serious/);
+  assert.match(plainEnglish("She's always banging on about it."), /always talking about it/);
+  assert.match(plainEnglish('We were chilling at mine.'), /at my house/);
+});
+
+test('phone numbers, cold and flats', () => {
+  assert.match(plainEnglish('My number is O seven seven double four one two three'), /zero seven seven four four one two three/);
+  assert.match(plainEnglish('Oh two weeks ago.'), /^Oh two weeks ago/);
+  assert.match(plainEnglish('Oh one more thing.'), /^Oh one more thing/);
+  assert.match(plainEnglish("It's minus two outside."), /two degrees below zero/);
+  assert.match(plainEnglish('We live on the second floor, flat B.'), /door B/);
+});
+
+test('at a British café', () => {
+  assert.match(plainEnglish('Just a flat white, please.'), /a coffee with milk/);
+  assert.match(plainEnglish('A tea and a bacon sarnie.'), /bacon sandwich/);
+  assert.match(plainEnglish('Have you seen our Sharon lately?'), /seen Sharon lately/);
+  assert.match(plainEnglish('Where did they have the do?'), /have the party/);
+  assert.equal(plainEnglish('What do you do?'), 'What do you do?');
+  assert.match(plainEnglish('No, you got the last one.'), /you paid last time/);
+  assert.match(plainEnglish('Go on then, ta very much.'), /Okay then, thanks very much/);
+  assert.equal(plainEnglish('Take a seat.'), 'Take a seat.');
+});
+
+test('a phone call to mum', () => {
+  assert.match(plainEnglish("We'll be late, we've got a match."), /a football match/);
+  assert.match(plainEnglish("How did it go at the doctor's?"), /at the doctor\?/);
+  assert.match(plainEnglish('See you Sunday, lots of love.'), /big kiss/);
+});

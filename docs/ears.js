@@ -233,6 +233,8 @@ async function whoseWords(whose, late) {
 const tell = (phrase, voice, frames) => ({ type: 'voice', phrase, voice, seconds: (frames * FRAME) / RATE });
 const NEAR = Math.round((1.5 * RATE) / FRAME);  // the voice either side of a sentence end
 const LEAST = Math.round((0.7 * RATE) / FRAME); // less is too little to know a voice by
+const BRIEF = Math.round((Number(globalThis.BRIEF ?? 0.3) * RATE) / FRAME); // a short answer, judged more strictly
+const SHORT_SAME = Number(globalThis.SHORT_SAME ?? 0.3);
 
 // Someone often answers just before the other has finished: too soon to notice
 // above, but the listener ended a sentence there. If the voice before that end
@@ -246,11 +248,12 @@ async function bySentence({ number, text, said, likely, voiced, begin, ends }) {
     const at = Math.round((ends[k] * RATE) / FRAME);
     const before = voiced.filter((i) => i < at).slice(-NEAR);
     const after = voiced.filter((i) => i >= at).slice(0, NEAR);
-    if (before.length < LEAST || after.length < LEAST) continue;
+    if (Math.min(before.length, after.length) < BRIEF) continue;
+    const short = Math.min(before.length, after.length) < LEAST;
     const one = await voices(before.map((i) => said[i]));
     const two = await voices(after.map((i) => said[i]));
     const same = alike(one, two);
-    if (same < SAME_VOICE && (!best || same < best.same)) best = { same, k, at, one, two, sizes: [before.length, after.length] };
+    if (same < (short ? SHORT_SAME : SAME_VOICE) && (!best || same < best.same)) best = { same, k, at, one, two, sizes: [before.length, after.length] };
   }
   if (!best) return null;
   const cut = quietest(likely, Math.max(1, best.at - 4), Math.min(said.length - 1, best.at + 4));

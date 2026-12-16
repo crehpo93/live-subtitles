@@ -25,6 +25,7 @@ store.remove('soniox-key'); // from when this used a paid service
 // Which way to translate, chosen before starting: English to Spanish, or Spanish to English.
 const FROM = store.get('direction', 'en-es') === 'es-en' ? 'es' : 'en';
 const TO = FROM === 'es' ? 'en' : 'es';
+const PERSON = TO === 'es' ? 'Persona' : 'Person'; // as the reader would say it
 const tidyHeard = (text) => (FROM === 'es' ? tidySpanish(text) : tidy(text));
 
 // ---------- Status ----------
@@ -234,6 +235,7 @@ function allLoaded() {
 function translatorFailed(message) {
   if (message) console.error(message);
   if (translatorReady) return say('The translator stopped. Close and reopen this page to continue.', true);
+  if (!/fetch|network|connection/i.test(message || '') && tryOneCore()) return; // not the internet: maybe memory
   store.remove('loading');
   worker?.terminate();
   ears?.terminate();
@@ -411,7 +413,11 @@ function stop() {
 }
 
 function showIdle() {
-  document.body.classList.toggle('setup', firstTime && !translatorReady);
+  document.body.classList.toggle('setup', (firstTime && !translatorReady) || menuOpen);
+  if (menuOpen && translatorReady) {
+    setMain('Continue');
+    return say('');
+  }
   if (!translatorReady) {
     setMain(firstTime ? 'Download' : 'Try again');
     return say(`Downloads once, about ${OWN_EARS ? (FROM === 'es' ? 195 : 260) : 110} MB. Wi-Fi is best.`);
@@ -431,8 +437,27 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-$('main').onclick = () => {
+// ---------- Back to the menu, to choose the other language ----------
+
+let menuOpen = false;
+function openMenu() {
   if (wanted) stop();
+  menuOpen = true;
+  $('settings-sheet').close();
+  document.body.classList.add('setup');
+  if (translatorReady) showIdle();
+  $('welcome').scrollTop = 0;
+}
+function closeMenu() {
+  menuOpen = false;
+  if (translatorReady) showIdle();
+  else document.body.classList.toggle('setup', firstTime);
+}
+$('back').onclick = openMenu;
+
+$('main').onclick = () => {
+  if (menuOpen) closeMenu();
+  else if (wanted) stop();
   else if (!translatorReady) loadTranslator();
   else start();
 };
@@ -523,7 +548,7 @@ function showNames() {
   let before = null;
   for (const line of lines.values()) {
     if (line.who) {
-      const name = line.person ? names.get(line.person) || `Persona ${line.person}` : '¿?';
+      const name = line.person ? names.get(line.person) || `${PERSON} ${line.person}` : (TO === 'es' ? '¿?' : '?');
       line.who.textContent = name;
       line.who.setAttribute('aria-label', line.person ? `${name}. Change name` : 'Not sure who');
       line.who.style.color = line.person ? colourOf(line.person) : '';
@@ -588,7 +613,7 @@ function showFocus() {
 function askName(person) {
   naming = person;
   const name = names.get(person) || '';
-  $('name-title').textContent = `Who is ${name || `Persona ${person}`}?`;
+  $('name-title').textContent = `Who is ${name || `${PERSON} ${person}`}?`;
   $('name').value = name;
   $('people').replaceChildren(...usedNames.map((used) => {
     const button = document.createElement('button');
@@ -626,7 +651,7 @@ $('name-form').onsubmit = (e) => {
 $('name-cancel').onclick = () => $('name-dialog').close();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '16 December 2026, update 7';
+const VERSION = '16 December 2026, update 8';
 for (const place of document.querySelectorAll('.version')) place.textContent = `Version: ${VERSION}`;
 
 function showMode() {
@@ -727,7 +752,7 @@ function showDirection() {
   for (const button of document.querySelectorAll('.ways button')) {
     button.setAttribute('aria-checked', String(button.dataset.way === `${FROM}-${TO}`));
     button.onclick = () => {
-      if (button.dataset.way === `${FROM}-${TO}`) return;
+      if (button.dataset.way === `${FROM}-${TO}`) return menuOpen && closeMenu();
       if (wanted) stop();
       store.set('direction', button.dataset.way);
       location.reload(); // the other way needs other models
@@ -742,10 +767,46 @@ function showDirection() {
   $('typed').setAttribute('aria-label', `${LANGUAGE[FROM]} text to translate`);
   $('typed').lang = FROM;
   document.title = `Live subtitles: ${LANGUAGE[FROM]} to ${LANGUAGE[TO]}`;
+  $('way').textContent = `${LANGUAGE[FROM]} → ${LANGUAGE[TO]}`;
+}
+
+// ---------- Every core of the phone ----------
+
+// The models run about three times quicker on several cores, which browsers only
+// allow once sw.js is looking after the page. The first visit reloads once for that.
+async function useEveryCore() {
+  if (store.get('one-core', '') === '1') return oneCore();
+  if (globalThis.crossOriginIsolated || !navigator.serviceWorker || !isSecureContext) return;
+  try {
+    await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.ready;
+  } catch { return; } // it still works, just on one core
+  try {
+    if (sessionStorage.getItem('reloaded-for-cores')) return; // this browser cannot: never loop
+    sessionStorage.setItem('reloaded-for-cores', '1');
+  } catch { return; }
+  location.reload();
+  await new Promise(() => {}); // wait for the reload
+}
+
+// Older iPhones may not find the memory for several cores. If loading fails that
+// way, go back to one core for good: slower, but it works.
+async function oneCore() {
+  const helpers = (await navigator.serviceWorker?.getRegistrations?.().catch(() => [])) || [];
+  for (const helper of helpers) await helper.unregister().catch(() => {});
+  if (globalThis.crossOriginIsolated && helpers.length) location.reload();
+}
+function tryOneCore() {
+  if (!globalThis.crossOriginIsolated || store.get('one-core', '') === '1') return false;
+  store.set('one-core', '1');
+  store.remove('loading');
+  oneCore();
+  return true;
 }
 
 // ---------- First screen ----------
 
+await useEveryCore();
 showDirection();
 
 document.body.classList.toggle('setup', firstTime);
@@ -754,6 +815,7 @@ showMode();
 if (store.get('loading', '') === '1') {
   // The phone closed the page while it was loading, most likely for lack of memory.
   store.remove('loading');
+  if (tryOneCore()) await new Promise(() => {}); // reloading on one core
   showIdle();
   setMain('Try again');
   say('This page closed while loading. Close other apps, then tap Try again.', true);
