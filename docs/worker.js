@@ -2,6 +2,7 @@
 import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
 import { toSpanish } from './translate.js';
+import { knowNames } from './slang.js';
 
 // The translator lives next to the app: opus-mt-en-es, taught how people talk in Spain.
 // Phones keep what they downloaded, so a new version needs a new folder name.
@@ -79,7 +80,10 @@ async function pump() {
 
 onmessage = ({ data }) => {
   if (data.type === 'load') {
+    knowNames(data.names);
     load().catch((e) => postMessage({ type: 'load-error', message: String(e?.message || e) }));
+  } else if (data.type === 'names') {
+    knowNames(data.names);
   } else if (data.type === 'translate') {
     if (data.final) {
       if (live?.line === data.line) live = null;

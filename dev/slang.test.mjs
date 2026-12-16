@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { plainEnglish, sentences } from '../docs/slang.js';
+import { plainEnglish, sentences, aragonWords, knowNames } from '../docs/slang.js';
 import { literal } from './phrases.mjs';
 
 test('ordinary sentences are left alone', () => { for (const t of literal) assert.equal(plainEnglish(t), t); });
@@ -81,7 +81,7 @@ test('initials do not end a sentence, and "just so you know" keeps its meaning',
 
 test('everyday British phrases from family life', () => {
   for (const [said, plain] of [
-    ["She's having a lie-in this morning.", "She's staying in bed late this morning."],
+    ["She's having a lie-in this morning.", "She's sleeping late this morning."],
     ['Cheers for sorting that out.', 'thanks for sorting that out.'],
     ['Would you like a hand with the washing up?', 'Would you like a hand with the dishes?'],
     ["I'm not fussed, whatever you want.", "I don't mind, whatever you want."],
@@ -109,5 +109,385 @@ test('everyday British phrases from family life', () => {
     ['The keys fell out of my pocket.', 'The keys fell out of my pocket.'],
     ['She told him off for being late.', 'She scolded him for being late.'],
     ['He showed off his new car.', 'He proudly showed his new car.'],
+  ]) assert.equal(plainEnglish(said), plain);
+});
+
+test('more family phrases: weather, babies, school, home and British words', () => {
+  for (const [said, plain] of [
+    ["We were gonna go but it chucked it down.", "We were going to go but it rained very hard."],
+    ["She poured it down the sink.", "She poured it down the sink."],
+    ["Lemme check my diary.", "let me check my appointment book."],
+    ["I write in my diary every night.", "I write in my diary every night."],
+    ["Put the kettle on, love.", "put the water on for tea, love."],
+    ["My knee's been killing me all week.", "My knee's been hurting a lot all week."],
+    ["This heat is killing me.", "This heat is killing me."],
+    ["Fingers crossed it all goes well.", "let's hope that it all goes well."],
+    ["Keep your fingers crossed.", "let's hope so."],
+    ["Take a brolly just in case.", "Take an umbrella just in case."],
+    ["It's supposed to brighten up later.", "the weather's supposed to get better later."],
+    ["Shall we get a takeaway tonight?", "Shall we order food to take away tonight?"],
+    ["Let's play it by ear.", "Let's see how it goes."],
+    ["I'm down for that.", "count me in."],
+    ["Don't get your knickers in a twist.", "Don't get so worked up."],
+    ["He's in a right state about the exam.", "He's very nervous about the exam."],
+    ["The kitchen's in a right state.", "The kitchen's a complete mess."],
+    ["He's been bunking off school.", "He's been skipping school."],
+    ["It's on the tip of my tongue.", "I have it on the tip of my tongue."],
+    ["Don't beat around the bush.", "get to the point."],
+    ["You can't miss it.", "it's very easy to find."],
+    ["And then he goes, I'm not paying.", "And then he says, I'm not paying."],
+    ["There he goes, always late.", "There he goes, always late."],
+    ["At the end of the day, it's up to you.", "In the end, it's up to you."],
+    ["I'm always tired at the end of the day.", "I'm always tired at the end of the day."],
+    ["It's not my cup of tea.", "It's not my thing."],
+    ["Help yourself to more.", "have some more."],
+    ["The baby's finally gone down for a nap.", "The baby is finally having a nap."],
+    ["Grandad's having his hip done next week.", "Grandad's having an operation on his hip next week."],
+    ["He's a bit hard of hearing, so speak up.", "He's a bit deaf, so speak louder."],
+    ["We had a whale of a time.", "We had a great time."],
+    ["Sorry it's taken me so long to get back to you.", "Sorry it's taken me so long to answer you."],
+    ["I need to get back to work.", "I need to get back to work."],
+    ["Can you change his nappy?", "Can you change his diaper?"],
+    ["Where's the baby's dummy?", "Where's the baby's pacifier?"],
+    ["He's such a dummy.", "He's such a dummy."],
+    ["I need a plaster, I've cut my finger.", "I need a band-aid, I've cut my finger."],
+    ["The plaster on the wall is cracked.", "The plaster on the wall is cracked."],
+    ["Have you got a torch?", "Have you got a flashlight?"],
+    ["They carried the Olympic torch.", "They carried the Olympic torch."],
+    ["Is there any post for me?", "Is there any mail for me?"],
+    ["Go to the post office.", "Go to the post office."],
+    ["Can you hoover the lounge?", "Can you vacuum the living room?"],
+    ["We waited in the departure lounge.", "We waited in the departure lounge."],
+    ["The washing's still on the line.", "The washing's still on the clothesline."],
+    ["It's half term next week.", "It's the school holidays next week."],
+    ["They broke up for Christmas yesterday.", "They started the Christmas holidays yesterday."],
+    ["I'm on the dole at the moment.", "I'm unemployed at the moment."],
+    ["The telly's on the blink.", "The telly's not working properly."],
+    ["Don't faff about, we're late.", "Don't waste time, we're late."],
+  ]) assert.equal(plainEnglish(said), plain);
+});
+
+test('family phrases: cooking, couples, colds and surprise', () => {
+  for (const [said, plain] of [
+    ["It's a bank holiday on Monday.", "It's a public holiday on Monday."],
+    ["It's gone midnight.", "it's past midnight."],
+    ["Give it a good stir.", "stir it well."],
+    ["It's a bit undercooked.", "It's not cooked enough."],
+    ["Tuck in!", "enjoy your meal!"],
+    ["Tuck your shirt in.", "Tuck your shirt in."],
+    ["He popped the question last night.", "He asked her to marry him last night."],
+    ["They're tying the knot in May.", "They're getting married in May."],
+    ["He fancies her.", "He likes her."],
+    ["Do you fancy a cuppa?", "Do you fancy a cup of tea?"],
+    ["They get on like a house on fire.", "They get on very well."],
+    ["Chin up, it'll be alright.", "cheer up, it'll be alright."],
+    ["Well I never!", "well, what a surprise!"],
+    ["Crikey, look at the time.", "wow, look at the time."],
+    ["I've got the sniffles.", "I've got a runny nose."],
+    ["He's got a stinking cold.", "He's got a bad cold."],
+    ["I think I'm coming down with the flu.", "I think I'm getting the flu."],
+    ["Get well soon.", "I hope you get better soon."],
+    ["I'll be round in a bit.", "I'll come over in a while."],
+    ["Hurry up, slowcoach!", "Hurry up, you're so slow!"],
+  ]) assert.equal(plainEnglish(said), plain);
+});
+
+test('family phrases: pets, repairs, football and how people agree or not', () => {
+  for (const [said, plain] of [
+    ["The cat's been sick on the carpet.", "The cat's vomited on the carpet."],
+    ["I've been pottering about in the garden.", "I've been doing little jobs in the garden."],
+    ["The boiler's packed up.", "The boiler's broken down."],
+    ["We packed up the car and left.", "We packed up the car and left."],
+    ["The car failed its MOT.", "The car failed its vehicle inspection."],
+    ["What a screamer!", "what a great goal!"],
+    ["It finished nil-nil.", "It finished zero-zero."],
+    ["Fair play to him.", "good for him."],
+    ["I'm not having it.", "I won't put up with it."],
+    ["Whatever floats your boat.", "whatever you like."],
+    ["Each to their own.", "everyone has their own taste."],
+    ["It's neither here nor there.", "it doesn't matter."],
+    ["That's a bit much.", "That's too much."],
+    ["That's out of order.", "That's unacceptable."],
+    ["The lift is out of order.", "The lift is out of order."],
+    ["It's not rocket science.", "it's not that difficult."],
+    ["It's water under the bridge.", "it's all in the past."],
+    ["Let's not go there.", "let's not talk about that."],
+    ["I'm at the end of my tether.", "I can't take any more."],
+    ["Ta-ra!", "bye!"],
+  ]) assert.equal(plainEnglish(said), plain);
+});
+
+test('family phrases: work, money, old sayings and talking to children', () => {
+  for (const [said, plain] of [
+    ["My boss is breathing down my neck.", "My boss is putting pressure on me."],
+    ["I'm snowed under at work.", "I'm very busy at work."],
+    ["I handed in my notice today.", "I quit my job today."],
+    ["I've booked the day off.", "I've taken the day off."],
+    ["The bills are piling up.", "The bills keep coming."],
+    ["We're a bit strapped for cash.", "We're a bit short of money."],
+    ["That's daylight robbery.", "That's way too expensive."],
+    ["My back's playing me up.", "My back's giving me trouble."],
+    ["Grandma always says, waste not, want not.", "Grandma always says, don't throw anything away."],
+    ["Many hands make light work.", "if we all help, it's quicker."],
+    ["You can't have your cake and eat it.", "You can't have everything."],
+    ["Don't count your chickens before they hatch.", "don't celebrate too early."],
+    ["Mummy, I need a wee.", "Mummy, I need to pee."],
+    ["Who's a clever girl?", "what a clever girl you are!"],
+    ["Use your indoor voice.", "speak more quietly."],
+    ["If you're good, we'll go to the park.", "if you behave, we'll go to the park."],
+    ["Sharing is caring.", "you have to share."],
+    ["Eat your greens or no pudding.", "Eat your vegetables or there's no dessert."],
+    ["Have you been to the loo?", "Have you gone to the toilet?"],
+    ["I've been to the shops.", "I've been to the shops."],
+  ]) assert.equal(plainEnglish(said), plain);
+});
+
+test('family phrases: travel and everyday American English', () => {
+  for (const [said, plain] of [
+    ["We've checked in online.", "We've done the check-in online."],
+    ["The hotel was spot on.", "The hotel was perfect."],
+    ["The beach was heaving.", "The beach was packed."],
+    ["Slap some sun cream on.", "put some sun cream on."],
+    ["I'm so done with this.", "I've had enough of this."],
+    ["I'm done with my homework.", "I'm done with my homework."],
+    ["You got it.", "sure, no problem."],
+    ["He totally bailed on us.", "He stood us up."],
+    ["They bailed out the bank.", "They bailed out the bank."],
+    ["That's a deal breaker.", "That's a reason to say no."],
+    ["Gotcha.", "understood."],
+    ["Not much, you?", "not much, and you?"],
+    ["Let's touch base next week.", "Let's talk next week."],
+    ["Drop me a line.", "write to me."],
+    ["Shoot, I forgot.", "oh no, I forgot."],
+    ["Shoot the ball!", "Shoot the ball!"],
+  ]) assert.equal(plainEnglish(said), plain);
+});
+
+test('messy everyday speech: moods, broken things, money and fillers', () => {
+  for (const [said, plain] of [
+    ["He's always grumpy in the morning.", "He's always in a bad mood in the morning."],
+    ["The car just sort of died on us.", "The car stopped working."],
+    ["My phone died.", "My phone ran out of battery."],
+    ["I kinda forgot.", "I forgot."],
+    ["It's kind of like a dog.", "It's kind of like a dog."],
+    ["I'm not that bothered either way.", "I don't mind."],
+    ["I'm not bothered by the noise.", "I'm not bothered by the noise."],
+    ["We should all chip in.", "We should all pay a bit each."],
+    ["He chipped in with a joke.", "He chipped in with a joke."],
+  ]) assert.equal(plainEnglish(said), plain);
+});
+
+test('British words as the listener spells them', () => {
+  for (const [said, plain] of [
+    ["Fold the push chair up.", "Fold the stroller up."],
+    ["I'm on the doll at the moment", "I'm unemployed at the moment"],
+    ["She played with the doll for hours.", "She played with the doll for hours."],
+    ["Hurry up, slow coach.", "Hurry up, you're so slow."],
+    ["It finished Nil Nill.", "It finished zero-zero."],
+    ["He's taking the mic.", "He's making fun."],
+    ["He's taking the mic stand away.", "He's taking the mic stand away."],
+    ["She's doing her levels this year.", "She's doing the final school exams this year."],
+    ["The Binmen come on Tuesdays.", "The bin men come on Tuesdays."],
+    ["Can I have a lie in tomorrow?", "Can I sleep late tomorrow?"],
+    ["He told a lie in court.", "He told a lie in court."],
+    ["Not much, you", "not much, and you?"],
+    ["Crykey, look at the time.", "wow, look at the time."],
+  ]) assert.equal(plainEnglish(said), plain);
+});
+
+test('Aragonese places and food, as an English listener writes them, are put right', () => {
+  for (const [heard, meant] of [
+    ['We are going to Zaragoza for the Pillar festival.', 'We are going to Zaragoza for the Pilar festival.'],
+    ['Ask Aunt Pillar if she wants coffee.', 'Ask Aunt Pilar if she wants coffee.'],
+    ["Let's go to Hughesker this weekend.", "Let's go to Huesca this weekend."],
+    ['We are staying in Jaka for a week.', 'We are staying in Jaca for a week.'],
+    ['The Sierzo is blowing again.', 'The cierzo is blowing again.'],
+    ['I bought some peaches from Colanda.', 'I bought some peaches from Calanda.'],
+    ['Have you been to Albarasin?', 'Have you been to Albarracin?'],
+    ['The kids loved the Kabezudos.', 'The kids loved the cabezudos.'],
+    ['Shall we have some tarpers?', 'Shall we have some tapas?'],
+    ['Have you tried the turn asco?', 'Have you tried the ternasco?'],
+    ['The pie alla was amazing.', 'The paella was amazing.'],
+    ["I'll meet you at the Court Ingles.", "I'll meet you at the Corte Ingles."],
+  ]) assert.equal(aragonWords(heard), meant);
+});
+
+test('ordinary names and words are not taken for Aragonese ones', () => {
+  for (const name of ['Pamela', 'Paula', 'Jack', 'Hughes', 'Peter', 'Tara', 'Monday', 'Tesco', 'Oscar', 'Caspar', 'Teresa', 'Madrid', 'Pillar'])
+    assert.equal(aragonWords(`I saw ${name} today.`), name === 'Pillar' ? 'I saw Pilar today.' : `I saw ${name} today.`);
+  for (const s of ['Pillars hold up the roof.', 'He is a pillar of the community.', 'Jack and Jill went up the hill.'])
+    assert.equal(aragonWords(s), s);
+});
+
+test('heavy rain, in every tense', () => {
+  for (const [said, plain] of [
+    ["Fingers crossed it doesn't chuck it down in Jaka.", "let's hope that it doesn't rain very hard in Jaca."],
+    ["It's chucking it down.", "It's raining very hard."],
+    ["It's going to pour it down later.", "It's going to rain very hard later."],
+    ["It always chucks it down in April.", "it always rains very hard in April."],
+    ["Don't pour it down the sink.", "Don't pour it down the sink."],
+  ]) assert.equal(plainEnglish(said), plain);
+});
+
+test('family phrases: at home from morning to night', () => {
+  for (const [said, plain] of [
+    ["I've been stuck in traffic for ages.", "I've been in a traffic jam for a long time."],
+    ["Rise and shine!", "time to get up!"],
+    ["I didn't sleep a wink.", "I didn't sleep at all."],
+    ["How do you take your tea?", "how do you want your tea?"],
+    ["Do you want a refill?", "do you want some more?"],
+    ["Can I have a lie-in tomorrow?", "Can I sleep late tomorrow?"],
+    ["What's on tonight?", "what's on TV tonight?"],
+    ["Shall we get a film on?", "Shall we put a film on?"],
+    ["Shut the door, you're letting the heat out.", "Shut the door, the heat is escaping."],
+    ["I'm parched.", "I'm really thirsty."],
+    ["Come and get it!", "food is ready, come and eat!"],
+    ["Were you born in a barn?", "close the door behind you!"],
+  ]) assert.equal(plainEnglish(said), plain);
+});
+
+test('names given to voices are written as the family wrote them', () => {
+  try {
+    assert.equal(aragonWords('Is Bagona coming for dinner?'), 'Is Bagona coming for dinner?');
+    knowNames(['Begoña', 'Javi', 'x', 42, 'Tía Pilar']);
+    assert.equal(aragonWords('Is Bagona coming for dinner?'), 'Is Begoña coming for dinner?');
+    assert.equal(aragonWords('Bagona is coming.'), 'Bagona is coming.'); // a sentence's first word may be anything
+    assert.equal(aragonWords('Ask Russell and the Army.'), 'Ask Russell and the Army.');
+  } finally {
+    knowNames([]);
+  }
+});
+
+test('family phrases: video calls with grandparents and family get-togethers', () => {
+  for (const [said, plain] of [
+    ["You're on mute.", "your microphone is off."],
+    ["You've frozen.", "your picture has frozen."],
+    ["You keep breaking up.", "your voice keeps cutting out."],
+    ["Hold the phone up a bit.", "lift the phone up a bit."],
+    ["I'll ring you back.", "I'll call you back."],
+    ["Have you had your flu jab?", "Have you had your flu vaccine?"],
+    ["Wrap up warm.", "put warm clothes on."],
+    ["I'll pop round tomorrow.", "I'll come over tomorrow."],
+    ["I'll pop over the road.", "I'll go over the road."],
+    ["You look well.", "you look healthy."],
+    ["You look well in that dress.", "You look well in that dress."],
+    ["She's as sharp as ever.", "She's as clever as ever."],
+    ["He's still driving at ninety.", "He's still driving at ninety years old."],
+    ["He's still driving at ninety miles an hour.", "He's still driving at ninety miles an hour."],
+    ["We're having a do for her birthday.", "We're having a party for her birthday."],
+    ["What do you do?", "What do you do?"],
+    ["It'll be a full house.", "the house will be full."],
+    ["Bring a plate.", "bring some food to share."],
+    ["Everyone squeeze in.", "everyone get closer together."],
+    ["Say cheese!", "smile!"],
+    ["Love to everyone.", "hugs and kisses to everyone."],
+  ]) assert.equal(plainEnglish(said), plain);
+});
+
+test('school and teenagers (and "a level" is not always the exam)', () => {
+  for (const [said, plain] of [
+    ["I'm going up a level.", "I'm going up a level."],
+    ["It's a level playing field.", "It's a level playing field."],
+    ["She's doing her A levels this year.", "She's doing her final school exams this year."],
+    ["My A-levels start in May.", "My final school exams start in May."],
+    ["He got an A level in maths.", "He got a final school exam in maths."],
+    ["I failed my driving test.", "I didn't pass my driving test."],
+    ["She passed with flying colours.", "She passed with very good marks."],
+    ["We've got a supply teacher today.", "We've got a substitute teacher today."],
+    ["It's parents' evening on Wednesday.", "it's the parents' meeting at school on Wednesday."],
+    ["He scored a hat-trick.", "He scored three goals."],
+    ["I'm levelling up.", "I'm going up a level."],
+    ["Everyone else is allowed.", "everyone else's parents let them."],
+    ["You're so embarrassing.", "you make me so embarrassed."],
+    ["I'm going into town with my friends.", "I'm going into the centre with my friends."],
+    ["Who did you play with at break?", "Who did you play with at recess?"],
+    ["I need a break.", "I need a break."],
+    ["Stand up for yourself.", "defend yourself."],
+  ]) assert.equal(plainEnglish(said), plain);
+});
+
+// Everyday uses of words that the phrase rules look for: these must keep their meaning.
+test('words from phrase rules, used in their ordinary sense', () => {
+  for (const [said, plain] of [
+    ["Check the line is level before you drill.", "Check the line is level before you drill."],
+    ["The post office closes at five.", "The post office closes at five."],
+    ["Please post this letter for me.", "Please post this letter for me."],
+    ["I saw a post about it online.", "I saw a post about it online."],
+    ["He's sick of waiting.", "He's tired of waiting."],
+    ["The phone line is busy.", "The phone line is busy."],
+    ["She has a plaster cast on her leg.", "She has a plaster cast on her leg."],
+    ["The washing machine is broken.", "The washing machine is broken."],
+    ["Hang the picture on the line we drew.", "Hang the picture on the line we drew."],
+    ["I keep a diary of my dreams.", "I keep a diary of my dreams."],
+    ["The kettle is broken.", "The kettle is broken."],
+    ["The lounge chair is comfy.", "The lounge chair is comfy."],
+    ["He's carrying a torch for her.", "He's still in love with her."],
+    ["They waited in the hotel lounge.", "They waited in the hotel lounge."],
+    ["The heat is unbearable today.", "The heat is unbearable today."],
+    ["She's killing it at work.", "She's doing very well at work."],
+    ["That joke killed me.", "That joke killed me."],
+    ["Cross your fingers behind your back.", "Cross your fingers behind your back."],
+    ["Is it going to rain?", "Is it going to rain?"],
+    ["It rained all day.", "It rained all day."],
+    ["He poured the milk down the drain.", "He poured the milk down the drain."],
+    ["Keep the change.", "Keep the change."],
+    ["Help yourself.", "Help yourself."],
+    ["He went down the stairs.", "He went down the stairs."],
+    ["They went to the beach.", "They went to the beach."],
+    ["She goes to school by bus.", "She goes to school by bus."],
+    ["He goes, \"No way!\"", "He says, \"No way!\""],
+    ["At the end of the road, turn left.", "At the end of the road, turn left."],
+    ["I'm tired at the end of the week.", "I'm tired at the end of the week."],
+    ["My cup of tea is cold.", "My cup of tea is cold."],
+    ["She's having a baby.", "She's having a baby."],
+    ["I'm having my hair cut.", "I'm having my hair cut."],
+    ["He's having his lunch.", "He's having his lunch."],
+    ["She can't hear you.", "She can't hear you."],
+    ["Speak up for your sister.", "Speak up for your sister."],
+    ["Get back in the car.", "Get back in the car."],
+    ["I need to get back home.", "I need to get back home."],
+    ["I'm down by the river.", "I'm down by the river."],
+    ["I feel down today.", "I feel down today."],
+    ["The bus was packed with people.", "The bus was packed with people."],
+    ["We packed our bags.", "We packed our bags."],
+    ["I tucked him into bed.", "I tucked him into bed."],
+    ["She's driving a new car.", "She's driving a new car."],
+    ["Turn the volume down.", "Turn the volume down."],
+    ["The sun is shining.", "The sun is shining."],
+    ["He's on the team.", "He's on the team."],
+    ["I'm on the train.", "I'm on the train."],
+    ["The dog is on the sofa.", "The dog is on the sofa."],
+    ["Put it on the table.", "Put it on the table."],
+    ["We had a great time.", "We had a great time."],
+    ["I had a bath.", "I had a bath."],
+    ["They had dinner at eight.", "They had dinner at eight."],
+    ["It's gone cold.", "It's gone cold."],
+    ["The milk has gone off.", "The milk has gone off."],
+    ["She's gone to work.", "She's gone to work."],
+    ["It's gone well.", "It's gone well."],
+    ["Give it to me.", "Give it to me."],
+    ["I'll give it a try.", "I'll give it a try."],
+    ["The match is on Saturday.", "The match is on Saturday."],
+    ["Light the match carefully.", "Light the match carefully."],
+    ["He made a promise.", "He made a promise."],
+    ["We're going to Spain in May.", "We're going to Spain in May."],
+    ["May I come in?", "May I come in?"],
+    ["You may be right.", "You may be right."],
+    ["I'll ring the bell.", "I'll ring the bell."],
+    ["She wears a ring.", "She wears a ring."],
+    ["That's out of the question.", "That's out of the question."],
+    ["It's a bit much to ask.", "It's too much to ask."],
+    ["Do you want to come?", "Do you want to come?"],
+    ["He's a pain.", "He's a pain."],
+    ["I've got a cold.", "I've got a cold."],
+    ["He caught a cold.", "He caught a cold."],
+    ["Can you see the sea?", "Can you see the sea?"],
+    ["I'm on the phone.", "I'm on the phone."],
+    ["She's on a diet.", "She's on a diet."],
+    ["Let's go to the park.", "Let's go to the park."],
+    ["Who's that girl?", "Who's that girl?"],
+    ["He's a good boy.", "He's a good boy."],
+    ["Are we nearly there?", "Are we nearly there?"],
+    ["The shop shuts early on Sundays.", "The shop shuts early on Sundays."],
   ]) assert.equal(plainEnglish(said), plain);
 });

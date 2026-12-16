@@ -196,7 +196,7 @@ function loadModel(file, name, whenReady, onMessage = showHeard) {
   const model = new Worker(file, { type: 'module' });
   model.onerror = () => translatorFailed();
   model.onmessage = ({ data }) => {
-    if (data.type === 'worker-ready') model.postMessage({ type: 'load', voices: voicesOn });
+    if (data.type === 'worker-ready') model.postMessage({ type: 'load', voices: voicesOn, names: usedNames });
     else if (data.type === 'progress') {
       loaded[name] = data.loaded;
       showProgress();
@@ -609,6 +609,7 @@ function setName(name) {
   }
   usedNames = [...usedNames.filter((used) => used !== name), name].slice(-12);
   store.set('people', JSON.stringify(usedNames));
+  worker?.postMessage({ type: 'names', names: usedNames }); // so they are written as given
   follow(showNames);
 }
 
@@ -619,7 +620,7 @@ $('name-form').onsubmit = (e) => {
 $('name-cancel').onclick = () => $('name-dialog').close();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '15 December 2026, update 5';
+const VERSION = '16 December 2026, update 6';
 for (const place of document.querySelectorAll('.version')) place.textContent = `Version: ${VERSION}`;
 
 function showMode() {

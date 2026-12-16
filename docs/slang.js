@@ -48,6 +48,7 @@ const RULES = [
   [/\bno cap\b,?/gi, 'seriously,'],
   [/\b(?:that's|that is) cap\b/gi, "that's a lie"],
   [/\bfor real(?: for real)?\b/gi, 'seriously'],
+  [/\bi(?:'m| am) (?:so |totally |definitely )?down for (?:that|it|this)\b/gi, 'count me in'],
   [/\bi'm down\b(?! (?:the|here|there|on|in|at|by|with the))/gi, "I'm willing"],
   [/\b(are|'re) you down\b(?= (?:to|for)|$)/gi, '$1 you interested'],
   [/\bi feel you\b/gi, 'I understand you'],
@@ -100,7 +101,7 @@ const RULES = [
   [/\bdumped (?=me|him|her)/gi, 'broke up with '],
   [/\b(?:dude|bro|bruh)\b/gi, 'friend'],
   [/\b(?:rip|ripped|ripping) (me|him|her|us|them|you) off\b/gi, 'scammed $1'],
-  [/\bbail(?:ed)? on (me|him|her|us|them|you)\b/gi, 'let $1 down'],
+  [/\b(?:totally |completely |just )?(bailed|bail|bails|bailing) on (us|me|him|her|them|you)\b/gi, (m, v, who) => ({ bailed: 'stood', bail: 'stand', bails: 'stands', bailing: 'standing' })[v.toLowerCase()] + ' ' + who + ' up'],
   [/\b(?:bailed)\b(?! (?:out|on))/gi, 'left'],
   [/\bflaky\b/gi, 'unreliable'],
 
@@ -175,7 +176,7 @@ const RULES = [
   [/(^|[,.] )i'm easy\b(?=$|[,.!]| either)(?: either way)?/gi, "$1I don't mind"],
   [/\b(do|doing|did|does) the (?:washing[- ]up|dishes)\b/gi, (_, v) => `${{ do: 'wash', doing: 'washing', did: 'washed', does: 'washes' }[v.toLowerCase()]} the dishes`],
   [/\bthe washing[- ]up\b/gi, 'the dishes'],
-  [/\b(having|have|had|has) a lie-?in\b/gi, (_, v) => ({ having: 'staying', have: 'stay', had: 'stayed', has: 'stays' })[v.toLowerCase()] + ' in bed late'],
+  [/\b(having|have|had|has) a lie[- ]?in\b(?! (?:the|a|an|my|your|his|her|their|our|court|wait|bed)\b)/gi, (_, v) => ({ having: 'sleeping', have: 'sleep', had: 'slept', has: 'sleeps' })[v.toLowerCase()] + ' late'],
   [/\b(i|we)(?:'m|'re| am| are) not (?:really |that |too |bothered or )?fussed\b/gi, (_, who) => `${/^i$/i.test(who) ? 'I' : who} don't mind`],
   [/\b(get|getting|got) (?:a ?)?hold of (?=(?:me|you|him|her|us|them|someone|anyone|(?:the|my|your|his|her|our|their) (?:plumber|doctor|nurse|dentist|electrician|builder|landlord|police|bank|office|boss|mum|mom|dad|mother|father|brother|sister|son|daughter|wife|husband|friend|teacher|school))\b)/gi, (_, v) => (/ting/i.test(v) ? 'contacting ' : /got/i.test(v) ? 'contacted ' : 'contact ')],
   [/\b(careful|watch out|mind out|look out|don't touch (?:it|that)),? (it's|that's|the plate's|they're) (?:very |really |so )?hot\b/gi, (_, w, it) => `${w}, ${/they/i.test(it) ? 'they burn' : 'it burns'}`],
@@ -196,6 +197,8 @@ const RULES = [
   [/\bgutted\b(?! (?:the|a|fish))/gi, 'very disappointed'],
   [/\bover the moon\b/gi, 'very happy'],
   [/\bon the mend\b/gi, 'getting better'],
+  // A visit: "I'll pop round tomorrow" (but "pop over the road" is just going).
+  [/\b(pop|pops|popping|popped|nip|nips|nipping|nipped) (?:round|over)\b(?=\s*(?:[.!?,]|$|later|tomorrow|tonight|today|in a|for a|this|on|after|at|to see|and|sometime|soon))/gi, (m, v) => (/ing$/i.test(v) ? 'coming over' : /ed$/i.test(v) ? 'came over' : /s$/i.test(v) ? 'comes over' : 'come over')],
   [/\b(pop|pops|popping|popped|nip|nips|nipping|nipped) (?=(?:to|into|in to|out|over|round|down|back|up)\b)/gi, (_, v) => (/ing$/i.test(v) ? 'going ' : /ed$/i.test(v) ? 'went ' : /s$/i.test(v) ? 'goes ' : 'go ')],
   [/\b(are you|you're|you) having a laugh\b/gi, (_, v) => (/^are/i.test(v) ? 'are you joking' : "you're joking")],
   [/\b(i'm|he's|she's|we're|they're|i was|we were|i am) (?:a bit |totally |completely |really )?skint\b/gi, '$1 out of money'],
@@ -206,20 +209,200 @@ const RULES = [
   [/\b(?:gobsmacked)\b/gi, 'astonished'],
   [/\b(?:dodgy)\b/gi, 'suspicious'],
   [/\b(is|are|was|were|'s|'re|feels|feel|feeling|looks|look|'m) (?:a bit |really |so )?(?:rough|ropey)\b(?=$|[.!,]| (?:today|this morning))/gi, '$1 unwell'],
-  [/\b(?:faffing|faff)(?: about| around)?\b/gi, (m) => (/ing/i.test(m) ? 'wasting time' : 'hassle')],
-  [/\b(?:taking the (?:mickey|mick|piss))\b/gi, 'making fun'],
+  [/\b(?:faffing|faffed|faff)(?: about| around)\b/gi, (m) => (/ing/i.test(m) ? 'wasting time' : /ed/i.test(m) ? 'wasted time' : 'waste time')],
+  [/\b(?:faffing|faff)\b/gi, (m) => (/ing/i.test(m) ? 'wasting time' : 'hassle')],
+  [/\b(?:taking the (?:mickey|mick|piss))\b/gi, 'making fun'], [/\btaking the mic\b(?=\s*(?:[.!?,]|$|out of))/gi, 'making fun'],
   [/\b(?:legless|sloshed|trolleyed)\b/gi, 'very drunk'],
   [/\b(?:chucking|pouring|tipping|pissing|bucketing) (?:it )?down\b/gi, 'raining very hard'],
+  [/\b(?:it )?(?:chucked|bucketed|tipped|pissed|poured) it down\b(?! (?:the|my|your|his|her|our|their|a|this|that)\b)/gi, 'it rained very hard'],
+  [/\b(?:it(?:'s| is) )(?:chucking|bucketing|tipping|pissing|pouring) it down\b(?! (?:the|my|your|his|her|our|their|a|this|that)\b)/gi, "it's raining very hard"],
+  [/\b(it|doesn't|does|didn't|will|won't|might|may|could|going to|gonna) (always |usually |often |never |sometimes )?(?:chuck|bucket|tip|piss|pour)s? it down\b(?! (?:the|my|your|his|her|our|their|a|this|that)\b)/gi, (m, w, often = '') => (/^it$/i.test(w) ? 'it ' + often + 'rains very hard' : w + ' ' + often + 'rain very hard')],
   [/\b(the|a|your) (?:loo|lav|bog)\b/gi, '$1 toilet'],
   [/\b(?:got|get|getting|was given|been given) the (?:sack|boot)\b/gi, (m) => (/^getting/i.test(m) ? 'getting fired' : /^get\b/i.test(m) ? 'get fired' : 'was fired')],
   [/\b(?:got|been|getting|get|was) sacked\b/gi, (m) => m.replace(/sacked/i, 'fired')],
-  [/\b(get|have|order|grab|fancy|want) (?:a )?takeaway\b/gi, '$1 food to take home'],
+  [/\b(?:get|order|grab) (?:a )?takeaway\b/gi, 'order food to take away'],
+  [/\b(have|fancy|want) (?:a )?takeaway\b/gi, '$1 food to take away'],
   [/\b(?:a )?splitting headache\b/gi, 'a terrible headache'],
   [/\b(?:could|can) (?:murder|kill for|do with|go for) (?=an?\b|some\b)/gi, 'would love '],
   [/\bhow much did (that|it|this) set you back\b/gi, 'how much did $1 cost you'],
   [/\bset (me|him|her|us|them) back (?=\d|a (?:few|couple|lot|fortune|hundred|thousand)|about|around|over|nearly|(?:ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|\w+ hundred|\w+ thousand)\b)/gi, 'cost $1 '],
   [/\bi'm not being funny,? but\b/gi, "I don't want to be rude, but"],
-  [/\b(?:put|stick|pop) the kettle on\b/gi, 'boil some water for tea'],
+  [/\b(?:put|stick|pop) the kettle on\b/gi, 'put the water on for tea'],
+  [/\b(knees?|back|feet|foot|head|legs?|neck|shoulders?|tooth|teeth|arms?|hips?|stomach|ankles?|wrists?|hands?|ears?|eyes?)('s| is| are|'re| has| have|'ve)?( been)? killing me\b/gi, '$1$2$3 hurting a lot'],
+  [/\b(?:keep|keeping) (?:your|my|our|his|her|their) fingers crossed\b(?=\s*[.!]?\s*$)/gi, (m) => (/^keeping/i.test(m) ? 'hoping so' : "let's hope so")],
+  // No lookbehind in these rules: Safari before 16.4 cannot read it. A word that
+  // must not come before is caught instead, and then left as it was.
+  [/(\b(?:your|my|our|his|her|their) )?\bfingers crossed\b(?=\s*[.!]?\s*$)/gi, (m, owner) => (owner ? m : 'I hope so')],
+  [/(\b(?:your|my|our|his|her|their) )?\bfingers crossed,? (?:that )?/gi, (m, owner) => (owner ? m : "let's hope that ")],
+  [/\b(an? )?(?:brolly|brollies)\b/gi, (m, a) => (/ies/i.test(m) ? (a || '') + 'umbrellas' : (a ? 'an ' : '') + 'umbrella')],
+  [/\bgrumpy\b/gi, 'in a bad mood'],
+  [/\b(failed|fail|failing) (my|his|her|your|their|the) (driving|maths|math|english|spanish|french|history|science|music) (test|exam)\b/gi, (m, v, w, s, e) => ({ failed: "didn't pass", fail: "don't pass", failing: 'not passing' })[v.toLowerCase()] + ` ${w} ${s} ${e}`],
+  [/\bwith flying colou?rs\b/gi, 'with very good marks'],
+  [/\bsupply teachers?\b/gi, (m) => (/s$/i.test(m) ? 'substitute teachers' : 'substitute teacher')],
+  [/\b(?:it's |it is )?parents'? evening\b/gi, (m) => (/^it/i.test(m) ? "it's the parents' meeting at school" : "the parents' meeting at school")],
+  [/\b(scored|score|scores|scoring) a hat[- ]?trick\b/gi, '$1 three goals'],
+  [/\b(?:levelling|leveling) up\b/gi, 'going up a level'],
+  [/\b(?:level|levelled|leveled) up\b(?! (?:the|a|my|your|his|her|it)\b)/gi, (m) => (/^level /i.test(m) ? 'go up a level' : 'went up a level')],
+  [/\beveryone else is allowed(?: to)?\b(?=\s*[.!]?\s*$)/gi, "everyone else's parents let them"],
+  [/\b(?:you're|you are) so embarrassing\b/gi, 'you make me so embarrassed'],
+  [/\b(going|go|went) into town\b/gi, '$1 into the centre'],
+  [/\bat (?:break|breaktime|break time|playtime|play time|lunch break)\b(?=\s*[.?!]?\s*$)/gi, 'at recess'],
+  [/\bstand up for yourself\b/gi, 'defend yourself'],
+  [/\b(you're|you are|i'm|i am|he's|she's|we're) on mute\b/gi, (m, who) => ({ "you're": 'your', 'you are': 'your', "i'm": 'my', 'i am': 'my', "he's": 'his', "she's": 'her', "we're": 'our' })[who.toLowerCase()] + ' microphone is off'],
+  [/\b(?:you've|you have) frozen\b/gi, 'your picture has frozen'],
+  [/\byou keep breaking up\b/gi, 'your voice keeps cutting out'],
+  [/\bhold the (phone|camera|tablet|ipad) up\b/gi, 'lift the $1 up'],
+  [/\bring (you|me|him|her|them|us) back\b/gi, 'call $1 back'],
+  [/\b(flu|covid|booster|tetanus) jabs?\b/gi, '$1 vaccine'],
+  [/\bwrap up warm(?:ly)?\b/gi, 'put warm clothes on'],
+  [/\byou look (?:really |very )?well\b(?!\s+(?:in|on|with|for)\b)/gi, 'you look healthy'],
+  [/\bas sharp as (?:ever|a tack|a button)\b/gi, 'as clever as ever'],
+  [/\b(still \w+ing) at (seventy|eighty|ninety|a hundred|\d{2,3})\b(?! (?:miles|mph|km|kilometres|kilometers|per|an hour|degrees|percent|o'clock))/gi, '$1 at $2 years old'],
+  [/\b(having|have|had|throwing|throw|threw|there's) a (?:little |big |family |small )?do\b/gi, '$1 a party'],
+  [/\b(?:it'll|it will|it's going to|it is going to) be a full house\b/gi, 'the house will be full'],
+  [/^bring a plate\b/gi, 'bring some food to share'],
+  [/\beveryone squeeze in\b/gi, 'everyone get closer together'],
+  [/\bsay cheese\b/gi, 'smile'],
+  [/^(?:lots of |all my |much |sending )?love to (everyone|all|the family|you all)\b/gi, 'hugs and kisses to $1'],
+  [/\bstuck in (?:the )?traffic for ages\b/gi, 'in a traffic jam for a long time'],
+  [/\bstuck in (?:the )?traffic\b/gi, 'in a traffic jam'],
+  [/\brise and shine\b/gi, 'time to get up'],
+  [/\b(didn't|did not|haven't|have not|couldn't|could not) sleep a wink\b/gi, (m, v) => v + ' sleep at all'],
+  [/\bhow do you take your (tea|coffee)\b/gi, 'how do you want your $1'],
+  [/\b(?:do you|would you|d'you) (?:want|like) a (?:refill|top[- ]up)\b/gi, 'do you want some more'],
+  [/\bwhat's on (tonight|later|now)\b/gi, "what's on TV $1"],
+  [/\b(get|stick|whack|pop) a (film|movie) on\b/gi, 'put a $2 on'],
+  [/\b(?:you're|you are) letting (?:the|all the) (heat|warm) out\b/gi, 'the heat is escaping'],
+  [/\b(?:you're|you are) letting (?:the|all the) cold in\b/gi, 'the cold is getting in'],
+  [/\bi'm (?:absolutely |so |really )?parched\b/gi, "I'm really thirsty"],
+  [/^come and get it\b/gi, 'food is ready, come and eat'],
+  [/\bwere you born in a barn\b\??/gi, 'close the door behind you!'],
+  [/\bbin ?(men|man)\b/gi, 'bin $1'],
+  [/\b(car|van|engine|battery|telly|tv|fridge|freezer|boiler|washing machine|dishwasher|oven|heating|printer|computer|laptop|tablet|ipad|phone) (?:just )?(?:sort of |kind of |kinda |sorta )?died on (?:us|me|him|her|them)\b/gi, '$1 stopped working'],
+  [/\b(car|van|engine|telly|tv|fridge|freezer|boiler|washing machine|dishwasher|oven|heating|printer) (?:just )?(?:sort of |kind of |kinda |sorta )?died\b/gi, '$1 stopped working'],
+  [/\b(i|we)(?:'m|'re| am| are) not (?:really |that |too )?bothered(?: either way| about it)?\b(?! (?:by|that|if|to|with))/gi, (_, who) => `${/^i$/i.test(who) ? 'I' : who} don't mind`],
+  [/\b(all )?(chip|chipped|chipping|chips) in\b(?! (?:with|on)\b)/gi, (m, all, v) => (all || '') + ({ chip: 'pay', chipped: 'paid', chipping: 'paying', chips: 'pays' })[v.toLowerCase()] + ' a bit each'],
+  [/\b(have |has |'ve |'s )?(checked|check|checking) in online\b/gi, (m, have, v) => (have ? have + 'done' : ({ checked: 'did', check: 'do', checking: 'doing' })[v.toLowerCase()]) + ' the check-in online'],
+  [/\b(was|is|were|are|'s) spot on\b/gi, '$1 perfect'],
+  [/\b(beach|pool|shop|shops|town|place|pub|bar|restaurant|centre|center|park|train|bus) (was|is|were|are|'s) (?:absolutely |completely )?heaving\b/gi, '$1 $2 packed'],
+  [/\bslap (?:some|a bit of|on some) (sun ?cream|suncream|sunscreen|cream) on\b/gi, 'put some $1 on'],
+  [/\bi'm (?:so |totally |just )?done with (this|that|it|him|her|them|you)\b/gi, "I've had enough of $1"],
+  [/^you got it\b(?=\s*[.!]?\s*$)/gi, 'sure, no problem'],
+  [/\b(that's|it's|that is|it is|that'd be|that would be) a deal[- ]?breaker\b/gi, "$1 a reason to say no"],
+  [/^gotcha\b(?=\s*[.!]?\s*$)/gi, 'understood'],
+  [/^not much,? (?:you|yourself)\??(?=\s*$)/gi, 'not much, and you?'],
+  [/\b(let's|we'll|i'll|we should|we can) touch base\b/gi, '$1 talk'],
+  [/\bdrop me a line\b/gi, 'write to me'],
+  [/^shoot,\s*/gi, 'oh no, '],
+  [/\bbreathing down (my|our|his|her|your|their) necks?\b/gi, (m, w) => 'putting pressure on ' + ({ my: 'me', our: 'us', his: 'him', her: 'her', your: 'you', their: 'them' })[w.toLowerCase()]],
+  [/\bsnowed under\b/gi, 'very busy'],
+  [/\b(hand|handed|handing|hands) in (my|his|her|your|their|our) notice\b/gi, (m, v, w) => ({ hand: 'quit', handed: 'quit', handing: 'quitting', hands: 'quits' })[v.toLowerCase()] + ' ' + w + ' job'],
+  [/\b(book|booked|booking) (?:the|a) days? off\b/gi, (m, v) => ({ book: 'take', booked: 'taken', booking: 'taking' })[v.toLowerCase()] + ' the day off'],
+  [/\b(bills|debts) (?:are|keep) piling up\b/gi, '$1 keep coming'],
+  [/\b(?:a bit |a little )?strapped for cash\b/gi, 'a bit short of money'],
+  [/\b(that's|it's|that is|it is|that was|it was) daylight robbery\b/gi, '$1 way too expensive'],
+  [/\bplaying (me|him|her|us|them) up\b/gi, 'giving $1 trouble'],
+  [/\bwaste not,? want not\b/gi, "don't throw anything away"],
+  [/\bmany hands make light work\b/gi, "if we all help, it's quicker"],
+  [/\b(you|we|i|they) can't have (?:your|our|my|their) cake and eat it(?: too)?\b/gi, "$1 can't have everything"],
+  [/\bdon't count your chickens(?: before they(?:'ve| have)? hatch(?:ed)?)?\b/gi, "don't celebrate too early"],
+  [/\bneed (?:a wee|a wee-wee|to wee|a wee wee)\b/gi, 'need to pee'],
+  [/\bwho's a (clever|good|big|brave|lovely|beautiful|pretty) (girl|boy)\b\??/gi, 'what a $1 $2 you are!'],
+  [/\buse your indoor voice\b/gi, 'speak more quietly'],
+  [/\bif you're (?:good|a good (?:girl|boy))\b/gi, 'if you behave'],
+  [/\bsharing is caring\b/gi, 'you have to share'],
+  [/\bor no (pudding|dessert|sweets|telly|tv|park|ice cream)\b/gi, "or there's no $1"],
+  [/\bbeen to the (?:loo|toilet|bathroom|lav)\b/gi, 'gone to the toilet'],
+  [/\b('s|has|have|'ve) been sick (?=on|in|all over|everywhere|again)/gi, '$1 vomited '],
+  [/\bwas sick (?=on|in|all over|everywhere)/gi, 'vomited '],
+  [/\bpotter(?:ing|ed)? (?:about|around) in\b/gi, (m) => (/ing/i.test(m) ? 'doing little jobs in' : 'did little jobs in')],
+  [/\b(boiler|car|telly|tv|washing machine|dishwasher|fridge|freezer|phone|computer|laptop|engine|oven|printer|heating|it)('s| has| have) (?:packed up|packed in|conked out)\b/gi, '$1$2 broken down'],
+  [/\b(?:packed|conked) (?:up|in|out)\b(?= (?:on|again|last|this|yesterday)|\s*[.!]?\s*$)/gi, 'broke down'],
+  [/\b(its|the|an|my|her|his|their|your|our) MOT\b/g, (m, w) => (w === 'an' ? 'a' : w) + ' vehicle inspection'],
+  [/\bwhat a (?:screamer|belter|worldie|cracker of a goal)\b/gi, 'what a great goal'],
+  [/\bnill?[- ]nill?\b/gi, 'zero-zero'],
+  [/(\d|one|two|three|four|five)[- ]nil\b/gi, '$1-zero'],
+  [/\bfair play to (him|her|you|them|us)\b/gi, 'good for $1'],
+  [/\bi'm not having (?:it|that)\b(?=\s*[.!]?\s*$)/gi, "I won't put up with it"],
+  [/\bwhatever floats your boat\b/gi, 'whatever you like'],
+  [/\beach to their own\b/gi, 'everyone has their own taste'],
+  [/\b(?:it's|that's|it is) neither here nor there\b/gi, "it doesn't matter"],
+  [/\b(that's|it's|that is|that was) a bit much\b/gi, '$1 too much'],
+  [/\b(that's|that is|that was|he's|she's|you're|he was|she was|you were|they're|they were) (?:well |totally |bang |completely )?out of order\b(?! (?:again|for|since|today))/gi, '$1 unacceptable'],
+  [/\b(?:it's|it is|this is|that's) not rocket science\b/gi, "it's not that difficult"],
+  [/\b(?:it's|that's|it is|that is) (?:all )?water under the bridge\b/gi, "it's all in the past"],
+  [/^let's not go there\b(?=\s*[.!]?\s*$)/gi, "let's not talk about that"],
+  [/\bi'm at the end of my tether\b/gi, "I can't take any more"],
+  [/\bta-ra\b/gi, 'bye'],
+  [/\bbank holidays?\b/gi, (m) => (/s$/i.test(m) ? 'public holidays' : 'public holiday')],
+  [/\bit's gone (?=midnight|noon|midday|\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|quarter)/gi, "it's past "],
+  [/\bgive it a (?:good )?stir\b/gi, 'stir it well'],
+  [/\b(?:a bit |slightly )?undercooked\b/gi, 'not cooked enough'],
+  [/^tuck in\b(?=\s*[!.,]?\s*$)/gi, 'enjoy your meal'],
+  [/\b(pop|popped|popping|pops) the question\b/gi, (m) => ({ pop: 'ask her to marry him', popped: 'asked her to marry him', popping: 'asking her to marry him', pops: 'asks her to marry him' })[m.split(' ')[0].toLowerCase()]],
+  [/\b(tie|tied|tying|ties) the knot\b/gi, (m) => ({ tie: 'get married', tied: 'got married', tying: 'getting married', ties: 'gets married' })[m.split(' ')[0].toLowerCase()]],
+  [/\b(fancies|fancy|fancied) (him|her|you|me|them|each other)\b/gi, (m, v, who) => ({ fancies: 'likes', fancy: 'like', fancied: 'liked' })[v.toLowerCase()] + ' ' + who],
+  [/\bget(?:ting)? on like a house on fire\b/gi, (m) => (/ting/i.test(m) ? 'getting on very well' : 'get on very well')],
+  [/\bgot on like a house on fire\b/gi, 'got on very well'],
+  [/\bchin up\b/gi, 'cheer up'],
+  [/\bwell,? i never\b/gi, 'well, what a surprise'],
+  [/\b(?:crikey|crykey|criky)\b/gi, 'wow'],
+  [/\b(?:the )?sniffles\b/gi, 'a runny nose'],
+  [/\ba (?:stinking|streaming|horrible|rotten) cold\b/gi, 'a bad cold'],
+  [/\b(?:coming|come) down with (?=the flu|flu|a cold|covid|something|a bug)/gi, 'getting '],
+  [/^get well soon\b/gi, 'I hope you get better soon'],
+  [/\b(i'll|we'll|i will|we will) be (?:round|over) in a (?:bit|while|minute|mo)\b/gi, '$1 come over in a while'],
+  [/,? slow ?coach\b/gi, ", you're so slow"],
+  [/\bwet (his|her|my|your|their) pants\b/gi, 'wet $1 underpants'],
+  [/\bnapp(y|ies)\b/gi, (m) => (/ies/i.test(m) ? 'diapers' : 'diaper')],
+  [/\b(the|baby's|his|her|their|its) dumm(y|ies)\b/gi, (m, w) => w + (/ies/i.test(m) ? ' pacifiers' : ' pacifier')],
+  [/\b(a|need a|put a|got a|any) plaster\b(?! (?:cast|on the wall|of paris))/gi, '$1 band-aid'],
+  [/\bplasters\b/gi, 'band-aids'],
+  [/\b(carrying|carried|carries|carry) a torch for\b/gi, (m, v) => ({ carrying: 'still in love with', carried: 'was in love with', carries: 'is in love with', carry: 'be in love with' })[v.toLowerCase()]],
+  [/(\bolympic )?\btorch(es)?\b(?! (?:relay|bearer))/gi, (m, olympic, es) => (olympic ? m : es ? 'flashlights' : 'flashlight')],
+  [/\bpavement\b/gi, 'sidewalk'],
+  [/\b(any|the|some) post\b(?= (?:for|today|has|came|come|arrived|yet)\b|\s*[?.!]?\s*$)/gi, '$1 mail'],
+  [/\b(?:push ?chair|buggy)\b/gi, 'stroller'], [/\bpush ?chairs\b/gi, 'strollers'],
+  [/\bhoover(s|ed|ing)?\b/gi, (m, e = '') => 'vacuum' + e],
+  [/(\b(?:departure|airport|executive|business|vip|class|hotel) )?\blounge\b(?! (?:bar|chair|music|suit|singer|area))/gi, (m, kind) => (kind ? m : 'living room')],
+  [/\b(washing|clothes|laundry)('s| is| are|'re)? (still )?on the line\b/gi, '$1$2 $3on the clothesline'],
+  // The exams, not "a level": capital A, a hyphen, or plural after whose.
+  [/\b(?:A[- ]levels|a-levels)\b/g, 'final school exams'], [/\b(?:an? )?A[- ]?level(?= in\b)/g, (m) => (/^an? /i.test(m) ? 'a ' : '') + 'final school exam'],
+  [/\b(doing|taking|sitting|passed|failed|revising for) (?:her|his|their|my|your|our) (?:a )?levels\b/gi, '$1 the final school exams'],
+  [/\bhalf[- ]term\b/gi, 'the school holidays'],
+  [/\b(?:broke|break|breaking|breaks) up for (christmas|easter|the summer|summer)\b/gi, (m, h) => (/^break(?!ing)/i.test(m) ? 'start' : /ing/i.test(m) ? 'starting' : 'started') + ' the ' + h.replace(/^the /i, '') + ' holidays'],
+  [/\bon the dole\b/gi, 'unemployed'], [/\bon the doll\b(?=\s*(?:[.!?]|$|at the moment|now|again|for|since|right now))/gi, 'unemployed'],
+  [/\b(?:it's|it is) my shout\b/gi, "I'm paying"],
+  [/\bjacket potato(es)?\b/gi, 'baked potato$1'],
+  [/\bon the blink\b/gi, 'not working properly'],
+  [/\bbob's your uncle\b/gi, "and that's it"],
+  [/\bcheerio\b/gi, 'bye'],
+  [/(\b(?:there|here|off|away|on|so|as) )?\b(he|she) goes,\s/gi, (m, place, who) => (place ? m : who + ' says, ')],
+  [/\b(he|she|i|you|we|they) went,\s(?=(?:i|you|he|she|we|they|it|what|why|no|yes|oh|right|okay|look|come|don't)\b)/gi, '$1 said, '],
+  [/(^|[.!?]\s+)at the end of the day,\s*/gi, '$1In the end, '],
+  [/\b(it's|that's|it is|that is) not (?:really )?my cup of tea\b/gi, '$1 not my thing'],
+  [/\bhelp yourself to (?:some )?/gi, 'have some '],
+  [/(?:'s| has) (finally |just )?gone down for (?:a|his|her|their) (?:nap|sleep)\b/gi, ' is $1having a nap'],
+  [/\b(they|we|you)(?:'re| are) the spitting image of each other\b/gi, '$1 look exactly alike'],
+  [/\bhaving (his|her|my|your|their) (hips?|knees?|eyes?|cataracts|teeth|tonsils|appendix|shoulders?|back|bunions?) done\b/gi, 'having an operation on $1 $2'],
+  [/\bhard of hearing\b/gi, 'deaf'],
+  [/\bspeak up\b(?! for)/gi, 'speak louder'],
+  [/\b(?:a bit of )?a (?:real )?tear-?jerker\b/gi, 'a film that makes you cry'],
+  [/\ba whale of a time\b/gi, 'a great time'],
+  [/\b(get|getting|got|gets) back to (you|me|him|her|them|us)\b/gi, (m, v, who) => ({ get: 'answer', getting: 'answering', got: 'answered', gets: 'answers' })[v.toLowerCase()] + ' ' + who],
+  [/\bin (?:a right|a real|such a|a terrible) state\b(?=\s*[.!]?\s*$)/gi, 'a complete mess'],
+  [/\b(get|getting|got) (?:your|his|her|my|their|our) knickers in a twist\b/gi, '$1 so worked up'],
+  [/\bin (?:a right|a real|such a|a bit of a|a terrible) state (?=about|over)/gi, 'very nervous '],
+  [/\bthanks a (?:million|bunch|ton)\b/gi, 'thank you very much'],
+  [/\b(bunk|bunking|bunked|skive|skiving|skived)(?: off)?\b/gi, (m) => (/ing/i.test(m) ? 'skipping' : /ed\b/i.test(m) ? 'skipped' : 'skip')],
+  [/\b(?:it's|it is) on the tip of my tongue\b/gi, 'I have it on the tip of my tongue'],
+  [/\b(?:don't|stop) beat(?:ing)? (?:a)?round the bush\b/gi, 'get to the point'],
+  [/\bawesome\b/gi, 'great'],
+  [/\byou can't miss it\b(?=\s*[.!]?\s*$)/gi, "it's very easy to find"],
+  [/\bit('s| is| will|'ll| should| might| may)( supposed to| meant to| going to)? brighten up\b/gi, 'the weather$1$2 get better'],
+  [/\bit brightened up\b/gi, 'the weather got better'],
+  [/\b(check|look at|look in|consult) (my|your|his|her|our|the) diary\b/gi, '$1 $2 appointment book'],
+  [/\b(put (?:it|that|this) in) (my|your|his|her|our|the) diary\b/gi, '$1 $2 appointment book'],
   [/\bspot on\b(?=$|[.!,])/gi, 'completely right'],
   [/\b(i|he|she|we|they) (?:was|were) (?:all )?like,? (?=(?:oh|what|why|no|yes|yeah|wow|hey|are you|do you|did you|you're|okay|seriously|how|who|where)\b)/gi, '$1 said, '],
   [/\b(?:a )?right (?=(?:pain|mess|idiot|nightmare|laugh|state)\b)/gi, 'a real '],
@@ -297,7 +480,7 @@ const RULES = [
   [/\b(?:got|get|was) caught up\b(?! (?:with|on))/gi, 'got busy'],
   [/\bhang(ing)? (?:out )?with\b/gi, (_, ing) => (ing ? 'spending time with' : 'spend time with')],
   [/\brain check\b/gi, 'another day'],
-  [/\b(?:play it by ear)\b/gi, 'decide as we go'],
+  [/\b(?:play it by ear)\b/gi, 'see how it goes'],
   [/\bpiece of cake\b/gi, 'very easy'],
   [/\b(?:hang on|hold up)(?: a)?(?: sec(?:ond)?)?\b(?! to)/gi, 'wait a moment'],
   [/\bsecs?\b/gi, 'moment'],
@@ -319,6 +502,7 @@ const RULES = [
   [/\bgonna\b/gi, 'going to'],
   [/\bwanna\b/gi, 'want to'],
   [/\b(?:'ve |have |has )?gotta\b/gi, (m) => (/has/i.test(m) ? 'has to' : ' have to')],
+  [/\b(?:kinda|kind of|sorta|sort of) (?=(?:forgot|forget|lost|missed|gave up|messed|freaked|panicked|ignored|hoped|thought|knew|guessed|figured)\b)/gi, ''],
   [/\bkind ?a\b(?= \w)|\bkinda\b|\bsorta\b/gi, (m) => (/kind a/i.test(m) ? m : 'a bit')],
   [/\b(i|we|they|you) a bit (feel like|want|like|need)\b/gi, '$1 $2'],
   [/\blemme\b/gi, 'let me'],
@@ -357,8 +541,67 @@ export function sentences(text) {
   return found.filter(Boolean);
 }
 
+// Places, food and feasts of Aragón, without accents: they confuse the translator\n// (spain.js puts them back). The listener knows English, so it writes
+// these down as English-looking names: Pilar as "Pillar", Jaca as "Jaka".
+const ARAGON = ['Zaragoza', 'Huesca', 'Teruel', 'Jaca', 'Pilar', 'Calanda', 'Albarracin', 'Benasque', 'Moncayo',
+  'Monegros', 'Tarazona', 'Barbastro', 'Monzon', 'Calatayud', 'Alcaniz', 'Caspe', 'Daroca', 'Ainsa', 'Ordesa',
+  'Canfranc', 'Panticosa', 'Formigal', 'Ebro', 'cierzo', 'migas', 'ternasco', 'cabezudos', 'turron', 'jamon'];
+const MISHEARD = [
+  [/\b(?:tarpers|tarpas|tappas)\b/gi, 'tapas'],
+  [/\b(?:pie|pi|pa|pay) ?(?:alla|ella|aya|eya)\b/gi, 'paella'],
+  [/\bturn ?asco\b/gi, 'ternasco'],
+  [/\bcourt ingles\b/gi, 'Corte Ingles'],
+];
+
+// How a word sounds, roughly: spellings that sound alike become the same.
+function sound(word) {
+  return word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/gh|h|j/g, '').replace(/qu/g, 'k').replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k')
+    .replace(/z/g, 's').replace(/x/g, 'ks').replace(/v/g, 'b').replace(/y/g, 'i')
+    .replace(/ers$/, 'as').replace(/er$/, 'a').replace(/r(?=[^aeiou])/g, '')
+    .replace(/(.)\1+/g, '$1');
+}
+
+function apart(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+
+const SOUNDS = ARAGON.map((word) => [sound(word), word]);
+
+// The names the family gave to voices are heard the English way too ("Javy").
+let named = [];
+export function knowNames(list) {
+  named = (Array.isArray(list) ? list : [])
+    .filter((name) => typeof name === 'string' && /^\p{L}{4,}$/u.test(name.trim()))
+    .map((name) => [sound(name.trim()), name.trim()]);
+}
+
+export function aragonWords(text) {
+  let t = text;
+  for (const [find, put] of MISHEARD) t = t.replace(find, put);
+  // A capital inside a sentence: a name the listener did not know.
+  return t.replace(/\p{Lu}\p{Ll}{3,}(?!\p{L})/gu, (word, at) => {
+    if (/(?:^|[.!?])\s*$/.test(t.slice(0, at)) || /\p{L}$/u.test(t.slice(0, at))) return word;
+    const heard = sound(word);
+    let best = null;
+    let least = Infinity;
+    const room = heard.length >= 9 ? 2 : heard.length >= 6 ? 1 : 0;
+    for (const [known, name] of [...named, ...SOUNDS]) {
+      const d = apart(heard, known);
+      if (d <= room && d < least) [best, least] = [name, d];
+    }
+    return best || word;
+  });
+}
+
 export function plainEnglish(text) {
-  let t = text.trim().replace(/’/g, "'");
+  let t = aragonWords(text.trim().replace(/’/g, "'"));
   for (const [find, put] of RULES) t = t.replace(find, put);
   return t
     // ¶ marks where one thought may end: a full stop only if a new one follows.
