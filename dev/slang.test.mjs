@@ -491,3 +491,10 @@ test('words from phrase rules, used in their ordinary sense', () => {
     ["The shop shuts early on Sundays.", "The shop shuts early on Sundays."],
   ]) assert.equal(plainEnglish(said), plain);
 });
+
+test("Nan's and the Pilar festival", () => {
+  assert.match(plainEnglish("We're popping round to Nan's for tea."), /Grandma's house/);
+  assert.match(plainEnglish("Nan's car is red."), /Nan's car/);
+  assert.match(plainEnglish('My nan makes the best cakes.'), /My grandma/);
+  assert.match(plainEnglish('Shall we go to Zaragoza for the fiestas del Pilar?'), /the Pilar festival/);
+});

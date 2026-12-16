@@ -85,11 +85,11 @@ export function crowd(stretches, people, secs) {
 // ---------- Listening ----------
 
 export class Listener {
-  constructor(file = '/ears.js', { voices = true, unhurried = true } = {}) {
+  constructor(file = '/ears.js', { voices = true, unhurried = true, from = 'en' } = {}) {
     this.worker = new Worker(file, { type: 'module' });
     this.ready = new Promise((ok, no) => {
       this.worker.onmessage = ({ data }) => {
-        if (data.type === 'worker-ready') this.worker.postMessage({ type: 'load', voices, unhurried });
+        if (data.type === 'worker-ready') this.worker.postMessage({ type: 'load', voices, unhurried, from });
         else if (data.type === 'ready') ok();
         else if (data.type === 'load-error') no(Error(data.message));
       };
@@ -111,8 +111,8 @@ export class Listener {
     const step = RATE / 10;
     for (let at = 0; at < sound.length; at += step) {
       while (now() * RATE < at + step) await wait(20);
-      const pcm = Int16Array.from(sound.subarray(at, at + step), (v) => Math.max(-1, Math.min(1, v)) * 32767);
-      this.worker.postMessage({ type: 'audio', piece: pcm.buffer }, [pcm.buffer]);
+      const piece = sound.slice(at, at + step); // as the microphone sends it
+      this.worker.postMessage({ type: 'audio', piece: piece.buffer }, [piece.buffer]);
     }
     this.worker.postMessage({ type: 'finish' });
     while (!done && performance.now() - began < 900000) await wait(100);
@@ -132,8 +132,8 @@ export class Listener {
       if (data.type === 'trouble') trouble.push(data.message);
       if (data.type === 'finished' || data.type === 'trouble') last = performance.now();
     };
-    const pcm = Int16Array.from(sound, (v) => Math.max(-1, Math.min(1, v)) * 32767);
-    this.worker.postMessage({ type: 'audio', piece: pcm.buffer }, [pcm.buffer]);
+    const piece = sound.slice(); // as the microphone sends it
+    this.worker.postMessage({ type: 'audio', piece: piece.buffer }, [piece.buffer]);
     this.worker.postMessage({ type: 'finish' });
     while (!last && performance.now() - began < 600000) await wait(200);
     if (!last) throw Error('never finished');

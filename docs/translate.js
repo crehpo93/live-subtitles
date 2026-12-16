@@ -1,7 +1,8 @@
-// One heard line of English -> Spanish as it is said in Spain.
+// One heard line of English -> Spanish as it is said in Spain, or Spanish -> English.
 import { plainEnglish, sentences } from './slang.js';
 import { tidy } from './segmenter.js';
 import { readSpeech, likeSpain, toSeveral } from './spain.js';
+import { plainSpanish, frases, likeEnglish, tidySpanish, joinShort } from './spanish.js';
 
 // `translate` turns one English sentence into Spanish.
 export async function toSpanish(english, translate) {
@@ -23,4 +24,11 @@ export async function toSpanish(english, translate) {
     spanish.push(likeSpain(said.text ? await translate(said.text) : '', said));
   }
   return spanish.join(' ').replace(/([^.])\.\.(?!\.)/g, '$1.');
+}
+
+// One heard line of Spanish -> English.
+export async function toEnglish(spanish, translate) {
+  const english = [];
+  for (const part of joinShort(frases(plainSpanish(tidySpanish(spanish))))) english.push(likeEnglish(await translate(tidySpanish(part))));
+  return english.join(' ');
 }

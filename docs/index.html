@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
-<title>Live Spanish subtitles</title>
+<title>Live subtitles</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -33,6 +33,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outl
 .label-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- People to follow, at the top ---------- */
+.ways { display: flex; padding: 2px; border-radius: 9px; background: var(--group); margin: 0 auto 26px; max-width: 360px; }
+.ways button { flex: 1; min-height: 34px; padding: 6px 4px; border-radius: 7px; font-size: 14px; font-weight: 600; color: var(--grey); }
+.ways button[aria-checked="true"] { background: #636366; color: #fff; box-shadow: 0 3px 8px rgb(0 0 0 / .12), 0 3px 1px rgb(0 0 0 / .04); }
+.ways.in-sheet { background: var(--raised); max-width: none; margin-bottom: 8px; }
+.ways.in-sheet button[aria-checked="true"] { background: #636366; }
+#intro .ways { margin-bottom: 22px; }
 #focus { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 4px; scrollbar-width: none; }
 #focus::-webkit-scrollbar { display: none; }
 #focus button {
@@ -211,14 +217,15 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 
 <section id="welcome" aria-labelledby="welcome-title">
   <img src="icon-180.png" alt="">
-  <h1 id="welcome-title">Live Spanish Subtitles</h1>
+  <h1 id="welcome-title">Live Subtitles</h1>
+  <div class="ways first" role="radiogroup" aria-label="Translate"><button type="button" role="radio" data-way="en-es">English → Spanish</button><button type="button" role="radio" data-way="es-en">Spanish → English</button></div>
   <div class="point">
     <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#ff453a"/><rect x="13" y="7" width="8" height="13" rx="4" fill="#fff"/><path d="M10 16a7 7 0 0 0 14 0M17 23v4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-    <div><b>Listens to English</b><span>Put it near the person speaking.</span></div>
+    <div><b id="hears">Listens to English</b><span>Put it near the person speaking.</span></div>
   </div>
   <div class="point">
     <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#30d158"/><rect x="7" y="13" width="14" height="3" rx="1.5" fill="#fff"/><rect x="7" y="19" width="20" height="3" rx="1.5" fill="#fff"/></svg>
-    <div><b>Shows Spanish from Spain</b><span>Subtitles appear as people talk.</span></div>
+    <div><b id="shows">Shows Spanish from Spain</b><span>Subtitles appear as people talk.</span></div>
   </div>
   <div class="point">
     <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#ff9f0a"/><circle cx="13" cy="13" r="4" fill="#fff"/><circle cx="22.5" cy="14" r="3.2" fill="#fff"/><path d="M6 26a7 6 0 0 1 14 0zM18 25a5.5 5 0 0 1 10 0z" fill="#fff"/></svg>
@@ -234,8 +241,9 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 
 <main id="lines" aria-live="polite">
   <section id="intro">
-    <p class="big">Tap the red button and speak English.</p>
-    <p>Spanish subtitles will appear here.</p>
+    <div class="ways" role="radiogroup" aria-label="Translate"><button type="button" role="radio" data-way="en-es">English → Spanish</button><button type="button" role="radio" data-way="es-en">Spanish → English</button></div>
+    <p class="big" id="intro-say">Tap the red button and speak English.</p>
+    <p id="intro-see">Spanish subtitles will appear here.</p>
     <p class="version ver"></p>
   </section>
 </main>
@@ -266,9 +274,11 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
     </div>
   </div>
   <p class="note">Text size</p>
+  <div class="ways in-sheet" role="radiogroup" aria-label="Translate"><button type="button" role="radio" data-way="en-es">English → Spanish</button><button type="button" role="radio" data-way="es-en">Spanish → English</button></div>
+  <p class="note">Translate. Each way downloads its own models once.</p>
   <div class="group">
     <div class="row"><label for="voices">Names</label><input id="voices" type="checkbox" role="switch"></div>
-    <div class="row"><label for="english">Show English</label><input id="english" type="checkbox" role="switch"></div>
+    <div class="row"><label for="english" id="english-label">Show English</label><input id="english" type="checkbox" role="switch"></div>
   </div>
   <p class="note">Names shows who is speaking. Tap a name to change it, then tap names at the top to follow only those people.</p>
   <div class="group"><button id="clear">Clear subtitles</button></div>

@@ -1,12 +1,16 @@
-// Runs the English-to-Spanish model on the device, off the main thread.
+// Runs the translator on the device, off the main thread: English to Spanish,
+// or Spanish to English.
 import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
-import { toSpanish } from './translate.js';
+import { toSpanish, toEnglish } from './translate.js';
 import { knowNames } from './slang.js';
 
 // The translator lives next to the app: opus-mt-en-es, taught how people talk in Spain.
 // Phones keep what they downloaded, so a new version needs a new folder name.
 const MODEL = 'translator-1';
+// Spanish to English: opus-mt-es-en, with a word splitter that reads Spanish.
+const BACK = 'translator-es-1';
+let from = 'en';
 env.allowLocalModels = false;
 env.remoteHost = new URL('./', import.meta.url).href;
 env.remotePathTemplate = '{model}/';
@@ -29,7 +33,7 @@ const recent = new Map(); // sentence -> Spanish, so a settled guess is not redo
 
 async function load() {
   const files = new Map();
-  translator = await pipeline('translation', MODEL, {
+  translator = await pipeline('translation', from === 'es' ? BACK : MODEL, {
     dtype: 'q8',
     device: 'wasm',
     progress_callback: (p) => {
@@ -40,7 +44,7 @@ async function load() {
       postMessage({ type: 'progress', loaded });
     },
   });
-  await translator('Hello.', { max_new_tokens: 8 }); // warm up so the first line is quick
+  await translator(from === 'es' ? 'Hola.' : 'Hello.', { max_new_tokens: 8 }); // warm up so the first line is quick
   postMessage({ type: 'ready' });
   dropOldModels().catch(() => {}); // only tidying up
 }
@@ -59,9 +63,10 @@ async function pump() {
     const began = performance.now();
     if (job === live) live = null;
     try {
-      const text = await toSpanish(job.text, async (sentence) => {
+      const text = await (from === 'es' ? toEnglish : toSpanish)(job.text, async (sentence) => {
         if (!recent.has(sentence)) {
-          const [out] = await translator(sentence, { max_new_tokens: 160, no_repeat_ngram_size: 6 }); // never "no sé, no sé, no sé..." without end
+          const most = from === 'es' ? Math.min(160, 12 + 3 * sentence.split(' ').length) : 160; // a short line cannot need a long answer
+          const [out] = await translator(sentence, { max_new_tokens: most, no_repeat_ngram_size: 6 }); // never "no sé, no sé, no sé..." without end
           recent.set(sentence, out.translation_text);
           if (recent.size > 100) recent.delete(recent.keys().next().value);
           // Let messages that arrived meanwhile in, so a settled line goes next.
@@ -80,6 +85,7 @@ async function pump() {
 
 onmessage = ({ data }) => {
   if (data.type === 'load') {
+    from = data.from === 'es' ? 'es' : 'en';
     knowNames(data.names);
     load().catch((e) => postMessage({ type: 'load-error', message: String(e?.message || e) }));
   } else if (data.type === 'names') {

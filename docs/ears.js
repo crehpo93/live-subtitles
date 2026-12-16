@@ -1,10 +1,10 @@
 // Listens on the device itself: finds where someone is speaking, then writes
-// down what they said in English. Used as a Home Screen app, where iPhones do
-// not offer their own speech recognition. No audio leaves the device.
+// down what they said, in English or Spanish. Used as a Home Screen app, where
+// iPhones do not offer their own speech recognition. No audio leaves the device.
 import { AutoModel, AutoProcessor, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
-import { loadParakeet } from './parakeet.js';
-import { turns, divide } from './turns.js';
+import { loadParakeet, loadSpanish } from './parakeet.js';
+import { turns, divide, alike } from './turns.js';
 
 env.allowLocalModels = false;
 
@@ -24,6 +24,7 @@ const VOICE_MODEL = 'onnx-community/wespeaker-voxceleb-resnet34-LM';
 const VOICE_FRAMES = Math.round((3 * RATE) / FRAME); // enough to know a voice by
 
 const STRETCH = Math.round((1.5 * RATE) / FRAME);    // and enough to notice that the speaker changed
+const SAME_VOICE = Number(globalThis.SAME_VOICE ?? 0.45); // below this, two short stretches are two people (tests may try others)
 
 const LOUDNESS = 0.06;             // where voices are brought to, so distant people are noticed too
 const MOST_GAIN = 300;
@@ -31,6 +32,7 @@ const MOST_GAIN = 300;
 let detector, writer;
 let voices = null;                 // describes whose voice it is, when that is wanted
 let voicesWanted = false;
+let spanish = false;                // listening for Spanish instead of English
 let following = false;             // only some people are wanted: say who is speaking before what they say
 let unhurried = false;             // tests send all the sound at once, so being behind means nothing
 let voiceCost = 0;                 // how long describing a voice takes, per second of sound
@@ -48,7 +50,8 @@ let speaking = false;
 let spoken = 0;
 let quiet = 0;
 let sinceLive = 0;
-let guess = { spoken: 0, text: '' }; // the latest guess, and how much speech it covered
+let guess = { spoken: 0, text: '', ends: [] }; // the latest guess, and how much speech it covered
+let wroteEnds = [];                // when the sentences of the latest writing ended, in seconds
 let writeCost = 0;                 // how long writing down takes, per second of sound
 let liveCost = 0;                  // how long the last guess took, in samples
 let working = false;
@@ -80,7 +83,7 @@ async function load() {
   detector = await AutoModel.from_pretrained('onnx-community/silero-vad', {
     config: { model_type: 'custom' }, dtype: 'fp32', device: 'wasm', progress_callback,
   });
-  writer = await loadParakeet(progress_callback);
+  writer = await (spanish ? loadSpanish : loadParakeet)(progress_callback);
   if (voicesWanted) await loadVoices(progress_callback);
   reset();
   await writer(new Float32Array(RATE)); // warm up
@@ -101,7 +104,7 @@ function newPhrase(carry = [], carryLikelihoods = []) {
   speaking = carry.length > 0;
   spoken = carry.length * FRAME;
   quiet = sinceLive = checked = looked = 0;
-  guess = { spoken: 0, text: '' };
+  guess = { spoken: 0, text: '', ends: [] };
 }
 
 function join(frames) {
@@ -114,6 +117,7 @@ async function write(frames) {
   const began = performance.now();
   const sound = join(frames);
   const text = await writer(sound);
+  wroteEnds = writer.ends || [];
   liveCost = ((performance.now() - began) / 1000) * RATE;
   if (sound.length >= 2 * RATE) writeCost += (liveCost / sound.length - writeCost) * (writeCost ? 0.3 : 1);
   return /\p{L}/u.test(text) ? text.trim() : '';
@@ -181,10 +185,11 @@ async function settle(count) {
   const ready = count === phrase.length && guess.spoken === spoken ? guess.text : null;
   newPhrase(phrase.slice(count), likelihoods.slice(count));
   const text = enough ? ready ?? await write(said) : '';
+  const ends = !enough ? [] : ready !== null ? guess.ends : wroteEnds;
   const number = ++phraseNumber;
   const heard = { type: 'heard', final: true, text, phrase: number, begin, end };
   const known = text && voicesWanted && voices && voiced.length * FRAME >= RATE / 2;
-  const whose = { number, text, said, likely, voiced, begin };
+  const whose = { number, text, said, likely, voiced, begin, ends };
   const news = known && following ? await whoseWords(whose, false) : [];
   for (const item of [heard, ...news]) postMessage(item);
   if (known && !following) untold.push(whose);
@@ -193,10 +198,12 @@ async function settle(count) {
 
 // Says whose voice the phrase was in. If the speaker changed on the way, the
 // phrase is divided into one line for each.
-async function whoseWords({ number, text, said, likely, voiced, begin }, late) {
-  const tell = (phrase, voice, frames) => ({ type: 'voice', phrase, voice, seconds: (frames * FRAME) / RATE });
+async function whoseWords(whose, late) {
+  const { number, text, said, likely, voiced, begin } = whose;
   const count = Math.floor(voiced.length / STRETCH);
   if (count < 2 || voiceCost > 0.6 || late) { // too short to hold two people, or too much work for this device
+    const answered = !late && voiceCost <= 0.6 && await bySentence(whose);
+    if (answered) return answered;
     const some = voiced.slice(0, VOICE_FRAMES);
     return [tell(number, await voices(some.map((i) => said[i])), some.length)];
   }
@@ -217,8 +224,39 @@ async function whoseWords({ number, text, said, likely, voiced, begin }, late) {
       return [{ type: 'split', phrase: number, parts }, ...parts.map(({ phrase }, i) => tell(phrase, people[i].voice, length(people[i])))];
     }
   }
+  const answered = people.length === 1 && await bySentence(whose);
+  if (answered) return answered;
   const longest = people.reduce((a, b) => (length(b) > length(a) ? b : a));
   return [tell(number, longest.voice, length(longest))];
+}
+
+const tell = (phrase, voice, frames) => ({ type: 'voice', phrase, voice, seconds: (frames * FRAME) / RATE });
+const NEAR = Math.round((1.5 * RATE) / FRAME);  // the voice either side of a sentence end
+const LEAST = Math.round((0.7 * RATE) / FRAME); // less is too little to know a voice by
+
+// Someone often answers just before the other has finished: too soon to notice
+// above, but the listener ended a sentence there. If the voice before that end
+// is not the voice after it, the line becomes two.
+async function bySentence({ number, text, said, likely, voiced, begin, ends }) {
+  const marks = [...text.matchAll(/[.?!]/g)].map((m) => m.index + 1);
+  if (!ends?.length || marks.length !== ends.length) return null; // cannot tell which end is which
+  let best = null;
+  for (let k = 0; k < ends.length; k++) {
+    if (!/^ +\S/.test(text.slice(marks[k]))) continue; // the last one, or not between sentences
+    const at = Math.round((ends[k] * RATE) / FRAME);
+    const before = voiced.filter((i) => i < at).slice(-NEAR);
+    const after = voiced.filter((i) => i >= at).slice(0, NEAR);
+    if (before.length < LEAST || after.length < LEAST) continue;
+    const one = await voices(before.map((i) => said[i]));
+    const two = await voices(after.map((i) => said[i]));
+    const same = alike(one, two);
+    if (same < SAME_VOICE && (!best || same < best.same)) best = { same, k, at, one, two, sizes: [before.length, after.length] };
+  }
+  if (!best) return null;
+  const cut = quietest(likely, Math.max(1, best.at - 4), Math.min(said.length - 1, best.at + 4));
+  const texts = [text.slice(0, marks[best.k]).trim(), text.slice(marks[best.k]).trim()];
+  const parts = texts.map((part, i) => ({ text: part, phrase: ++phraseNumber, begin: begin + ((i ? cut : 0) * FRAME) / RATE, end: begin + ((i ? said.length : cut) * FRAME) / RATE }));
+  return [{ type: 'split', phrase: number, parts }, tell(parts[0].phrase, best.one, best.sizes[0]), tell(parts[1].phrase, best.two, best.sizes[1])];
 }
 
 async function tellVoices(whose, late) {
@@ -281,7 +319,7 @@ async function work() {
       const covered = spoken;
       const likely = quiet >= BREATH;
       const text = await write(phrase);
-      guess = { spoken: covered, text };
+      guess = { spoken: covered, text, ends: wroteEnds };
       if (text) postMessage({ type: 'heard', final: false, likely, text });
     }
     await new Promise((r) => setTimeout(r, 0)); // let newer audio in
@@ -293,6 +331,7 @@ async function work() {
 onmessage = ({ data }) => {
   if (data.type === 'load') {
     voicesWanted = data.voices;
+    spanish = data.from === 'es';
     unhurried = !!data.unhurried;
     load().catch((e) => postMessage({ type: 'load-error', message: String(e?.message || e) }));
   } else if (data.type === 'audio') {

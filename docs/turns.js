@@ -46,7 +46,7 @@ function add(sum, voice) {
   unit(voice).forEach((v, i) => { sum[i] += v; });
 }
 
-function alike(a, b) {
+export function alike(a, b) {
   let dot = 0;
   for (let i = 0; i < a.length; i++) dot += a[i] * b[i];
   return dot / ((Math.hypot(...a) * Math.hypot(...b)) || 1);

@@ -1,8 +1,9 @@
 // Writes down English speech with NVIDIA's Parakeet (CC BY 4.0), whose one pass
 // over the sound makes it both quicker and more accurate than guessing word by word.
-import { AutoModel, Tensor } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+import { AutoModel, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
 import pieces from './parakeet-words.js';
+import piezas from './parakeet-es-words.js';
 
 const MODEL = 'OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx';
 const RATE = 16000;
@@ -11,6 +12,7 @@ const WINDOW = 400;  // 25 ms
 const HOP = 160;     // 10 ms
 const BINS = SIZE / 2 + 1;
 const MELS = 80;
+const STEP = (8 * HOP) / RATE; // the listeners write one step per 8 frames: 80 ms
 
 const hann = Float64Array.from({ length: WINDOW }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (WINDOW - 1)));
 const cos = Float64Array.from({ length: SIZE / 2 }, (_, i) => Math.cos((2 * Math.PI * i) / SIZE));
@@ -105,7 +107,7 @@ export async function loadParakeet(progress_callback) {
     for (let i = from + 1; i < to; i++) if (scores[i] > scores[best]) best = i;
     return best;
   };
-  return async (sound) => {
+  const run = async (sound) => {
     const { data, count } = features(sound);
     const { outputs } = await encoder({
       audio_signal: new Tensor('float32', data, [1, MELS, count]),
@@ -115,6 +117,7 @@ export async function loadParakeet(progress_callback) {
     let text = '';
     let last = blank;
     let [a, b] = [fresh(), fresh()];
+    const ends = []; // when each sentence ended, in seconds
     // At each moment the speller gives the next piece, and how far ahead to listen next.
     for (let t = 0, here = 0; t < steps;) {
       const moment = Float32Array.from({ length: width }, (_, i) => outputs.data[i * steps + t]);
@@ -130,6 +133,7 @@ export async function loadParakeet(progress_callback) {
       let ahead = largest(scores, blank + 1, scores.length) - blank - 1;
       if (piece !== blank) {
         text += pieces[piece];
+        if (/[.?!]$/.test(pieces[piece])) ends.push(t * STEP);
         last = piece;
         [a, b] = [next.output_states_1, next.output_states_2];
         here++;
@@ -138,6 +142,54 @@ export async function loadParakeet(progress_callback) {
       if (ahead) here = 0;
       t += ahead;
     }
+    run.ends = ends;
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+/g, ' ').trim();
   };
+  return run;
+}
+
+// Spanish: NVIDIA's FastConformer for Spanish (CC-BY-4.0), its quick CTC half,
+// in a 4-bit copy that lives next to the app. Same sound features as above.
+// Phones keep what they downloaded, so a new version needs a new folder name.
+const SPANISH = 'listener-es-1';
+
+export async function loadSpanish(progress_callback) {
+  const host = env.remoteHost;
+  const template = env.remotePathTemplate;
+  env.remoteHost = new URL('./', import.meta.url).href;
+  env.remotePathTemplate = '{model}/';
+  let model;
+  try {
+    model = await AutoModel.from_pretrained(SPANISH, {
+      config: { model_type: 'custom' }, subfolder: '', model_file_name: 'model', dtype: 'fp32', device: 'wasm', progress_callback,
+    });
+  } finally {
+    env.remoteHost = host;
+    env.remotePathTemplate = template;
+  }
+  const blank = piezas.length - 1;
+  const run = async (sound) => {
+    const { data, count } = features(sound);
+    const { logprobs } = await model({
+      audio_signal: new Tensor('float32', data, [1, MELS, count]),
+      length: new Tensor('int64', [BigInt(count)], [1]),
+    });
+    const [, steps, width] = logprobs.dims;
+    const scores = logprobs.data;
+    let text = '';
+    let last = blank;
+    const ends = [];
+    for (let t = 0; t < steps; t++) {
+      let best = 0;
+      for (let k = 1; k < width; k++) if (scores[t * width + k] > scores[t * width + best]) best = k;
+      if (best !== last && best !== blank) {
+        text += piezas[best];
+        if (/[.?!]$/.test(piezas[best])) ends.push(t * STEP);
+      }
+      last = best;
+    }
+    run.ends = ends;
+    return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+([.,?!])/g, '$1').replace(/\s+/g, ' ').trim();
+  };
+  return run;
 }

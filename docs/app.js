@@ -1,6 +1,7 @@
 import { Segmenter, tidy, joinable, joined } from './segmenter.js';
 import { People, isOther, heardTalking } from './people.js';
 import { Microphone } from './mic.js';
+import { tidySpanish } from './spanish.js';
 
 const $ = (id) => document.getElementById(id);
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -20,6 +21,11 @@ const MUST_LISTEN = standalone || !Recognition || new URLSearchParams(location.s
 const OWN_EARS = MUST_LISTEN || store.get('voices', '0') === '1';
 let voicesOn = OWN_EARS && store.get('voices', '1') === '1';
 store.remove('soniox-key'); // from when this used a paid service
+
+// Which way to translate, chosen before starting: English to Spanish, or Spanish to English.
+const FROM = store.get('direction', 'en-es') === 'es-en' ? 'es' : 'en';
+const TO = FROM === 'es' ? 'en' : 'es';
+const tidyHeard = (text) => (FROM === 'es' ? tidySpanish(text) : tidy(text));
 
 // ---------- Status ----------
 
@@ -89,10 +95,10 @@ function newLine() {
   root.className = 'line live';
   const es = document.createElement('p');
   es.className = 'es';
-  es.lang = 'es';
+  es.lang = TO;
   const en = document.createElement('p');
   en.className = 'en';
-  en.lang = 'en';
+  en.lang = FROM;
   root.append(es, en);
   return { id: nextLine++, root, es, en };
 }
@@ -129,7 +135,7 @@ function showSpeaking(text, likely = false) {
 }
 
 function showSpoken(text) {
-  const line = lineFor(tidy(text));
+  const line = lineFor(tidyHeard(text));
   current = null;
   worker?.postMessage({ type: 'translate', line: line.id, final: true, text });
   return line;
@@ -167,8 +173,8 @@ let worker = null;        // translates
 let ears = null;          // listens, when the page has to do that itself
 let translatorReady = false; // everything needed has loaded
 const loaded = { worker: 0, ears: 0 };
-const TOTAL = OWN_EARS ? 258e6 : 113e6;
-const SAVED = OWN_EARS ? 'app-saved' : 'translator-saved';
+const TOTAL = OWN_EARS ? (FROM === 'es' ? 195e6 : 258e6) : 113e6;
+const SAVED = (OWN_EARS ? 'app-saved' : 'translator-saved') + (FROM === 'es' ? '-es' : '');
 let firstTime = store.get(SAVED, '') !== '1'; // shows the welcome screen until the first download
 
 // The round button: start and stop listening, or download before that.
@@ -196,7 +202,7 @@ function loadModel(file, name, whenReady, onMessage = showHeard) {
   const model = new Worker(file, { type: 'module' });
   model.onerror = () => translatorFailed();
   model.onmessage = ({ data }) => {
-    if (data.type === 'worker-ready') model.postMessage({ type: 'load', voices: voicesOn, names: usedNames });
+    if (data.type === 'worker-ready') model.postMessage({ type: 'load', from: FROM, voices: voicesOn, names: usedNames });
     else if (data.type === 'progress') {
       loaded[name] = data.loaded;
       showProgress();
@@ -272,7 +278,7 @@ async function keepAwake(on) {
 function listen() {
   const r = new Recognition();
   recogniser = r;
-  r.lang = 'en-US';
+  r.lang = FROM === 'es' ? 'es-ES' : 'en-US';
   r.continuous = true;
   r.interimResults = true;
   r.maxAlternatives = 1;
@@ -408,7 +414,7 @@ function showIdle() {
   document.body.classList.toggle('setup', firstTime && !translatorReady);
   if (!translatorReady) {
     setMain(firstTime ? 'Download' : 'Try again');
-    return say(`Downloads once, about ${OWN_EARS ? 260 : 110} MB. Wi-Fi is best.`);
+    return say(`Downloads once, about ${OWN_EARS ? (FROM === 'es' ? 195 : 260) : 110} MB. Wi-Fi is best.`);
   }
   setMain('Start listening');
   say('Ready');
@@ -455,7 +461,7 @@ function splitLine({ phrase, parts }) {
       if (i) last.root.after(own.root);
       last = own;
       Object.assign(own, { heard: true, raw: text, begin, end });
-      own.en.textContent = tidy(text);
+      own.en.textContent = tidyHeard(text);
       phrases.set(part, own);
       worker?.postMessage({ type: 'translate', line: own.id, final: true, text });
       return own;
@@ -508,7 +514,7 @@ function joinPrevious(line) {
   for (const [phrase, l] of phrases) if (l === line) phrases.set(phrase, before);
   follow(() => {
     removeLine(line);
-    before.en.textContent = tidy(text);
+    before.en.textContent = tidyHeard(text);
   });
   worker?.postMessage({ type: 'translate', line: before.id, final: true, text });
 }
@@ -620,7 +626,7 @@ $('name-form').onsubmit = (e) => {
 $('name-cancel').onclick = () => $('name-dialog').close();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '16 December 2026, update 6';
+const VERSION = '16 December 2026, update 7';
 for (const place of document.querySelectorAll('.version')) place.textContent = `Version: ${VERSION}`;
 
 function showMode() {
@@ -714,7 +720,33 @@ $('typing').onsubmit = (e) => {
   segmenter.endSession();
 };
 
+// ---------- Which way ----------
+
+const LANGUAGE = { en: 'English', es: 'Spanish' };
+function showDirection() {
+  for (const button of document.querySelectorAll('.ways button')) {
+    button.setAttribute('aria-checked', String(button.dataset.way === `${FROM}-${TO}`));
+    button.onclick = () => {
+      if (button.dataset.way === `${FROM}-${TO}`) return;
+      if (wanted) stop();
+      store.set('direction', button.dataset.way);
+      location.reload(); // the other way needs other models
+    };
+  }
+  $('hears').textContent = `Listens to ${LANGUAGE[FROM]}`;
+  $('shows').textContent = TO === 'es' ? 'Shows Spanish from Spain' : 'Shows English';
+  $('intro-say').textContent = `Tap the red button and speak ${LANGUAGE[FROM]}.`;
+  $('intro-see').textContent = `${LANGUAGE[TO]} subtitles will appear here.`;
+  $('english-label').textContent = `Show ${LANGUAGE[FROM]}`;
+  $('typed').placeholder = `Type ${LANGUAGE[FROM]}`;
+  $('typed').setAttribute('aria-label', `${LANGUAGE[FROM]} text to translate`);
+  $('typed').lang = FROM;
+  document.title = `Live subtitles: ${LANGUAGE[FROM]} to ${LANGUAGE[TO]}`;
+}
+
 // ---------- First screen ----------
+
+showDirection();
 
 document.body.classList.toggle('setup', firstTime);
 $('install').hidden = standalone || !/iPhone|iPad|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints < 2;
