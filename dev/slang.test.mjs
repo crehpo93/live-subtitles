@@ -361,12 +361,12 @@ test('names given to voices are written as the family wrote them', () => {
 test('family phrases: video calls with grandparents and family get-togethers', () => {
   for (const [said, plain] of [
     ["You're on mute.", "your microphone is off."],
-    ["You've frozen.", "your picture has frozen."],
+    ["You've frozen.", "The video has frozen."],
     ["You keep breaking up.", "your voice keeps cutting out."],
     ["Hold the phone up a bit.", "lift the phone up a bit."],
     ["I'll ring you back.", "I'll call you back."],
     ["Have you had your flu jab?", "Have you had your flu vaccine?"],
-    ["Wrap up warm.", "put warm clothes on."],
+    ["Wrap up warm.", "Put warm clothes on."],
     ["I'll pop round tomorrow.", "I'll come over tomorrow."],
     ["I'll pop over the road.", "I'll go over the road."],
     ["You look well.", "you look healthy."],
@@ -394,7 +394,7 @@ test('school and teenagers (and "a level" is not always the exam)', () => {
     ["I failed my driving test.", "I didn't pass my driving test."],
     ["She passed with flying colours.", "She passed with very good marks."],
     ["We've got a supply teacher today.", "We've got a substitute teacher today."],
-    ["It's parents' evening on Wednesday.", "it's the parents' meeting at school on Wednesday."],
+    ["It's parents' evening on Wednesday.", "It's the parents' meeting at school on Wednesday."],
     ["He scored a hat-trick.", "He scored three goals."],
     ["I'm levelling up.", "I'm going up a level."],
     ["Everyone else is allowed.", "everyone else's parents let them."],
@@ -603,4 +603,113 @@ test('listener spellings in louder noise', () => {
   assert.equal(plainEnglish("I'm absolutely nackered."), plainEnglish("I'm absolutely knackered."));
   assert.equal(plainEnglish('The tell is on the blink again.'), plainEnglish("The telly is on the blink again."));
   assert.match(plainEnglish('Tell is a name.'), /^Tell is/);
+});
+
+test('health', () => {
+  assert.equal(plainEnglish('Grandad got discharged this morning.'), 'Grandad left hospital this morning.');
+  assert.match(plainEnglish("She's in A&E."), /in the emergency room/);
+  assert.match(plainEnglish('I went over on my ankle.'), /twisted my ankle/);
+  assert.match(plainEnglish("Nan's feeling a bit under the weather."), /^Grandma's feeling a bit ill/);
+  assert.match(plainEnglish("I've been bunged up all week."), /had a blocked-up nose/);
+  assert.match(plainEnglish('Book an appointment at the surgery.'), /at the health centre/);
+});
+
+test('shopping', () => {
+  assert.match(plainEnglish("It's buy one get one free on the crisps."), /^It's two for one/);
+  assert.match(plainEnglish("Don't forget your bag for life."), /your reusable bag/);
+  assert.match(plainEnglish("They've put the price of butter up again."), /raised the price of butter again/);
+  assert.match(plainEnglish('I did a big shop on Saturday.'), /bought lots of food at the supermarket/);
+  assert.match(plainEnglish('It came to forty quid in the end.'), /^It cost/);
+  assert.equal(plainEnglish('It came to me last night.'), 'It came to me last night.');
+  assert.match(plainEnglish("They'd sold out of eggs."), /They had no eggs left/);
+  assert.match(plainEnglish('I went over on my uncle.'), /twisted my ankle/);
+  assert.match(plainEnglish("She's in A and D."), /emergency room/);
+});
+
+test('holidays', () => {
+  assert.match(plainEnglish('The cases are way over the weight limit.'), /The suitcases are well over/);
+  assert.match(plainEnglish("We're going self-catering this year."), /renting an apartment/);
+  assert.match(plainEnglish('We got upgraded.'), /They gave us a free upgrade/);
+  assert.match(plainEnglish('The kids were good as gold.'), /behaved very well/);
+  assert.match(plainEnglish("I'm still on holiday mode."), /I still feel like I'm on holiday/);
+  assert.match(plainEnglish("It's by one get one free."), /two for one/);
+  assert.equal(plainEnglish('The police solved the cases quickly.'), 'The police solved the cases quickly.');
+});
+
+test('holiday mishearings', () => {
+  assert.match(plainEnglish('The cases are way over the wait limit.'), /suitcases are well over the weight limit/);
+  assert.match(plainEnglish("We're going self catering this year."), /renting an apartment/);
+  assert.equal(plainEnglish('The hotel was Scoton.'), plainEnglish('The hotel was spot on.'));
+});
+
+test('British weather', () => {
+  assert.match(plainEnglish("It's absolutely baltic today."), /very cold/);
+  assert.match(plainEnglish("It's a bit close today, isn't it?"), /a bit humid today/);
+  assert.match(plainEnglish("There's a nip in the air this morning."), /^It's a bit chilly/);
+  assert.match(plainEnglish("Wrap up warm, it's freezing."), /it's very cold/);
+  assert.match(plainEnglish("It's turned out nice again."), /The weather is nice again/);
+  assert.equal(plainEnglish('The shop is close to home.'), 'The shop is close to home.');
+});
+
+test('school, part two', () => {
+  assert.match(plainEnglish('Can you sign my permission slip for the trip?'), /the authorisation for the school trip/);
+  assert.match(plainEnglish('The boy I sit next to won\'t stop talking.'), /^The boy who sits next to me/);
+  assert.match(plainEnglish('We had PE today.'), /physical education/);
+  assert.match(plainEnglish('I got a detention for talking.'), /punished for talking/);
+});
+
+test('dinner table', () => {
+  assert.match(plainEnglish("What's for tea tonight?"), /What's for dinner/);
+  assert.match(plainEnglish('I fancy a fry-up.'), /a full English breakfast/);
+  assert.match(plainEnglish("Careful, it's piping hot."), /very hot/);
+  assert.match(plainEnglish("We're just having a picky tea tonight."), /some snacks for dinner/);
+  assert.match(plainEnglish("We had pay today and I'm shattered."), /had physical education today/);
+  assert.equal(plainEnglish('We had pay rises today.'), 'We had pay rises today.');
+});
+
+test('phone and video calls', () => {
+  assert.match(plainEnglish("My phone's about to die."), /^My battery's about to run out/);
+  assert.match(plainEnglish('Did you see what I put in the family group chat?'), /family WhatsApp group/);
+  assert.match(plainEnglish("Nan can't work out how to do a video call."), /^Grandma doesn't know how to/);
+  assert.match(plainEnglish("I can't work out how to do it."), /^I don't know how to/);
+  assert.match(plainEnglish('Speak at the weekend, lots of love.'), /^We'll speak at the weekend/);
+});
+
+test('celebrations', () => {
+  assert.match(plainEnglish("Here's to Nan and Grandad."), /to Grandma and Grandad/);
+  assert.match(plainEnglish("I love it, you shouldn't have."), /you shouldn't have gone to the trouble/);
+  assert.equal(plainEnglish("You shouldn't have said that."), "You shouldn't have said that.");
+  assert.match(plainEnglish('The party went on till the early hours.'), /until very late at night/);
+});
+
+test('work and money', () => {
+  assert.match(plainEnglish("Money's a bit tight this month."), /^We're short of money/);
+  assert.match(plainEnglish('The mortgage goes out on the fifth.'), /is paid on the 5th/);
+  assert.equal(plainEnglish('We live on the fifth floor.'), 'We live on the fifth floor.');
+  assert.match(plainEnglish("I'm off sick with my back."), /on sick leave because of my back/);
+  assert.match(plainEnglish('The electric bill has gone through the roof.'), /electricity bill has gone up a lot/);
+});
+
+test('home repairs', () => {
+  assert.match(plainEnglish('We need to get a plumber out.'), /call a plumber/);
+  assert.match(plainEnglish("The shed's a tip."), /shed is a mess/);
+  assert.match(plainEnglish('Can you put the bins out tonight?'), /take the rubbish out/);
+  assert.match(plainEnglish('We need a new fuse, the lights have gone.'), /the electricity has gone off/);
+});
+
+test('football', () => {
+  assert.match(plainEnglish('We scraped a win in injury time.'), /only just won in the last minute/);
+  assert.match(plainEnglish('He was miles offside.'), /clearly offside/);
+  assert.match(plainEnglish('The keeper had a shocker.'), /The goalkeeper played terribly/);
+  assert.match(plainEnglish('Two of their lads got sent off.'), /of their players got shown a red card/);
+  assert.match(plainEnglish('My lads moved out.'), /son has moved/);
+  assert.match(plainEnglish("Stick the footy on, it's about to start."), /^Put the football on the telly/);
+});
+
+test('bedtime', () => {
+  assert.match(plainEnglish("Come on, bedtime, it's school tomorrow."), /there's school tomorrow/);
+  assert.match(plainEnglish('Leave the landing light on.'), /hallway light/);
+  assert.match(plainEnglish('Give us a cuddle and off to sleep.'), /^Give me a cuddle/);
+  assert.match(plainEnglish("Don't forget to have a wee before bed."), /go to the toilet/);
+  assert.match(plainEnglish('Can I sleep with my teddy?'), /my teddy bear/);
 });

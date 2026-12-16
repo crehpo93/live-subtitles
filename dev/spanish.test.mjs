@@ -346,3 +346,186 @@ test('mishearings in louder noise', async () => {
   assert.match(p('friega los platos que hoy te toca a ti.'), /platos, que hoy te toca/);
   assert.match(p('Dime lo que te toca.'), /Dime lo que te toca/);
 });
+
+test('health', async () => {
+  const { plainSpanish, likeEnglish } = await import('../docs/spanish.js');
+  assert.match(plainSpanish('Tiene un catarro de narices.'), /catarro muy fuerte/);
+  assert.match(plainSpanish('La abuela está pachucha.'), /un poco enferma/);
+  assert.match(plainSpanish('Ponte el termómetro, que estás ardiendo.'), /^Tómate la temperatura, que tienes fiebre muy alta/);
+  assert.equal(likeEnglish("I've been up all week with my nose covered.", 'Llevo toda la semana con la nariz tapada.'), "I've had a blocked nose all week.");
+  assert.equal(likeEnglish('You look bad, have you slept well?', 'Tienes mala cara, ¿has dormido bien?'), "You don't look well, have you slept well?");
+  assert.equal(likeEnglish('He has a fever.', 'Tiene fiebre.'), 'He has a temperature.');
+  assert.equal(likeEnglish('He has a fever.', 'Está malo.'), 'He has a fever.');
+});
+
+test('village festival', async () => {
+  const { plainSpanish, likeEnglish, tidySpanish } = await import('../docs/spanish.js');
+  assert.match(plainSpanish('Este finde subimos al pueblo, que son las fiestas.'), /porque son las fiestas del pueblo/);
+  assert.match(plainSpanish('Los críos se lo pasan pipa.'), /se lo pasan genial/);
+  assert.equal(likeEnglish("This weekend we climb into town, because it's the village holidays.", 'Este finde subimos al pueblo, porque son las fiestas del pueblo.'), "This weekend we go up to the village, because it's the village festival.");
+  assert.equal(likeEnglish("There's heifers on Saturday morning.", 'Hay vaquillas el sábado por la mañana.'), 'There are young cows in the street on Saturday morning.');
+  assert.equal(likeEnglish('See you at the rock after lunch.', 'Nos vemos en la peña después de comer.'), 'See you at the festival club after lunch.');
+  assert.equal(likeEnglish('I like rock music.', 'Me gusta el rock.'), 'I like rock music.');
+  assert.equal(likeEnglish('Take a handkerchief.', 'Coge un pañuelo.'), 'Take a handkerchief.');
+  assert.match(plainSpanish(tidySpanish('Me duele la cabeza, voy a tomarme un peraseta mal.')), /paracetamol/);
+});
+
+test('driving and festival mishearings', async () => {
+  const { plainSpanish, likeEnglish, tidySpanish } = await import('../docs/spanish.js');
+  const p = (t) => plainSpanish(tidySpanish(t));
+  assert.match(p('Este fin de subimos al pueblo.'), /^Este finde/);
+  assert.match(p('El domingo hay mi abatura, y luego bermu.'), /misa cantada con jota.*vermú/);
+  assert.match(p('Volemos el lunes temprano, que hay que curar.'), /^Volvemos el lunes temprano, que hay que (currar|trabajar)/);
+  assert.equal(p('Hay que curar la herida.'), 'Hay que curar la herida.');
+  assert.match(p('El autobús va hasta los topes.'), /lleno de gente/);
+  assert.equal(likeEnglish('Throw gas in before you leave.', 'Pon gasolina antes de salir.'), 'Fill up with petrol before you leave.');
+  assert.equal(likeEnglish('Put your seat belt on, we get a ticket.', 'Ponte el cinturón, que nos multan.'), "Put your seat belt on, or we'll get fined.");
+  assert.equal(likeEnglish('We arrived in half a hour.', 'Llegamos en media hora.'), "We'll be there in half an hour.");
+  assert.equal(likeEnglish('We arrived in half an hour.', 'Ayer llegamos en media hora.'), 'We arrived in half an hour.');
+});
+
+test('noise words and driving mishearings', async () => {
+  const { plainSpanish, tidySpanish } = await import('../docs/spanish.js');
+  const p = (t) => plainSpanish(tidySpanish(t));
+  assert.equal(p('Cón. No encuentro sitio para aparcar.'), 'No encuentro sitio para aparcar.');
+  assert.equal(p('Juannto queda para llegar.'), '¿Cuánto queda para llegar?');
+  assert.equal(p('Llegamos en mediata'), 'Llegamos en media hora.');
+  assert.match(p('Perdón. No te había visto.'), /^Perdón\./);
+});
+
+test('more Aragonese, part three', async () => {
+  const { plainSpanish, likeEnglish } = await import('../docs/spanish.js');
+  assert.match(plainSpanish('Vaya chandrío has montado.'), /Menudo lío/);
+  assert.match(plainSpanish('Hazlo ascape, que nos vamos.'), /deprisa/);
+  assert.match(plainSpanish('No te esbarres.'), /No te resbales/);
+  assert.match(plainSpanish('Me he dado un golpe en el cocote.'), /en la cabeza/);
+  assert.match(plainSpanish('Esa chaqueta te queda que ni pintada.'), /te queda perfecta/);
+  assert.equal(likeEnglish("Don't play ball with me.", 'No me hagas la pelota.'), "Don't butter me up.");
+  assert.equal(likeEnglish("Let's play ball with me.", 'Vamos a jugar.'), "Let's play ball with me.");
+});
+
+test('school', async () => {
+  const { plainSpanish, likeEnglish } = await import('../docs/spanish.js');
+  assert.match(plainSpanish('Me ha tocado con mi mejor amiga en clase.'), /^Estoy en la misma clase que mi mejor amiga/);
+  assert.match(plainSpanish('He sacado un sobresaliente en inglés.'), /la nota más alta/);
+  assert.match(plainSpanish('¿Me firmas la autorización?'), /^¿Puedes firmarme/);
+  assert.equal(likeEnglish("I've been punished without recess.", 'Me han castigado sin recreo.'), "I've been kept in at break time.");
+  assert.equal(likeEnglish("We've been given the notes and I've approved everything.", 'Nos han dado las notas y he aprobado todo.'), "We've been given our marks and I've passed everything.");
+  assert.equal(likeEnglish('Take notes.', 'Toma apuntes.'), 'Take notes.');
+  assert.equal(likeEnglish('I have a math test.', 'Tengo examen de mates.'), 'I have a maths test.');
+});
+
+test('dinner table and more mishearings', async () => {
+  const { plainSpanish, likeEnglish, tidySpanish } = await import('../docs/spanish.js');
+  const p = (t) => plainSpanish(tidySpanish(t));
+  assert.match(p('Esto está ardiendo, sopla.'), /Esto está muy caliente/);
+  assert.match(p('Estás ardiendo, ponte el termómetro.'), /Tienes fiebre muy alta/);
+  assert.equal(likeEnglish("They've left over lentils from food.", 'Han sobrado lentejas de la comida.'), 'There are lentils left over from lunch.');
+  assert.equal(likeEnglish('I would like a potato omelet.', 'Quiero una tortilla de patata.'), 'I would like a Spanish omelette.');
+  assert.equal(likeEnglish('Eat the vegetables, which are good.', 'Cómete las verduras, que son buenas.'), "Eat the vegetables, they're good for you.");
+  assert.match(p('hazlo a escape, que nos vamos.'), /deprisa/);
+  assert.match(p('no te dissbarris, que te vas a caer.'), /resbales/);
+  assert.match(p('Esa chaqueta te queda Kenny pintada.'), /queda perfecta/);
+  assert.match(p('Nos han dado las notas y heprobado todo.'), /he aprobado todo/);
+});
+
+test('phone and video calls', async () => {
+  const { plainSpanish, likeEnglish } = await import('../docs/spanish.js');
+  assert.match(plainSpanish('Te he mandado un audio por el wasap.'), /un mensaje de voz por WhatsApp/);
+  assert.match(plainSpanish('Hablamos el finde, un besico.'), /un beso\.$/);
+  assert.equal(likeEnglish("Do you hear me? You're cut a lot.", '¿Me oyes? Se te corta un montón.'), 'Can you hear me? You keep cutting out.');
+  assert.equal(likeEnglish('Put me on the free hand.', 'Ponme en manos libres.'), 'Put me on speaker.');
+  assert.equal(likeEnglish("Turn the phone, I'll see you sideways.", 'Gira el móvil, que te veo de lado.'), "Turn your phone round, you're sideways.");
+  assert.equal(likeEnglish("I'll leave you, they call me on the other line.", 'Te dejo, que me llaman por la otra línea.'), "I'll let you go, I've got someone on the other line.");
+});
+
+test('dinner and phone mishearings', async () => {
+  const { plainSpanish, tidySpanish } = await import('../docs/spanish.js');
+  const p = (t) => plainSpanish(tidySpanish(t));
+  assert.equal(p('Que hacemos decena.'), '¿Qué hacemos de cena?');
+  assert.match(p('Por la mesa, que ya está.'), /^Pon la mesa/);
+  assert.match(p('Pasame el Pan, Porrfa.'), /por favor/);
+  assert.match(p('Te he mandado un audio por el basa.'), /por WhatsApp/);
+  assert.equal(p('Cpi. No tengo cobertura.'), 'No tengo cobertura.');
+  assert.match(p('Hablamos el fin de un vesico.'), /un beso/);
+  assert.match(p('Por la mañana voy.'), /^Por la mañana/);
+});
+
+test('celebrations', async () => {
+  const { plainSpanish, likeEnglish } = await import('../docs/spanish.js');
+  assert.match(plainSpanish('¿Cuántos cumples ya?'), /^¿Cuántos años cumples/);
+  assert.match(plainSpanish('La fiesta se alargó hasta las tantas.'), /hasta muy tarde/);
+  assert.equal(likeEnglish('This cake is dead.', 'Esta tarta está de muerte.'), 'This cake is to die for.');
+  assert.equal(likeEnglish('The fish is dead.', 'El pez está muerto.'), 'The fish is dead.');
+  assert.equal(likeEnglish('We drink to grandparents.', 'Brindamos por los abuelos.'), "Here's to Grandma and Grandad.");
+  assert.equal(likeEnglish('Even the cousins of Teruel came.', 'Vinieron hasta los primos de Teruel.'), 'Even the cousins from Teruel came.');
+  assert.equal(likeEnglish('Happy birthday, baby!', '¡Feliz cumpleaños, cariño!'), 'Happy birthday, sweetheart!');
+});
+
+test('capitals written twice and celebration mishearings', async () => {
+  const { plainSpanish, tidySpanish, likeEnglish } = await import('../docs/spanish.js');
+  const p = (t) => plainSpanish(tidySpanish(t));
+  assert.equal(p('Bbrindamos por los abuelos.'), 'Brindamos por los abuelos.');
+  assert.equal(p('feelicidades a los novios.'), 'Felicidades a los novios.');
+  assert.equal(p('Llueve mucho. Llámame.'), 'Llueve mucho. Llámame.');
+  assert.equal(p('CÓ. Que se besen.'), 'Que se besen.');
+  assert.equal(likeEnglish('May you fulfill many more.', 'Que cumplas muchos más.'), 'Many happy returns!');
+  assert.equal(likeEnglish('We toasted for grandparents.', 'Brindamos por los abuelos.'), "Here's to Grandma and Grandad.");
+});
+
+test('work and money', async () => {
+  const { plainSpanish, likeEnglish } = await import('../docs/spanish.js');
+  assert.match(plainSpanish('Estoy hasta arriba de trabajo.'), /^Tengo muchísimo trabajo/);
+  assert.match(plainSpanish('Me han subido el sueldo, por fin.'), /dado un aumento de sueldo/);
+  assert.match(plainSpanish('La luz ha subido una barbaridad.'), /el precio de la luz ha subido muchísimo/i);
+  assert.equal(likeEnglish('We have to pay the mortgage on day five.', 'Hay que pagar la hipoteca el día cinco.'), 'We have to pay the mortgage on the fifth.');
+  assert.equal(likeEnglish('My boss is a pain in the ass.', 'Mi jefe es un pesado.'), 'My boss is a pain in the neck.');
+  assert.equal(likeEnglish("We've asked for a kitchen budget.", 'Hemos pedido un presupuesto para la cocina.'), "We've asked for a quote for the kitchen.");
+});
+
+test('work mishearings', async () => {
+  const { plainSpanish, tidySpanish } = await import('../docs/spanish.js');
+  const p = (t) => plainSpanish(tidySpanish(t));
+  assert.match(p('Tele trabajo los lunes.'), /^Teletrabajo/);
+  assert.match(p('He echado el currículumen en tres sitios.'), /currículum en/);
+  assert.match(p('Estamos ahorahondo para el viaje. Salvo de currer a las tres.'), /ahorrando.*Salgo de (currar|trabajar)/);
+});
+
+test('neighbours', async () => {
+  const { plainSpanish, likeEnglish } = await import('../docs/spanish.js');
+  assert.match(plainSpanish('El del tercero ha tenido gemelos.'), /^El vecino del tercer piso/);
+  assert.match(plainSpanish('La del quinto es muy maja.'), /^La vecina del quinto piso/);
+  assert.match(plainSpanish('Está hecho un chaval.'), /^Parece muy joven/);
+  assert.equal(likeEnglish("She's separated from her husband, look.", 'Se ha separado del marido, fíjate.'), "She's separated from her husband, can you believe it.");
+  assert.equal(likeEnglish("Carmen's daughter is married in May.", 'La hija de Carmen se casa en mayo.'), "Carmen's daughter is getting married in May.");
+  assert.equal(likeEnglish('Tomorrow there is a flea market.', 'Mañana hay mercadillo.'), 'Tomorrow there is a street market.');
+});
+
+test('football', async () => {
+  const { plainSpanish, likeEnglish } = await import('../docs/spanish.js');
+  assert.match(plainSpanish('Vaya golazo ha metido.'), /qué gol tan bueno/i);
+  assert.match(plainSpanish('Al final empate a cero, un rollo.'), /cero a cero, qué aburrimiento/);
+  assert.equal(likeEnglish("It's been out of the question.", 'Ha sido fuera de juego clarísimo.'), 'It was clearly offside.');
+  assert.equal(likeEnglish("That's out of the question.", 'Eso ni hablar.'), "That's out of the question.");
+  assert.equal(likeEnglish('The doorman was fatal.', 'El portero ha estado fatal.'), 'The goalkeeper was awful.');
+  assert.equal(likeEnglish('Two players have been expelled.', 'Han expulsado a dos jugadores.'), 'Two players have been sent off.');
+  assert.equal(likeEnglish('Have you seen the Zaragoza game?', '¿Has visto el partido del Zaragoza?'), 'Have you seen the Zaragoza match?');
+});
+
+test('football mishearings and run-on sentences', async () => {
+  const { plainSpanish, tidySpanish } = await import('../docs/spanish.js');
+  const p = (t) => plainSpanish(tidySpanish(t));
+  assert.match(p('ha sido fuera de juego clarísimo Vaya bolazo ha metido.'), /clarísimo\. Qué gol tan bueno ha metido/i);
+  assert.match(p('Este año el Luisca va muy bien.'), /el Huesca/);
+  assert.match(p('Al final el empaté a cero. un rollo A ver si fichan a alguien bueno.'), /cero a cero.*\. Ojalá fichen/);
+  assert.equal(p('Dijo que vaya rápido.'), 'Dijo que vaya rápido.');
+});
+
+test('bedtime', async () => {
+  const { likeEnglish } = await import('../docs/spanish.js');
+  assert.equal(likeEnglish('Dream of the little angels.', 'Que sueñes con los angelitos.'), 'Sweet dreams.');
+  assert.equal(likeEnglish("I'll pick you up tomorrow at 7:30.", 'Mañana te levanto a las siete y media.'), "I'll wake you up tomorrow at 7:30.");
+  assert.equal(likeEnglish("I'll pick you up at school.", 'Te recojo en el colegio.'), "I'll pick you up at school.");
+  assert.equal(likeEnglish('Can I sleep with the bear?', '¿Puedo dormir con el osito?'), 'Can I sleep with my teddy?');
+  assert.equal(likeEnglish('Just one, which is too late.', 'Solo uno, que es muy tarde.'), "Just one, it's very late.");
+});

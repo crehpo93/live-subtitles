@@ -651,7 +651,7 @@ $('name-form').onsubmit = (e) => {
 $('name-cancel').onclick = () => $('name-dialog').close();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '16 December 2026, update 9';
+const VERSION = '16 December 2026, update 10';
 for (const place of document.querySelectorAll('.version')) place.textContent = `Version: ${VERSION}`;
 
 function showMode() {
