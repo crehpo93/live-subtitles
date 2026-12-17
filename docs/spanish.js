@@ -179,6 +179,13 @@ const RULES = [
   [word('el (?:luisca|uesca|güesca|wesca)'), (m, gap) => `${gap}el Huesca`],
   [word('poneme'), (m, gap) => `${gap}ponme`],
   [word('el empat[eé] a cero'), (m, gap) => `${gap}empate a cero`],
+  // bedtime mishearings, and requests heard without their question marks
+  [word('hacer (?:país|paí|piss|pies)(?= antes| ya| y|[.,!?]|$)'), (m, gap) => `${gap}hacer pis`],
+  [word('ha (un|una|unos|unas|mucha|mucho|muchos|muchas|alguien|nadie)'), (m, gap, what) => `${gap}${gap ? 'hay' : 'Hay'} ${what}`],
+  [word('(la|una) (?:tabliz|tablez|tablé|tablete)'), (m, gap, art) => `${gap}${art} tablet`],
+  [/^¿?(Tengo|Tenemos) (miedo|frío|calor|hambre|sed|sueño)\? /u, '$1 $2. '],
+  [/^(?:¿)?(Me|Nos) (cuentas|lees|das|dejas|traes|ayudas|pasas|compras|haces|pones|llevas|acercas|cantas)\b([^.?!¿]*)[.]?$/u, (m, who, verb, rest) => `¿${who} ${verb}${rest}?`],
+  [/^(?:¿)?(Puedo|Podemos) ([^.?!¿]*(?:dormir con|jugar|ver la tele|ver los dibujos|comer|salir a jugar|quedarme)[^.?!¿]*)[.]?$/u, (m, can, rest) => `¿${can} ${rest}?`],
   // football
   [word('(?:vaya|menudo|qué) golazo ha metido'), (m, gap) => `${gap}qué gol tan bueno ha metido`],
   [word('hay que ver lo (mal|bien) que (jugamos|juegan|juega|jugáis|jugaron|hemos jugado|han jugado)'), (m, gap, how, v) => `${gap}qué ${how} ${v}`],

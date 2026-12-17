@@ -197,6 +197,10 @@ input[type="checkbox"][role="switch"]::after {
 input[type="checkbox"][role="switch"]:checked { background: var(--green); }
 input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20px); }
 #clear { width: 100%; min-height: 50px; color: var(--red); }
+.key { flex: 1; height: 50px; border: 0; background: none; outline: none; padding: 0; }
+#cloud-check { flex: none; height: 50px; color: var(--blue); font-weight: 600; }
+#cloud-result { color: #fff; margin-bottom: 8px; }
+#cloud-result.problem { color: #ff9f8f; }
 .fine { color: var(--faint); font-size: 13px; text-align: center; margin: 18px 16px 0; }
 .fine p { margin: 0 0 4px; }
 
@@ -241,7 +245,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
   </div>
   <div class="point">
     <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#636366"/><rect x="10" y="15" width="14" height="11" rx="2.5" fill="#fff"/><path d="M13 15v-3a4 4 0 0 1 8 0v3" stroke="#fff" stroke-width="2.2" fill="none"/></svg>
-    <div><b>Free and private</b><span id="privacy"></span></div>
+    <div><b id="private-title">Free and private</b><span id="privacy"></span></div>
   </div>
   <p id="install" hidden>To use it as an app, tap Share, then <b>Add to Home Screen</b>, and leave Open as Web App on. Then open it from the new icon.</p>
   <p class="version ver"></p>
@@ -289,6 +293,12 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
     <div class="row"><label for="english" id="english-label">Show English</label><input id="english" type="checkbox" role="switch"></div>
   </div>
   <p class="note">Names shows who is speaking. Tap a name to change it, then tap names at the top to follow only those people.</p>
+  <div class="ways in-sheet clouds" role="radiogroup" aria-label="Translation"><button type="button" role="radio" data-cloud="off">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
+  <div class="group" id="key-group" hidden>
+    <div class="row"><input id="cloud-key" class="key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button id="cloud-check" type="button">Check</button></div>
+  </div>
+  <p class="note" id="cloud-result" role="status" hidden></p>
+  <p class="note" id="cloud-note"></p>
   <div class="group"><button id="clear">Clear subtitles</button></div>
   <div class="fine"><p id="privacy-2"></p><p class="version"></p></div>
 </dialog>

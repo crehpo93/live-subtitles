@@ -529,3 +529,16 @@ test('bedtime', async () => {
   assert.equal(likeEnglish('Can I sleep with the bear?', '¿Puedo dormir con el osito?'), 'Can I sleep with my teddy?');
   assert.equal(likeEnglish('Just one, which is too late.', 'Solo uno, que es muy tarde.'), "Just one, it's very late.");
 });
+
+test('bedtime mishearings and missing question marks', async () => {
+  const { plainSpanish, tidySpanish } = await import('../docs/spanish.js');
+  const p = (t) => plainSpanish(tidySpanish(t));
+  assert.equal(p('me cuentas un cuento.'), '¿Me cuentas un cuento?');
+  assert.equal(p('Tengo miedo? Ha un monstruo debajo de la cama.'), 'Tengo miedo. Hay un monstruo debajo de la cama.');
+  assert.match(p('no te olvides de hacer país antes de dormir.'), /hacer pis/);
+  assert.match(p('Apaga la tabliz ya.'), /la tablet/);
+  assert.equal(p('Puedo dormir con el osito.'), '¿Puedo dormir con el osito?');
+  assert.equal(p('Puedo ir mañana a las cinco.'), 'Puedo ir mañana a las cinco.');
+  assert.equal(p('Me lo ha dicho ella.'), 'Me lo ha dicho ella.');
+  assert.equal(p('Ha hecho un pastel.'), 'Ha hecho un pastel.');
+});

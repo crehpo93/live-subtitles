@@ -324,6 +324,7 @@ const RULES = [
   // school and children
   [/\b(we|I) had pay (today|this morning|this afternoon)\b/gi, '$1 had PE $2'],
   // bedtime
+  [/\bsweed dreams\b/gi, (m) => (m[0] === 'S' ? 'Sweet' : 'sweet') + ' dreams'],
   [/\bit's school tomorrow\b/gi, "there's school tomorrow"],
   [/\b(?:jammies|jim-?jams|PJs)\b/gi, 'pyjamas'],
   [/\blanding light\b/gi, 'hallway light'],

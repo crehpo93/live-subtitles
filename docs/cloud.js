@@ -1,0 +1,115 @@
+// Optional cloud translation, switched on by the person in Settings, with their
+// own key that stays on this phone. Only text is sent: the finished line and the
+// few lines before it. Nothing is sent while this is off, which is the default.
+// If the cloud is slow, fails or answers oddly, the on-phone translation stays.
+
+export const CLOUDS = {
+  gemini: { name: 'Gemini', company: 'Google', model: 'gemini-3.5-flash-lite' },
+  claude: { name: 'Claude', company: 'Anthropic', model: 'claude-haiku-5-5' },
+};
+export const EARLIER = 8;   // lines before the new one, so it knows what is going on
+const WAIT = 5000;          // after this the on-phone translation is kept
+
+const LANGUAGE = { es: 'Spanish', en: 'English' };
+
+// The same instructions for both. They answer the mistakes seen in the tests.
+export function instructions(from, to) {
+  const style = to === 'es'
+    ? "Spanish as spoken in Spain, in Aragón: Spain's everyday words (coche, móvil, ordenador) and the natural way a Spanish family talks at home. Use tú when someone speaks to one person, and vosotros only when they clearly speak to several."
+    : 'natural British English, the way a family talks at home.';
+  return [
+    `You write live subtitles. People in a family are talking in ${LANGUAGE[from]}; translate into ${style}`,
+    'The text comes from speech recognition, so question marks and commas are often missing and some words may be misheard.',
+    'Use the earlier lines to understand who and what is meant, and quietly fix obvious mishearings. If unsure, translate what was heard.',
+    'Write normal punctuation. If the line is a question, keep it a question, with a question mark; tag questions too ("isn\'t it?", "¿no?").',
+    "Take care with British ways of saying ages and times: \"turning eight\" means having an eighth birthday, \"half seven\" means 7:30.",
+    "Keep people's names exactly as said, and keep amounts and money as said (euros stay euros, pounds stay pounds).",
+    'Keep the tone, and keep it as mild as the speaker: children may be reading. Mild words stay mild (Blimey: Vaya or Madre mía; ¡Mentira!: Liar or That\'s not true); never write hostia, joder, coño, bullshit or similar unless the speaker said a swear word.',
+    'Translate only the new line: never answer it, never add other lines. Reply with the translation and nothing else: no quotes, no notes.',
+  ].join(' ');
+}
+
+export function prompt({ text, who, earlier = [] }) {
+  const before = earlier.length
+    ? `Earlier lines:\n${earlier.map((l) => `[${l.who}] ${l.text}`).join('\n')}\n\n`
+    : '';
+  return `${before}New line, spoken by ${who}:\n${text}`;
+}
+
+// A translation should look like one subtitle, not an explanation.
+export function usable(answer, text) {
+  const out = String(answer ?? '').trim().replace(/^["“«]+|["”»]+$/g, '').trim();
+  if (!out || out.includes('\n')) return null;
+  if (out.length > text.length * 2.5 + 40) return null;
+  const NOTE = /mishear|transcri|speech recognition|reconocimiento de voz|\btranslat(?:ion|ed|e)\b|\btraduc|^note\b|\(note|nota:/i;
+  if (NOTE.test(out) && !NOTE.test(text)) return null;
+  return out;
+}
+
+// Why the cloud could not answer, in words for the person.
+export class CloudTrouble extends Error {
+  constructor(kind, detail) { super(detail); this.kind = kind; } // kind: key | credit | busy | slow | network | other
+}
+
+function trouble(status, body) {
+  const text = String(body).slice(0, 400);
+  if (status === 401 || status === 403 || /API_KEY_INVALID|API key not valid|invalid x-api-key|authentication_error/i.test(text)) return new CloudTrouble('key', text);
+  if (/credit balance|billing|prepay|quota/i.test(text)) return new CloudTrouble('credit', text);
+  if (status === 429 || status >= 500) return new CloudTrouble('busy', text);
+  return new CloudTrouble('other', `${status} ${text}`);
+}
+
+async function post(url, headers, body, signal) {
+  let response;
+  try {
+    response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal });
+  } catch (e) {
+    throw new CloudTrouble('network', e?.message || 'no connection');
+  }
+  const answer = await response.text();
+  if (!response.ok) throw trouble(response.status, answer);
+  return JSON.parse(answer);
+}
+
+const ASK = {
+  async gemini(key, request, signal) {
+    const answer = await post(`https://generativelanguage.googleapis.com/v1beta/models/${CLOUDS.gemini.model}:generateContent`, { 'x-goog-api-key': key }, {
+      systemInstruction: { parts: [{ text: instructions(request.from, request.to) }] },
+      contents: [{ role: 'user', parts: [{ text: prompt(request) }] }],
+      generationConfig: { maxOutputTokens: 300 },
+    }, signal);
+    const parts = answer.candidates?.[0]?.content?.parts ?? [];
+    return parts.filter((p) => !p.thought).map((p) => p.text).join('');
+  },
+  async claude(key, request, signal) {
+    const answer = await post('https://api.anthropic.com/v1/messages', {
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true', // the key is the person's own, kept on their phone
+    }, {
+      model: CLOUDS.claude.model,
+      max_tokens: 300,
+      thinking: { type: 'disabled' }, // subtitles need speed more than deep thought
+      output_config: { effort: 'low' },
+      system: instructions(request.from, request.to),
+      messages: [{ role: 'user', content: prompt(request) }],
+    }, signal);
+    if (answer.stop_reason === 'refusal') return '';
+    return (answer.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+  },
+};
+
+// { from, to, text, who, earlier: [{ who, text }] } -> the translation, or null to keep the phone's.
+// Throws CloudTrouble when the key, the credit or the connection is the problem.
+export async function cloudTranslate(cloud, key, request) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), WAIT);
+  try {
+    return usable(await ASK[cloud](key.trim(), request, stop.signal), request.text);
+  } catch (e) {
+    if (stop.signal.aborted) throw new CloudTrouble('slow', 'took too long');
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}

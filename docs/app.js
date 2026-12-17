@@ -2,6 +2,7 @@ import { Segmenter, tidy, joinable, joined } from './segmenter.js';
 import { People, isOther, heardTalking } from './people.js';
 import { Microphone } from './mic.js';
 import { tidySpanish } from './spanish.js';
+import { CLOUDS, EARLIER, cloudTranslate } from './cloud.js';
 
 const $ = (id) => document.getElementById(id);
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -138,8 +139,15 @@ function showSpeaking(text, likely = false) {
 function showSpoken(text) {
   const line = lineFor(tidyHeard(text));
   current = null;
-  worker?.postMessage({ type: 'translate', line: line.id, final: true, text });
+  translateFinal(line, text);
   return line;
+}
+
+// A finished line: the phone translates it straight away, and the cloud, when
+// switched on, sends a better one a moment later.
+function translateFinal(line, text) {
+  worker?.postMessage({ type: 'translate', line: line.id, final: true, text });
+  askCloud(line, text);
 }
 
 const segmenter = new Segmenter({ onLive: showSpeaking, onFinal: showSpoken });
@@ -249,6 +257,7 @@ function translatorFailed(message) {
 function showTranslation(data) {
   const line = lines.get(data.line);
   if (!line) return;
+  if (data.final && line.cloud && line.cloud === line.asked) return; // the cloud's is already there
   if (data.type === 'failed') {
     if (data.final) follow(() => { line.es.textContent = line.en.textContent; line.root.classList.remove('live'); });
     return;
@@ -260,6 +269,122 @@ function showTranslation(data) {
     if (data.final) line.root.classList.remove('live');
   });
 }
+
+// ---------- Cloud translation, only when switched on ----------
+
+let cloud = CLOUDS[store.get('cloud', 'off')] ? store.get('cloud', 'off') : 'off';
+const cloudKey = (which) => store.get(`cloud-key-${which}`, '');
+const cloudOn = () => cloud !== 'off' && !!cloudKey(cloud);
+let cloudProblem = '';
+
+function whoSaid(line) {
+  if (!line.person) return 'someone';
+  return names.get(line.person) || `person ${line.person}`;
+}
+
+async function askCloud(line, text) {
+  if (!cloudOn()) return;
+  const which = cloud;
+  const ask = line.asked = (line.asked || 0) + 1;
+  const earlier = [];
+  for (const l of lines.values()) {
+    if (l === line) break;
+    const said = l.en.textContent.trim();
+    if (said && !l.root.classList.contains('live')) earlier.push({ who: whoSaid(l), text: said });
+  }
+  try {
+    const out = await cloudTranslate(which, cloudKey(which), {
+      from: FROM, to: TO, text: tidyHeard(text), who: whoSaid(line), earlier: earlier.slice(-EARLIER),
+    });
+    if (cloudProblem) {
+      cloudProblem = '';
+      say(wanted ? 'Listening…' : 'Ready');
+    }
+    if (!out || line.asked !== ask || !lines.has(line.id) || cloud !== which) return;
+    line.cloud = ask;
+    follow(() => {
+      line.es.textContent = out;
+      line.root.classList.remove('live');
+    });
+  } catch (e) {
+    showCloudProblem(e, CLOUDS[which].name);
+  }
+}
+
+const CLOUD_PROBLEM = {
+  key: (name) => `${name} did not accept the key.`,
+  credit: (name) => `${name} credit has run out, or it is over its limit for now.`,
+  busy: (name) => `${name} is busy.`,
+  slow: (name) => `${name} is slow to answer.`,
+  network: (name) => `${name} cannot be reached. Check the internet.`,
+  other: (name) => `${name} did not answer.`,
+};
+function showCloudProblem(e, name) {
+  console.warn('Cloud translation:', e?.kind, e?.message);
+  const fix = e?.kind === 'key' ? ' Check the key in Settings.' : '';
+  const problem = `${(CLOUD_PROBLEM[e?.kind] || CLOUD_PROBLEM.other)(name)}${fix} Using the on-phone translation.`;
+  if (problem === cloudProblem) return;
+  cloudProblem = problem;
+  say(problem, true);
+}
+
+const CLOUD_NOTE = {
+  off: 'On phone is free and private: nothing leaves this phone. Gemini and Claude are more accurate and use your own paid key.',
+  gemini: 'Each finished line, and the 8 before it, is sent as text to Google. Never the sound. Google does not train on it and keeps it up to 55 days. About 5 to 9 US cents an hour, from your own credit.',
+  claude: 'Each finished line, and the 8 before it, is sent as text to Anthropic. Never the sound. Anthropic does not train on it and keeps it 30 days. About 2 to 4 US cents an hour, from your own credit.',
+};
+
+function showCloud() {
+  for (const button of document.querySelectorAll('.clouds button')) {
+    button.setAttribute('aria-checked', String(button.dataset.cloud === cloud));
+  }
+  $('key-group').hidden = cloud === 'off';
+  $('cloud-note').textContent = CLOUD_NOTE[cloud] + (cloud === 'off' ? '' : ' The key stays on this phone. The on-phone translation shows first, and stays if the cloud is slow or offline.');
+  if (cloud !== 'off') {
+    $('cloud-key').value = cloudKey(cloud);
+    $('cloud-key').placeholder = `Paste your ${CLOUDS[cloud].name} key`;
+    $('cloud-key').setAttribute('aria-label', `${CLOUDS[cloud].name} key`);
+  }
+  $('cloud-result').hidden = true;
+  $('way').textContent = `${LANGUAGE[FROM]} → ${LANGUAGE[TO]}${cloudOn() ? ` · ${CLOUDS[cloud].name}` : ''}`;
+  showMode();
+}
+
+for (const button of document.querySelectorAll('.clouds button')) {
+  button.onclick = () => {
+    cloud = button.dataset.cloud;
+    store.set('cloud', cloud);
+    cloudProblem = '';
+    showCloud();
+  };
+}
+$('cloud-key').oninput = () => {
+  const key = $('cloud-key').value.trim();
+  if (key) store.set(`cloud-key-${cloud}`, key);
+  else store.remove(`cloud-key-${cloud}`);
+  $('cloud-result').hidden = true;
+  $('way').textContent = `${LANGUAGE[FROM]} → ${LANGUAGE[TO]}${cloudOn() ? ` · ${CLOUDS[cloud].name}` : ''}`;
+  showMode();
+};
+$('cloud-check').onclick = async () => {
+  const result = $('cloud-result');
+  result.hidden = false;
+  result.classList.remove('problem');
+  if (!cloudOn()) {
+    result.textContent = 'Paste the key first.';
+    return;
+  }
+  const name = CLOUDS[cloud].name;
+  result.textContent = 'Checking…';
+  const text = FROM === 'es' ? 'hola cómo estás' : 'hi how are you';
+  try {
+    const out = await cloudTranslate(cloud, cloudKey(cloud), { from: FROM, to: TO, text, who: 'someone', earlier: [] });
+    result.textContent = out ? `${name} works: “${out}”` : `${name} answered, but not with a translation. Try again.`;
+  } catch (e) {
+    result.classList.add('problem');
+    result.textContent = (CLOUD_PROBLEM[e?.kind] || CLOUD_PROBLEM.other)(name);
+  }
+};
 
 // ---------- Listening ----------
 
@@ -488,7 +613,7 @@ function splitLine({ phrase, parts }) {
       Object.assign(own, { heard: true, raw: text, begin, end });
       own.en.textContent = tidyHeard(text);
       phrases.set(part, own);
-      worker?.postMessage({ type: 'translate', line: own.id, final: true, text });
+      translateFinal(own, text);
       return own;
     });
     // Keep the list in the order it is shown.
@@ -541,7 +666,7 @@ function joinPrevious(line) {
     removeLine(line);
     before.en.textContent = tidyHeard(text);
   });
-  worker?.postMessage({ type: 'translate', line: before.id, final: true, text });
+  translateFinal(before, text);
 }
 
 function showNames() {
@@ -651,16 +776,25 @@ $('name-form').onsubmit = (e) => {
 $('name-cancel').onclick = () => $('name-dialog').close();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '16 December 2026, update 10';
+const VERSION = '17 December 2026, update 11';
 for (const place of document.querySelectorAll('.version')) place.textContent = `Version: ${VERSION}`;
 
 function showMode() {
   $('voices').checked = voicesOn;
   document.body.classList.toggle('with-names', voicesOn);
   showFocus();
+  const sound = OWN_EARS ? 'No sound is sent anywhere.' : "Safari's speech recognition may send the sound to Apple.";
+  if (cloudOn()) {
+    const { name, company } = CLOUDS[cloud];
+    $('private-title').textContent = `${name} translation is on`;
+    $('privacy').textContent = `Listening happens on this device. The text of each line goes to ${company} for translation. ${sound}`;
+    $('privacy-2').textContent = `${name} is on: each line's text goes to ${company}, paid from your credit. ${sound}`;
+    return;
+  }
   const privacy = OWN_EARS
     ? 'Everything happens on this device. No sound is sent anywhere.'
     : "Translation happens on this device. Safari's speech recognition may send the sound to Apple.";
+  $('private-title').textContent = 'Free and private';
   $('privacy').textContent = privacy;
   $('privacy-2').textContent = `Free. ${privacy}`;
 }
@@ -749,7 +883,7 @@ $('typing').onsubmit = (e) => {
 
 const LANGUAGE = { en: 'English', es: 'Spanish' };
 function showDirection() {
-  for (const button of document.querySelectorAll('.ways button')) {
+  for (const button of document.querySelectorAll('.ways button[data-way]')) {
     button.setAttribute('aria-checked', String(button.dataset.way === `${FROM}-${TO}`));
     button.onclick = () => {
       if (button.dataset.way === `${FROM}-${TO}`) return menuOpen && closeMenu();
@@ -808,6 +942,7 @@ function tryOneCore() {
 
 await useEveryCore();
 showDirection();
+showCloud();
 
 document.body.classList.toggle('setup', firstTime);
 $('install').hidden = standalone || !/iPhone|iPad|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints < 2;

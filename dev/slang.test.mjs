@@ -713,3 +713,7 @@ test('bedtime', () => {
   assert.match(plainEnglish("Don't forget to have a wee before bed."), /go to the toilet/);
   assert.match(plainEnglish('Can I sleep with my teddy?'), /my teddy bear/);
 });
+
+test('sweet dreams misheard', () => {
+  assert.equal(plainEnglish('Sweed dreams.'), 'Sweet dreams.');
+});
