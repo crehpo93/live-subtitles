@@ -2,7 +2,7 @@ import { Segmenter, tidy, joinable, joined } from './segmenter.js';
 import { People, isOther, heardTalking } from './people.js';
 import { Microphone } from './mic.js';
 import { tidySpanish } from './spanish.js';
-import { CLOUDS, EARLIER, cloudTranslate } from './cloud.js';
+import { CLOUDS, EARLIER, cloudTranslate, familyCode, readFamilyCode } from './cloud.js';
 
 const $ = (id) => document.getElementById(id);
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -14,6 +14,30 @@ const store = {
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* private browsing */ } },
   remove(key) { try { localStorage.removeItem(key); } catch { /* private browsing */ } },
 };
+
+// A family link sets up the cloud translation, so the person opening it has
+// nothing to do. Opened from the Home Screen, the key leaves the address at once.
+// In Safari it stays there, because an iPhone gives the Home Screen app its own
+// storage: the copy added to the Home Screen must find the setup in its address.
+const FAMILY = readFamilyCode(location.hash);
+if (FAMILY) {
+  store.set('cloud', FAMILY.cloud);
+  store.set(`cloud-key-${FAMILY.cloud}`, FAMILY.key);
+  if (standalone) history.replaceState(null, '', location.pathname + location.search);
+  else carryToHomeScreen(location.hash);
+}
+
+async function carryToHomeScreen(hash) {
+  try {
+    const link = document.querySelector('link[rel="manifest"]');
+    const base = new URL('./', location.href).href;
+    const manifest = await (await fetch(link.href)).json();
+    manifest.start_url = `${base}?app${hash}`;
+    manifest.scope = base;
+    manifest.icons = manifest.icons.map((icon) => ({ ...icon, src: new URL(icon.src, base).href }));
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+  } catch { /* the Safari copy still works */ }
+}
 
 // iPhones do not offer speech recognition to Home Screen apps, so there the
 // page listens by itself. Adding ?app to the address does the same anywhere.
@@ -265,6 +289,7 @@ function showTranslation(data) {
   // A late guess must not overwrite the settled translation.
   if (!data.final && !line.root.classList.contains('live')) return;
   follow(() => {
+    delete line.es.dataset.by; // the phone's words, not the cloud's
     line.es.textContent = data.text;
     if (data.final) line.root.classList.remove('live');
   });
@@ -303,6 +328,7 @@ async function askCloud(line, text) {
     if (!out || line.asked !== ask || !lines.has(line.id) || cloud !== which) return;
     line.cloud = ask;
     follow(() => {
+      line.es.dataset.by = CLOUDS[which].name;
       line.es.textContent = out;
       line.root.classList.remove('live');
     });
@@ -340,31 +366,84 @@ function showCloud() {
   }
   $('key-group').hidden = cloud === 'off';
   $('cloud-note').textContent = CLOUD_NOTE[cloud] + (cloud === 'off' ? '' : ' The key stays on this phone. The on-phone translation shows first, and stays if the cloud is slow or offline.');
-  if (cloud !== 'off') {
-    $('cloud-key').value = cloudKey(cloud);
-    $('cloud-key').placeholder = `Paste your ${CLOUDS[cloud].name} key`;
-    $('cloud-key').setAttribute('aria-label', `${CLOUDS[cloud].name} key`);
+  for (const input of document.querySelectorAll('.cloud-key-input')) {
+    if (cloud === 'off' || input === document.activeElement) continue;
+    input.value = cloudKey(cloud);
+    input.placeholder = `Paste your ${CLOUDS[cloud].name} key`;
+    input.setAttribute('aria-label', `${CLOUDS[cloud].name} key`);
   }
   $('cloud-result').hidden = true;
+  showCloudOn();
+}
+
+// The sign at the top, the privacy words, and the family link need a working key.
+function showCloudOn() {
   $('way').textContent = `${LANGUAGE[FROM]} → ${LANGUAGE[TO]}${cloudOn() ? ` · ${CLOUDS[cloud].name}` : ''}`;
+  $('share-row').hidden = !cloudOn();
+  // The first screen asks for the key only while it is missing.
+  $('welcome-key-group').hidden = cloud === 'off' || (cloudOn() && document.activeElement?.closest?.('#welcome-key-group') == null);
+  $('pick-note').textContent = cloud === 'off'
+    ? 'On phone is free and private. Gemini and Claude are more accurate, with your own key.'
+    : cloudOn() ? `${CLOUDS[cloud].name} translates the text of each line. Change it any time above the red button.`
+      : `Paste your ${CLOUDS[cloud].name} key to use it.`;
   showMode();
 }
 
-for (const button of document.querySelectorAll('.clouds button')) {
-  button.onclick = () => {
-    cloud = button.dataset.cloud;
+// Changing engine, also while listening: the next finished line uses the new one.
+function setCloud(which, fromSubtitles = false) {
+  if (which !== cloud) {
+    cloud = which;
     store.set('cloud', cloud);
     cloudProblem = '';
     showCloud();
-  };
+    if (wanted) say(cloud === 'off' ? 'Listening… On phone' : `Listening… ${CLOUDS[cloud].name}`);
+  }
+  // No key yet: from the subtitles, open Settings where it goes.
+  if (fromSubtitles && cloud !== 'off' && !cloudKey(cloud)) {
+    $('settings').click();
+    $('cloud-key').focus();
+  }
 }
-$('cloud-key').oninput = () => {
-  const key = $('cloud-key').value.trim();
-  if (key) store.set(`cloud-key-${cloud}`, key);
-  else store.remove(`cloud-key-${cloud}`);
-  $('cloud-result').hidden = true;
-  $('way').textContent = `${LANGUAGE[FROM]} → ${LANGUAGE[TO]}${cloudOn() ? ` · ${CLOUDS[cloud].name}` : ''}`;
-  showMode();
+
+for (const button of document.querySelectorAll('.clouds button')) {
+  button.onclick = () => setCloud(button.dataset.cloud, !!button.closest('#engines'));
+}
+for (const input of document.querySelectorAll('.cloud-key-input')) {
+  input.oninput = () => {
+    const key = input.value.trim();
+    if (key) store.set(`cloud-key-${cloud}`, key);
+    else store.remove(`cloud-key-${cloud}`);
+    $('cloud-result').hidden = true;
+    showCloudOn();
+  };
+  input.onblur = () => showCloudOn();
+}
+
+// A link that sets this up on someone else's phone, with this key and its credit.
+$('cloud-share').onclick = async () => {
+  if (!cloudOn()) return;
+  const name = CLOUDS[cloud].name;
+  const sure = confirm(`This link turns on ${name} on another phone, with your key and your credit. Anyone who has the link can use that credit, so send it only to family.`);
+  if (!sure) return;
+  const url = `${new URL('./', location.href).href}?app#family=${familyCode(cloud, cloudKey(cloud))}`;
+  const result = $('cloud-result');
+  result.classList.remove('problem');
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Live subtitles', text: 'Live subtitles. Open this link, then add it to the Home Screen.', url });
+      return;
+    }
+  } catch (e) {
+    if (e?.name === 'AbortError') return; // they closed the share sheet
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    result.textContent = 'Link copied. Paste it into a message to your family.';
+  } catch {
+    result.classList.add('problem');
+    result.textContent = 'The link could not be copied on this device.';
+  }
+  result.hidden = false;
 };
 $('cloud-check').onclick = async () => {
   const result = $('cloud-result');
@@ -776,7 +855,7 @@ $('name-form').onsubmit = (e) => {
 $('name-cancel').onclick = () => $('name-dialog').close();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '17 December 2026, update 11';
+const VERSION = '17 December 2026, update 12';
 for (const place of document.querySelectorAll('.version')) place.textContent = `Version: ${VERSION}`;
 
 function showMode() {

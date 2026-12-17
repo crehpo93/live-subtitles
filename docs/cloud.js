@@ -46,6 +46,23 @@ export function usable(answer, text) {
   return out;
 }
 
+// A family link carries the choice and the key after "#family=", so the person
+// who opens it has nothing to set up. Browsers never send that part to a website.
+export function familyCode(cloud, key) {
+  return btoa(JSON.stringify({ c: cloud, k: key })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export function readFamilyCode(hash) {
+  const found = String(hash).match(/#family=([\w-]+)$/);
+  if (!found) return null;
+  try {
+    const { c, k } = JSON.parse(atob(found[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (!CLOUDS[c] || typeof k !== 'string' || !/^[\w.:-]{20,300}$/.test(k)) return null;
+    return { cloud: c, key: k };
+  } catch {
+    return null;
+  }
+}
+
 // Why the cloud could not answer, in words for the person.
 export class CloudTrouble extends Error {
   constructor(kind, detail) { super(detail); this.kind = kind; } // kind: key | credit | busy | slow | network | other

@@ -2,7 +2,7 @@
 // the keys are in the environment (BAKEOFF_GEMINI_KEY, BAKEOFF_ANTHROPIC_KEY).
 //   node dev/cloud.test.mjs
 import assert from 'node:assert/strict';
-import { usable, cloudTranslate } from '../docs/cloud.js';
+import { usable, cloudTranslate, familyCode, readFamilyCode } from '../docs/cloud.js';
 
 // ---------- The guard against notes instead of translations ----------
 assert.equal(usable('"Hola, ¿qué tal?"', 'hi how are you'), 'Hola, ¿qué tal?');
@@ -11,6 +11,17 @@ assert.equal(usable('Line one\nLine two', 'hola'), null);
 assert.equal(usable('', 'hola'), null);
 assert.equal(usable('It is likely to rain later.', 'es probable que llueva luego'), 'It is likely to rain later.');
 assert.equal(usable('x'.repeat(200), 'hola'), null);
+// ---------- Family links ----------
+const madeUp = 'made-up-test-' + 'Ab_9-'.repeat(12);
+const code = familyCode('claude', madeUp);
+assert.match(code, /^[\w-]+$/); // safe in an address, no padding
+assert.deepEqual(readFamilyCode(`#family=${code}`), { cloud: 'claude', key: madeUp });
+assert.deepEqual(readFamilyCode(`#family=${familyCode('gemini', 'AIza' + 'x'.repeat(35))}`), { cloud: 'gemini', key: 'AIza' + 'x'.repeat(35) });
+assert.equal(readFamilyCode(`#family=${familyCode('deepl', madeUp)}`), null); // not an engine the app has
+assert.equal(readFamilyCode(`#family=${familyCode('claude', 'short')}`), null);
+assert.equal(readFamilyCode(`#family=${familyCode('claude', 'bad key with spaces and <tags> ok?')}`), null);
+assert.equal(readFamilyCode('#family=not-json'), null);
+assert.equal(readFamilyCode(''), null);
 console.log('offline checks passed');
 
 // ---------- Live: the lines each engine got wrong in the bake-off ----------

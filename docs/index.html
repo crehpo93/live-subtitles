@@ -141,7 +141,7 @@ progress::-moz-progress-bar { background: #fff; }
 #main:active:not(:disabled)::after { opacity: .8; }
 
 /* Before the first download the button is a wide one with words on it. */
-.setup #lines, .setup #focus, .setup .side { display: none !important; }
+.setup #lines, .setup #focus, .setup .side, .setup #typing { display: none !important; }
 body:not(.setup) #welcome { display: none; }
 .setup #main {
   width: min(100%, 360px); height: 52px; border: 0; border-radius: 14px; background: #fff; color: #000;
@@ -199,6 +199,20 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 #clear { width: 100%; min-height: 50px; color: var(--red); }
 .key { flex: 1; height: 50px; border: 0; background: none; outline: none; padding: 0; }
 #cloud-check { flex: none; height: 50px; color: var(--blue); font-weight: 600; }
+#cloud-share { flex: 1; height: 50px; color: var(--blue); text-align: left; padding: 0; }
+/* Which engine translates: on the first screen, and above the red button to change it while listening. */
+#welcome .ways.pick { margin: -14px auto 8px; }
+.pick-note { color: var(--grey); font-size: 13px; text-align: center; margin: 0 auto 26px; line-height: 1.35; }
+.welcome-key { background: var(--group); border-radius: 10px; margin: 0 auto 8px; }
+.welcome-key input { width: 100%; height: 44px; border: 0; background: none; outline: none; padding: 0 14px; }
+#engines { max-width: 300px; margin: 0 auto 14px; }
+#engines button { min-height: 30px; padding: 4px; font-size: 13px; }
+.setup #engines { display: none; }
+/* Which engine wrote each line, faint, so they can be compared. */
+.es[data-by]::after {
+  content: attr(data-by); margin-left: .5em; font-size: max(11px, calc(var(--size) * .3)); font-weight: 600;
+  letter-spacing: 0; color: var(--faint); vertical-align: middle;
+}
 #cloud-result { color: #fff; margin-bottom: 8px; }
 #cloud-result.problem { color: #ff9f8f; }
 .fine { color: var(--faint); font-size: 13px; text-align: center; margin: 18px 16px 0; }
@@ -231,6 +245,9 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
   <img src="icon-180.png" alt="">
   <h1 id="welcome-title">Live Subtitles</h1>
   <div class="ways first" role="radiogroup" aria-label="Translate"><button type="button" role="radio" data-way="en-es">English → Spanish</button><button type="button" role="radio" data-way="es-en">Spanish → English</button></div>
+  <div class="ways clouds pick" role="radiogroup" aria-label="Translation"><button type="button" role="radio" data-cloud="off">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
+  <div class="welcome-key" id="welcome-key-group" hidden><input class="cloud-key-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>
+  <p class="pick-note" id="pick-note"></p>
   <div class="point">
     <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#ff453a"/><rect x="13" y="7" width="8" height="13" rx="4" fill="#fff"/><path d="M10 16a7 7 0 0 0 14 0M17 23v4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
     <div><b id="hears">Listens to English</b><span>Put it near the person speaking.</span></div>
@@ -268,6 +285,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
   </form>
   <p id="status" role="status"></p>
   <progress id="bar" max="100" value="0" aria-label="Download" hidden></progress>
+  <div class="ways clouds" id="engines" role="radiogroup" aria-label="Translation"><button type="button" role="radio" data-cloud="off">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
   <div class="controls">
     <button id="type" class="side" aria-pressed="false" aria-label="Type instead"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 13h1M17 13h1M8.5 15.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <button id="main"><span class="label-only" id="main-label">Download</span></button>
@@ -295,7 +313,8 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
   <p class="note">Names shows who is speaking. Tap a name to change it, then tap names at the top to follow only those people.</p>
   <div class="ways in-sheet clouds" role="radiogroup" aria-label="Translation"><button type="button" role="radio" data-cloud="off">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
   <div class="group" id="key-group" hidden>
-    <div class="row"><input id="cloud-key" class="key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button id="cloud-check" type="button">Check</button></div>
+    <div class="row"><input id="cloud-key" class="key cloud-key-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button id="cloud-check" type="button">Check</button></div>
+    <div class="row" id="share-row"><button id="cloud-share" type="button">Send to family…</button></div>
   </div>
   <p class="note" id="cloud-result" role="status" hidden></p>
   <p class="note" id="cloud-note"></p>
