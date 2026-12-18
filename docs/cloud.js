@@ -22,7 +22,7 @@ export function instructions(from, to) {
     'The text comes from speech recognition, so question marks and commas are often missing and some words may be misheard.',
     'Use the earlier lines to understand who and what is meant, and quietly fix obvious mishearings. If unsure, translate what was heard.',
     'Write normal punctuation. If the line is a question, keep it a question, with a question mark; tag questions too ("isn\'t it?", "¿no?").',
-    "Take care with British ways of saying ages and times: \"turning eight\" means having an eighth birthday, \"half seven\" means 7:30.",
+    "Take care with British ways of saying ages and times: \"turning eight\" means having an eighth birthday (in Spanish \"cumple ocho\", never \"hace ocho años\"), \"half seven\" means 7:30.",
     "Keep people's names exactly as said, and keep amounts and money as said (euros stay euros, pounds stay pounds).",
     'Keep the tone, and keep it as mild as the speaker: children may be reading. Mild words stay mild (Blimey: Vaya or Madre mía; ¡Mentira!: Liar or That\'s not true); never write hostia, joder, coño, bullshit or similar unless the speaker said a swear word.',
     'Translate only the new line: never answer it, never add other lines. Reply with the translation and nothing else: no quotes, no notes.',
@@ -43,6 +43,8 @@ export function usable(answer, text) {
   if (out.length > text.length * 2.5 + 40) return null;
   const NOTE = /mishear|transcri|speech recognition|reconocimiento de voz|\btranslat(?:ion|ed|e)\b|\btraduc|^note\b|\(note|nota:/i;
   if (NOTE.test(out) && !NOTE.test(text)) return null;
+  // "turning eight" is a birthday, not "eight years ago"
+  if (/\bturn(?:s|ing)\s+\w+/i.test(text)) return out.replace(/\bhace (\w+) años\b/, 'cumple $1 años');
   return out;
 }
 

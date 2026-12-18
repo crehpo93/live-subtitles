@@ -294,6 +294,45 @@ function quietest(likely, from, to) {
   return best;
 }
 
+// A voice recorded on purpose, for a voice profile: only its speech is used,
+// in stretches as long as a sentence would give, so it matches what is heard live.
+const LEAST_PROFILE = 4 * RATE;
+async function profile(sound) {
+  while (working) await new Promise((r) => setTimeout(r, 50)); // the models do one thing at a time
+  if (!voices) await loadVoices();
+  let state = new Tensor('float32', new Float32Array(2 * 128), [2, 1, 128]);
+  let before = new Float32Array(64);
+  let loudness = LOUDNESS / 3;
+  const voiced = [];
+  for (let at = 0; at + FRAME <= sound.length; at += FRAME) {
+    const piece = sound.slice(at, at + FRAME);
+    let sum = 0;
+    for (const v of piece) sum += v * v;
+    const loud = Math.sqrt(sum / FRAME);
+    loudness += (loud - loudness) * (loud > loudness ? 0.2 : 0.05);
+    const gain = Math.max(1, Math.min(MOST_GAIN, LOUDNESS / (loudness + 1e-6)));
+    const frame = piece.map((v) => Math.max(-1, Math.min(1, v * gain)));
+    const wide = new Float32Array(FRAME + 64);
+    wide.set(before);
+    wide.set(frame, 64);
+    before = frame.slice(-64);
+    const { stateN, output } = await detector({ input: new Tensor('float32', wide, [1, FRAME + 64]), sr: rate, state });
+    state = stateN;
+    if (output.data[0] > SPEECH) voiced.push(frame);
+  }
+  const seconds = (voiced.length * FRAME) / RATE;
+  if (voiced.length * FRAME < LEAST_PROFILE) return { type: 'profile', voice: null, seconds };
+  let total = null;
+  for (let i = 0; i + VOICE_FRAMES / 2 <= voiced.length; i += VOICE_FRAMES) {
+    const part = voiced.slice(i, i + VOICE_FRAMES);
+    const voice = await voices(part);
+    const weight = (part.length * FRAME) / RATE;
+    total ??= new Float32Array(voice.length);
+    voice.forEach((v, k) => { total[k] += v * weight; });
+  }
+  return { type: 'profile', voice: total.map((v) => v / seconds), seconds };
+}
+
 async function work() {
   if (working || !writer) return;
   working = true;
@@ -349,6 +388,8 @@ onmessage = ({ data }) => {
   } else if (data.type === 'voices') {
     voicesWanted = data.on;
     if (data.on && !voices) loadVoices().catch((e) => postMessage({ type: 'trouble', message: String(e?.message || e) }));
+  } else if (data.type === 'profile') {
+    profile(new Float32Array(data.sound)).then(postMessage, (e) => postMessage({ type: 'profile', voice: null, seconds: 0, trouble: String(e?.message || e) }));
   } else if (data.type === 'finish') {
     finish = true;
     work().catch(failed);

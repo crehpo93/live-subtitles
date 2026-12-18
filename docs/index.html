@@ -224,6 +224,30 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 }
 @keyframes pop { from { transform: scale(1.1); opacity: 0; } }
 #name-dialog .inside { padding: 20px 16px 16px; }
+#profiles { flex: 1; height: 50px; text-align: left; padding: 0; display: flex; justify-content: space-between; align-items: center; }
+#profiles::after { content: "›"; color: var(--faint); font-size: 22px; }
+#profiles-count { margin-left: auto; margin-right: 10px; color: var(--grey); }
+#voices-dialog {
+  width: min(380px, calc(100vw - 32px)); border-radius: 16px; background: #1e1e1e; animation: pop .2s ease-out;
+}
+#voices-dialog .inside { padding: 20px 16px 12px; }
+#voices-dialog h2 { font-size: 17px; margin: 0 0 6px; text-align: center; }
+#voices-dialog p { color: var(--grey); font-size: 13px; margin: 0 0 12px; line-height: 1.35; }
+#profile-list { list-style: none; margin: 0 0 12px; padding: 0; }
+#profile-list li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--line); }
+#profile-list li span { flex: 1; font-weight: 600; }
+#profile-list li i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+#profile-list li button { color: var(--red); font-size: 15px; height: 44px; }
+#profile-form { display: flex; flex-direction: column; gap: 8px; }
+#profile-name { height: 40px; border-radius: 9px; border: 1px solid var(--raised); background: #000; padding: 0 10px; outline: none; }
+.record { height: 44px; border-radius: 10px; background: #fff; color: #000; font-weight: 600; width: 100%; }
+.record:disabled { background: var(--raised); color: var(--grey); }
+#voices-dialog .read { color: #fff; font-size: 17px; line-height: 1.4; margin-bottom: 10px; }
+#voices-dialog .read[lang="es"] { color: var(--grey); font-size: 15px; }
+#profile-time { margin: 6px auto 12px; }
+#profile-result:empty { display: none; }
+#profile-result.problem { color: #ff9f8f; }
+#profile-result.good { color: #fff; }
 #name-dialog h2 { font-size: 17px; margin: 0 0 4px; overflow-wrap: anywhere; }
 #name-dialog p { color: var(--grey); font-size: 13px; margin: 0 0 14px; }
 #name {
@@ -308,6 +332,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
   <p class="note">Translate. Each way downloads its own models once.</p>
   <div class="group">
     <div class="row"><label for="voices">Names</label><input id="voices" type="checkbox" role="switch"></div>
+    <div class="row" id="profiles-row"><button id="profiles" type="button">Voice profiles<span id="profiles-count"></span></button></div>
     <div class="row"><label for="english" id="english-label">Show English</label><input id="english" type="checkbox" role="switch"></div>
   </div>
   <p class="note">Names shows who is speaking. Tap a name to change it, then tap names at the top to follow only those people.</p>
@@ -320,6 +345,26 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
   <p class="note" id="cloud-note"></p>
   <div class="group"><button id="clear">Clear subtitles</button></div>
   <div class="fine"><p id="privacy-2"></p><p class="version"></p></div>
+</dialog>
+
+<dialog id="voices-dialog" aria-labelledby="voices-title">
+  <div class="inside">
+    <h2 id="voices-title">Voice profiles</h2>
+    <p>Optional. Each person reads aloud for about 10 seconds, close to the phone, somewhere quiet. Then the app knows them from their first sentence. Voices stay on this phone.</p>
+    <ul id="profile-list"></ul>
+    <form id="profile-form">
+      <input id="profile-name" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Name of the person" placeholder="Name">
+      <button id="profile-record" class="record">Record their voice</button>
+    </form>
+    <div id="profile-reading" hidden>
+      <p class="read" lang="en">Good morning! Today we're going to the market to buy bread, cheese and some fruit. After lunch we might go for a walk by the river, if it doesn't rain. What would you like to do this weekend?</p>
+      <p class="read" lang="es">¡Buenos días! Hoy vamos al mercado a comprar pan, queso y un poco de fruta. Después de comer quizá demos un paseo por el río, si no llueve. ¿Qué te apetece hacer este fin de semana?</p>
+      <progress id="profile-time" max="15" value="0"></progress>
+      <button id="profile-stop" type="button" class="record">Done</button>
+    </div>
+    <p id="profile-result" role="status"></p>
+  </div>
+  <div class="answers"><button type="button" id="voices-done">Close</button></div>
 </dialog>
 
 <dialog id="name-dialog" aria-labelledby="name-title">

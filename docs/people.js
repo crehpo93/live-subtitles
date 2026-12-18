@@ -72,6 +72,38 @@ export class People {
     return true;
   }
 
+  // Voices saved on this phone from earlier days: [{ id, voice, heard }].
+  restore(saved) {
+    for (const { id, voice, heard } of saved) {
+      if (!Number.isInteger(id) || this.#known.some((p) => p.id === id)) continue;
+      this.#known.push({ id, sum: Float32Array.from(voice), heard: heard || 1 });
+      this.#next = Math.max(this.#next, id + 1);
+    }
+  }
+
+  // The voices of these numbers, to save.
+  saved(ids) {
+    return this.#known.filter((p) => ids.has(p.id)).map((p) => ({ id: p.id, voice: p.sum, heard: p.heard }));
+  }
+
+  // A voice recorded on purpose, quiet and close: a new person, or more of
+  // someone already known. It counts for more than any one sentence does.
+  teach(voice, seconds, id = null) {
+    let person = this.#known.find((p) => p.id === id);
+    if (!person) {
+      person = { id: this.#next++, sum: new Float32Array(voice.length), heard: 0 };
+      this.#known.push(person);
+    }
+    voice.forEach((v, i) => { person.sum[i] += v * seconds; });
+    person.heard += seconds;
+    return person.id;
+  }
+
+  forget(id) {
+    const at = this.#known.findIndex((p) => p.id === id);
+    if (at >= 0) this.#known.splice(at, 1);
+  }
+
   // Two numbers turned out to be one person.
   join(keep, gone) {
     const a = this.#known.find((p) => p.id === keep);

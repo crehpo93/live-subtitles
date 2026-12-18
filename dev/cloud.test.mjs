@@ -70,3 +70,7 @@ for (const cloud of Object.keys(KEYS)) {
     console.log(`${cloud}: a wrong key gives "${e.kind}"`);
   }
 }
+
+assert.equal(usable("El sábado es el cumpleaños de Ellie, hace ocho años.", "It's Ellie's birthday on Saturday she's turning eight"), "El sábado es el cumpleaños de Ellie, cumple ocho años.");
+assert.equal(usable('Nos mudamos hace ocho años.', 'We moved eight years ago'), 'Nos mudamos hace ocho años.');
+console.log('birthday checks passed');

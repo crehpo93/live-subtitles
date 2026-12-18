@@ -179,6 +179,7 @@ const segmenter = new Segmenter({ onLive: showSpeaking, onFinal: showSpoken });
 // What the page heard by itself.
 function showHeard(data) {
   if (data.type === 'trouble') return console.error(data.message);
+  if (data.type === 'profile') return profileAnswer?.(data);
   if (data.type === 'voice') return showPerson(data);
   if (data.type === 'split') return splitLine(data);
   if (data.type === 'speaking') return showTalking(data);
@@ -677,6 +678,30 @@ const chosen = new Set();  // numbers of the people to follow; empty means every
 let naming = null;         // the number of the person being named
 let usedNames = [];        // offered again as one tap
 try { usedNames = JSON.parse(store.get('people', '[]')).filter((n) => typeof n === 'string'); } catch { /* start empty */ }
+const present = new Set(); // the people heard since the app opened: only they are offered at the top
+
+// Named voices are kept on this phone, so they are known from the first sentence
+// next time. Nothing about them leaves the phone.
+const VOICES_KEY = 'voice-profiles';
+const toText = (numbers) => btoa(String.fromCharCode(...new Uint8Array(Float32Array.from(numbers).buffer)));
+const fromText = (text) => new Float32Array(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer);
+try {
+  const saved = JSON.parse(store.get(VOICES_KEY, '[]'));
+  const restored = saved.map(({ name, voice, heard }, i) => ({ id: i + 1, name, voice: fromText(voice), heard }))
+    .filter((p) => typeof p.name === 'string' && p.voice.length > 0);
+  people.restore(restored);
+  for (const { id, name } of restored) names.set(id, name);
+  usedNames = [...new Set([...usedNames, ...restored.map((p) => p.name)])].slice(-12);
+} catch { store.remove(VOICES_KEY); }
+
+function saveVoices() {
+  const kept = people.saved(new Set(names.keys())).map(({ id, voice, heard }) => ({ name: names.get(id), voice: toText(voice), heard }));
+  if (kept.length) store.set(VOICES_KEY, JSON.stringify(kept));
+  else store.remove(VOICES_KEY);
+}
+let saveTimer = null;
+const saveVoicesSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveVoices, 3000); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveVoices(); });
 
 // Two people were heard in one phrase: give each their own line, in its place.
 function splitLine({ phrase, parts }) {
@@ -708,6 +733,8 @@ function showPerson({ phrase, voice, seconds }) {
   phrases.delete(phrase);
   const [closest] = voice ? people.closest(voice) : [null];
   const person = voice ? people.whose(voice, seconds, new Set(names.keys())) : null;
+  if (person) present.add(person);
+  if (person && names.has(person)) saveVoicesSoon(); // their voice was learned a little more
   if (!line) return;
   line.person = person;
   line.closest = closest;
@@ -801,13 +828,14 @@ function showFocus() {
     button.onclick = onclick;
     return button;
   };
-  const key = JSON.stringify([voicesOn, [...names], [...chosen], hidden]);
+  const offered = [...names].filter(([person]) => present.has(person) || chosen.has(person));
+  const key = JSON.stringify([voicesOn, offered, [...chosen], hidden]);
   if (key === $('focus').dataset.key) return;
   $('focus').dataset.key = key;
-  $('focus').hidden = !voicesOn || !names.size;
+  $('focus').hidden = !voicesOn || !offered.length;
   $('focus').replaceChildren(
     chip(hidden ? `Everyone (${hidden} hidden)` : 'Everyone', !focused, () => { chosen.clear(); follow(showNames); }),
-    ...[...names].map(([person, name]) => chip(name, chosen.has(person), () => {
+    ...offered.map(([person, name]) => chip(name, chosen.has(person), () => {
       if (!chosen.delete(person)) chosen.add(person);
       follow(showNames);
     }, colourOf(person))),
@@ -838,12 +866,15 @@ function setName(name) {
     people.join(same, naming);
     names.delete(naming);
     if (chosen.delete(naming)) chosen.add(same);
+    if (present.delete(naming)) present.add(same);
     for (const line of lines.values()) if (line.person === naming) line.person = same;
   } else {
     names.set(naming, name);
   }
   usedNames = [...usedNames.filter((used) => used !== name), name].slice(-12);
   store.set('people', JSON.stringify(usedNames));
+  saveVoices();
+  showProfiles();
   worker?.postMessage({ type: 'names', names: usedNames }); // so they are written as given
   follow(showNames);
 }
@@ -854,12 +885,144 @@ $('name-form').onsubmit = (e) => {
 };
 $('name-cancel').onclick = () => $('name-dialog').close();
 
+// ---------- Voice profiles: optional, each person recorded on purpose ----------
+
+const recorder = new Microphone();
+let recording = null;     // { name, pieces, timer }
+let profileAnswer = null; // waits for the listener to describe the recorded voice
+const MOST_RECORDED = 15; // seconds
+const LEAST_RECORDED = 6;
+
+function profileSays(text, kind = '') {
+  $('profile-result').textContent = text;
+  $('profile-result').className = kind;
+}
+
+function showProfiles() {
+  $('profiles-count').textContent = names.size ? String(names.size) : '';
+  $('profile-list').replaceChildren(...[...names].map(([person, name]) => {
+    const item = document.createElement('li');
+    const dot = document.createElement('i');
+    dot.style.background = colourOf(person);
+    const label = document.createElement('span');
+    label.textContent = name;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = 'Delete';
+    remove.setAttribute('aria-label', `Delete ${name}'s voice`);
+    remove.onclick = () => forgetVoice(person);
+    item.append(dot, label, remove);
+    return item;
+  }));
+}
+
+function forgetVoice(person) {
+  const name = names.get(person);
+  if (!confirm(`Forget ${name}'s voice? It is deleted from this phone.`)) return;
+  people.forget(person);
+  names.delete(person);
+  chosen.delete(person);
+  present.delete(person);
+  saveVoices();
+  showProfiles();
+  profileSays(`${name}'s voice is deleted.`);
+  follow(showNames);
+}
+
+function readyToRecord() {
+  $('profile-form').hidden = false;
+  $('profile-reading').hidden = true;
+  $('profile-time').value = 0;
+}
+
+$('profiles').onclick = () => {
+  if (wanted) stop(); // the microphone is needed for the recording
+  $('settings-sheet').close();
+  readyToRecord();
+  profileSays('');
+  showProfiles();
+  $('voices-dialog').showModal();
+};
+$('voices-done').onclick = () => $('voices-dialog').close();
+$('voices-dialog').addEventListener('close', () => finishRecording(false));
+
+$('profile-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const name = $('profile-name').value.trim();
+  if (!name) {
+    profileSays('Write their name first.', 'problem');
+    return $('profile-name').focus();
+  }
+  if (!ears) return profileSays('The listener is still getting ready. Try again in a moment.', 'problem');
+  if (recording) return;
+  const pieces = [];
+  recording = { name, pieces, timer: null };
+  $('profile-form').hidden = true;
+  $('profile-reading').hidden = false;
+  $('profile-stop').disabled = true;
+  profileSays(`${name}: read one of these out loud, in a normal voice.`);
+  try {
+    await recorder.start({ onPiece: (piece) => pieces.push(new Float32Array(piece.slice(0))), onLost: () => finishRecording(true) });
+  } catch (reason) {
+    recording = null;
+    readyToRecord();
+    return profileSays(reason === 'blocked' ? 'The microphone is blocked. Allow it for this page, then try again.' : 'The microphone did not start. Try again.', 'problem');
+  }
+  if (!recording) return; // closed while the microphone was starting
+  const began = Date.now();
+  recording.timer = setInterval(() => {
+    const seconds = (Date.now() - began) / 1000;
+    $('profile-time').value = seconds;
+    $('profile-stop').disabled = seconds < LEAST_RECORDED;
+    if (seconds >= MOST_RECORDED) finishRecording(true);
+  }, 200);
+};
+$('profile-stop').onclick = () => finishRecording(true);
+
+async function finishRecording(keep) {
+  if (!recording) return;
+  const { name, pieces, timer } = recording;
+  recording = null;
+  clearInterval(timer);
+  recorder.stop();
+  if (!keep) return readyToRecord();
+  $('profile-reading').hidden = true;
+  profileSays('Learning the voice…');
+  const sound = new Float32Array(pieces.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const piece of pieces) { sound.set(piece, at); at += piece.length; }
+  const answer = await new Promise((resolve) => {
+    profileAnswer = resolve;
+    setTimeout(() => resolve({ voice: null, trouble: 'slow' }), 60000);
+    ears.postMessage({ type: 'profile', sound: sound.buffer }, [sound.buffer]);
+  });
+  profileAnswer = null;
+  readyToRecord();
+  if (!answer.voice) {
+    if (answer.trouble) console.error('Voice profile:', answer.trouble);
+    return profileSays(answer.trouble ? 'The voice could not be learned. Try again.' : 'Too little speech was heard. Try again, reading closer to the phone.', 'problem');
+  }
+  const known = [...names].find(([, used]) => used === name)?.[0] ?? null;
+  const person = people.teach(answer.voice, Math.min(answer.seconds, 12), known);
+  names.set(person, name);
+  usedNames = [...usedNames.filter((used) => used !== name), name].slice(-12);
+  store.set('people', JSON.stringify(usedNames));
+  worker?.postMessage({ type: 'names', names: usedNames });
+  saveVoices();
+  showProfiles();
+  $('profile-name').value = '';
+  profileSays(`${name}'s voice is saved.${known ? ' It was added to what the app already knew of them.' : ''}`, 'good');
+  follow(showNames);
+}
+showProfiles();
+
 // Change this with every update, so people can tell which one they have.
-const VERSION = '17 December 2026, update 12';
+const VERSION = '18 December 2026, update 13';
 for (const place of document.querySelectorAll('.version')) place.textContent = `Version: ${VERSION}`;
 
 function showMode() {
   $('voices').checked = voicesOn;
+  $('profiles-row').hidden = !voicesOn;
   document.body.classList.toggle('with-names', voicesOn);
   showFocus();
   const sound = OWN_EARS ? 'No sound is sent anywhere.' : "Safari's speech recognition may send the sound to Apple.";

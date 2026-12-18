@@ -79,3 +79,27 @@ test('a sentence that two people share waits until it is divided', () => {
   assert.equal(isOther(after(true, true, false), ana), false, "Ana's words stay");
   assert.equal(after(true, true, false).held, true, 'and nothing is added to them');
 });
+
+test('saved voices are known from the first sentence next time', () => {
+  const voice = (k) => Float32Array.from({ length: 16 }, (_, i) => (i === k ? 1 : 0.05));
+  const before = new People();
+  before.whose(voice(1), 3);
+  before.whose(voice(6), 3);
+  const kept = before.saved(new Set([2])); // only the named one is kept
+  assert.equal(kept.length, 1);
+
+  const after = new People();
+  after.restore(kept.map((p) => ({ ...p, voice: Array.from(p.voice) })));
+  assert.equal(after.whose(voice(6), 0.8), 2, 'a short first sentence is enough for a saved voice');
+  assert.equal(after.whose(voice(11), 3), 3, 'someone new gets a new number after the saved ones');
+});
+
+test('a recorded voice makes a person, or adds to one', () => {
+  const voice = (k) => Float32Array.from({ length: 16 }, (_, i) => (i === k ? 1 : 0.05));
+  const people = new People();
+  const ana = people.teach(voice(2), 10);
+  assert.equal(people.whose(voice(2), 0.8), ana);
+  assert.equal(people.teach(voice(2), 10, ana), ana, 'recording Ana again improves Ana');
+  people.forget(ana);
+  assert.equal(people.whose(voice(2), 0.8), null, 'a forgotten voice is not known any more');
+});
