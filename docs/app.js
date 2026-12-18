@@ -3,6 +3,7 @@ import { People, isOther, heardTalking } from './people.js';
 import { Microphone } from './mic.js';
 import { tidySpanish } from './spanish.js';
 import { CLOUDS, EARLIER, cloudTranslate, familyCode, readFamilyCode } from './cloud.js';
+import { WAYS, fetchWay } from './ways.js';
 
 const $ = (id) => document.getElementById(id);
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -16,13 +17,32 @@ const store = {
 };
 
 // A family link sets up the cloud translation, so the person opening it has
-// nothing to do. Opened from the Home Screen, the key leaves the address at once.
-// In Safari it stays there, because an iPhone gives the Home Screen app its own
-// storage: the copy added to the Home Screen must find the setup in its address.
+// nothing to do. An iPhone gives the Home Screen app its own storage, so the
+// copy added to the Home Screen must find the setup in its own address: the
+// manifest has no start_url, which makes the Home Screen app open the very
+// address it was added from, link included. In Safari the link stays in the
+// address for that; in the Home Screen app it leaves the address at once.
 const FAMILY = readFamilyCode(location.hash);
+if (FAMILY) useFamilyCode(FAMILY);
+function useFamilyCode({ cloud, key }) {
+  // The Home Screen app opens with the link every time: set up only once, so
+  // a later choice in Settings is not undone.
+  const seen = `${cloud}:${key.slice(-6)}`;
+  if (store.get('family-seen', '') === seen) return false;
+  store.set('cloud', cloud);
+  store.set(`cloud-key-${cloud}`, key);
+  store.set('family-seen', seen);
+  return true;
+}
+// Opened while the app was already open in Safari: only the address changes.
+addEventListener('hashchange', () => {
+  const family = readFamilyCode(location.hash);
+  if (!family) return;
+  store.remove('family-seen');
+  useFamilyCode(family);
+  location.reload();
+});
 if (FAMILY) {
-  store.set('cloud', FAMILY.cloud);
-  store.set(`cloud-key-${FAMILY.cloud}`, FAMILY.key);
   if (standalone) history.replaceState(null, '', location.pathname + location.search);
   else carryToHomeScreen(location.hash);
 }
@@ -50,13 +70,15 @@ store.remove('soniox-key'); // from when this used a paid service
 // Which way to translate, chosen before starting: English to Spanish, or Spanish to English.
 const FROM = store.get('direction', 'en-es') === 'es-en' ? 'es' : 'en';
 const TO = FROM === 'es' ? 'en' : 'es';
-const PERSON = TO === 'es' ? 'Persona' : 'Person'; // as the reader would say it
 
-// The words on screen are in the reader's language, the language of the
-// subtitles: English → Spanish shows Spanish, Spanish → English shows English.
-const SPANISH = TO === 'es';
+// The app's own words are all in one language, chosen in Settings; at first,
+// the phone's language. The subtitles follow the way of translating instead.
+const UI_LANGUAGE = ['en', 'es'].includes(store.get('ui-language', '')) ? store.get('ui-language', '')
+  : /^es\b/i.test(navigator.language || '') ? 'es' : 'en';
+const SPANISH = UI_LANGUAGE === 'es';
 const tr = (english, spanish) => (SPANISH ? spanish : english);
-document.documentElement.lang = TO;
+const PERSON = tr('Person', 'Persona');
+document.documentElement.lang = UI_LANGUAGE;
 if (SPANISH) {
   for (const place of document.querySelectorAll('[data-es]')) place.textContent = place.dataset.es;
   for (const place of document.querySelectorAll('[data-es-label]')) place.setAttribute('aria-label', place.dataset.esLabel);
@@ -225,7 +247,13 @@ let ears = null;          // listens, when the page has to do that itself
 let translatorReady = false; // everything needed has loaded
 const loaded = { worker: 0, ears: 0 };
 const TOTAL = OWN_EARS ? (FROM === 'es' ? 195e6 : 258e6) : 113e6;
-const SAVED = (OWN_EARS ? 'app-saved' : 'translator-saved') + (FROM === 'es' ? '-es' : '');
+const savedFlag = (from) => (OWN_EARS ? 'app-saved' : 'translator-saved') + (from === 'es' ? '-es' : '');
+const SAVED = savedFlag(FROM);
+// One download brings both ways: once this way is ready, the other way's files
+// come quietly, so switching later needs no second download.
+const OTHER = TO; // the other way listens to the language this way shows
+const OTHER_SIZE = WAYS[OTHER].size.translator + (OWN_EARS ? WAYS[OTHER].size.listener : 0);
+let otherWay = null; // how far the other way has come, in percent, while it downloads
 let firstTime = store.get(SAVED, '') !== '1'; // shows the welcome screen until the first download
 
 // The round button: start and stop listening, or download before that.
@@ -281,6 +309,36 @@ function allLoaded() {
   navigator.storage?.persist?.().catch(() => {});
   $('bar').hidden = true;
   showIdle();
+  getOtherWay();
+}
+
+async function getOtherWay() {
+  if (store.get(savedFlag(OTHER), '') === '1' || otherWay !== null) return;
+  otherWay = 0;
+  try {
+    await fetchWay(OTHER, {
+      listener: OWN_EARS,
+      base: location.href,
+      progress: (fraction) => {
+        const percent = Math.floor(fraction * 100);
+        if (percent !== otherWay) { otherWay = percent; showReady(); }
+      },
+    });
+    store.set(savedFlag(OTHER), '1');
+  } catch (e) {
+    console.warn('The other way did not download; it tries again next time.', e?.message || e);
+  }
+  otherWay = null;
+  showReady();
+}
+
+const readyText = () => (otherWay === null ? tr('Ready', 'Listo')
+  : tr(`Ready. Also downloading ${LANGUAGE[OTHER]} → ${LANGUAGE[FROM]}: ${otherWay} %`,
+    `Listo. Descargando también ${LANGUAGE[OTHER]} → ${LANGUAGE[FROM]}: ${otherWay} %`));
+
+// Waiting, with nothing more important to say.
+function showReady() {
+  if (translatorReady && !wanted && !menuOpen && !$('status').classList.contains('problem')) say(readyText());
 }
 
 function translatorFailed(message) {
@@ -342,8 +400,9 @@ async function askCloud(line, text) {
     });
     if (cloudProblem) {
       cloudProblem = '';
-      say(wanted ? tr('Listening…', 'Escuchando…') : tr('Ready', 'Listo'));
+      say(wanted ? tr('Listening…', 'Escuchando…') : readyText());
     }
+    if (out && keyState.ok !== true) setKeyState(which, true, tr(`The ${CLOUDS[which].name} key works.`, `La clave de ${CLOUDS[which].name} funciona.`));
     if (!out || line.asked !== ask || !lines.has(line.id) || cloud !== which) return;
     line.cloud = ask;
     follow(() => {
@@ -353,6 +412,7 @@ async function askCloud(line, text) {
     });
   } catch (e) {
     showCloudProblem(e, CLOUDS[which].name);
+    if (e?.kind === 'key' || e?.kind === 'credit') setKeyState(which, false, (CLOUD_PROBLEM[e.kind])(CLOUDS[which].name));
   }
 }
 
@@ -391,11 +451,12 @@ function showCloud() {
   for (const input of document.querySelectorAll('.cloud-key-input')) {
     if (cloud === 'off' || input === document.activeElement) continue;
     input.value = cloudKey(cloud);
-    input.placeholder = tr(`Paste your ${CLOUDS[cloud].name} key`, `Pega tu clave de ${CLOUDS[cloud].name}`);
+    input.placeholder = tr(`Paste a ${CLOUDS[cloud].name} key or family link`, `Pega una clave de ${CLOUDS[cloud].name} o un enlace familiar`);
     input.setAttribute('aria-label', tr(`${CLOUDS[cloud].name} key`, `Clave de ${CLOUDS[cloud].name}`));
   }
   $('cloud-result').hidden = true;
   showCloudOn();
+  checkKey();
 }
 
 // The sign at the top, the privacy words, and the family link need a working key.
@@ -409,6 +470,7 @@ function showCloudOn() {
     : cloudOn() ? tr(`${CLOUDS[cloud].name} translates the text of each line. Change it any time above the red button.`, `${CLOUDS[cloud].name} traduce el texto de cada frase. Puedes cambiarlo cuando quieras encima del botón rojo.`)
       : tr(`Paste your ${CLOUDS[cloud].name} key to use it.`, `Pega tu clave de ${CLOUDS[cloud].name} para usarlo.`);
   showMode();
+  showKeyState();
 }
 
 // Changing engine, also while listening: the next finished line uses the new one.
@@ -433,10 +495,23 @@ for (const button of document.querySelectorAll('.clouds button')) {
 for (const input of document.querySelectorAll('.cloud-key-input')) {
   input.oninput = () => {
     const key = input.value.trim();
+    // A family link pasted here sets everything up, as opening it would have.
+    const family = key.includes('#family=') && readFamilyCode(key.slice(key.indexOf('#')));
+    if (family) {
+      store.remove('family-seen');
+      useFamilyCode(family);
+      input.value = '';
+      input.blur();
+      cloud = family.cloud;
+      showCloud();
+      return;
+    }
     if (key) store.set(`cloud-key-${cloud}`, key);
     else store.remove(`cloud-key-${cloud}`);
     $('cloud-result').hidden = true;
     showCloudOn();
+    clearTimeout(keyTimer);
+    keyTimer = setTimeout(checkKey, 1200); // once the whole key is in
   };
   input.onblur = () => showCloudOn();
 }
@@ -467,25 +542,71 @@ $('cloud-share').onclick = async () => {
   }
   result.hidden = false;
 };
-$('cloud-check').onclick = async () => {
+$('cloud-check').onclick = () => {
+  if (cloudOn()) return checkKey({ again: true });
   const result = $('cloud-result');
   result.hidden = false;
   result.classList.remove('problem');
-  if (!cloudOn()) {
-    result.textContent = tr('Paste the key first.', 'Primero pega la clave.');
-    return;
-  }
-  const name = CLOUDS[cloud].name;
-  result.textContent = tr('Checking…', 'Comprobando…');
-  const text = FROM === 'es' ? 'hola cómo estás' : 'hi how are you';
-  try {
-    const out = await cloudTranslate(cloud, cloudKey(cloud), { from: FROM, to: TO, text, who: 'someone', earlier: [] });
-    result.textContent = out ? tr(`${name} works: “${out}”`, `${name} funciona: «${out}»`) : tr(`${name} answered, but not with a translation. Try again.`, `${name} ha respondido, pero no con una traducción. Vuelve a intentarlo.`);
-  } catch (e) {
-    result.classList.add('problem');
-    result.textContent = (CLOUD_PROBLEM[e?.kind] || CLOUD_PROBLEM.other)(name);
-  }
+  result.textContent = tr('Paste the key first.', 'Primero pega la clave.');
 };
+
+// ---------- Is the key working? ----------
+
+// Checked by itself when the app opens, when the engine or the key changes, and
+// after a long break: one tiny translation, a tiny fraction of a cent. Real
+// translations keep the answer up to date too. Shown as a dot after the
+// engine's name at the top, and in words on the first screen and in Settings.
+const RECHECK = 30 * 60e3;
+let keyState = { cloud: null, key: '', ok: null, text: '', at: 0, checking: false };
+let keyChecks = 0;
+let keyTimer = null;
+const clock = () => new Date().toLocaleTimeString(UI_LANGUAGE, { hour: '2-digit', minute: '2-digit' });
+
+function setKeyState(which, ok, text) {
+  keyState = { cloud: which, key: cloudKey(which), ok, text: `${text} ${tr('Checked at', 'Comprobado a las')} ${clock()}.`, at: Date.now(), checking: false };
+  showKeyState();
+}
+
+async function checkKey({ again = false } = {}) {
+  if (!cloudOn()) return showKeyState();
+  const which = cloud;
+  const key = cloudKey(which);
+  const known = keyState.cloud === which && keyState.key === key;
+  if (!again && known && (keyState.checking || Date.now() - keyState.at < RECHECK)) return;
+  const check = ++keyChecks;
+  keyState = { cloud: which, key, ok: known ? keyState.ok : null, text: tr('Checking the key…', 'Comprobando la clave…'), at: Date.now(), checking: true };
+  showKeyState();
+  const name = CLOUDS[which].name;
+  let ok = null;
+  let text;
+  try {
+    const out = await cloudTranslate(which, key, { from: FROM, to: TO, text: FROM === 'es' ? 'hola cómo estás' : 'hi how are you', who: 'someone', earlier: [] });
+    ok = !!out;
+    text = out ? tr(`The ${name} key works: “${out}”`, `La clave de ${name} funciona: «${out}»`)
+      : tr(`${name} answered, but not with a translation.`, `${name} ha respondido, pero no con una traducción.`);
+  } catch (e) {
+    // No internet, or a slow moment, says nothing about the key itself.
+    ok = e?.kind === 'key' || e?.kind === 'credit' ? false : null;
+    text = (CLOUD_PROBLEM[e?.kind] || CLOUD_PROBLEM.other)(name);
+  }
+  if (check !== keyChecks || cloudKey(which) !== key) return; // a newer check is on its way
+  setKeyState(which, ok, text);
+}
+
+function showKeyState() {
+  const mine = cloudOn() && keyState.cloud === cloud && keyState.key === cloudKey(cloud);
+  const state = !mine ? 'unknown' : keyState.checking ? 'checking' : keyState.ok === true ? 'good' : keyState.ok === false ? 'bad' : 'unknown';
+  const way = $('way');
+  if (cloudOn()) way.dataset.key = state;
+  else delete way.dataset.key;
+  way.setAttribute('aria-label', way.textContent + (mine && keyState.text ? `. ${keyState.text}` : ''));
+  for (const place of document.querySelectorAll('.key-state')) {
+    place.hidden = !mine;
+    place.textContent = mine ? keyState.text : '';
+    place.dataset.state = state;
+  }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkKey(); }); // after a long break
 
 // ---------- Listening ----------
 
@@ -646,11 +767,15 @@ function showIdle() {
   }
   if (!translatorReady) {
     setMain(firstTime ? tr('Download', 'Descargar') : tr('Try again', 'Reintentar'));
-    const megabytes = OWN_EARS ? (FROM === 'es' ? 195 : 260) : 110;
-    return say(tr(`Downloads once, about ${megabytes} MB. Wi-Fi is best.`, `Se descarga una sola vez, unos ${megabytes} MB. Mejor con wifi.`));
+    // Both ways, unless the other one is already on this phone.
+    const bytes = TOTAL + (store.get(savedFlag(OTHER), '') === '1' ? 0 : OTHER_SIZE);
+    const megabytes = Math.round(bytes / 1e7) * 10;
+    return say(store.get(savedFlag(OTHER), '') === '1'
+      ? tr(`Downloads once, about ${megabytes} MB. Wi-Fi is best.`, `Se descarga una sola vez, unos ${megabytes} MB. Mejor con wifi.`)
+      : tr(`Downloads once, about ${megabytes} MB, for both ways. Wi-Fi is best.`, `Se descarga una sola vez, unos ${megabytes} MB, para los dos sentidos. Mejor con wifi.`));
   }
   setMain(tr('Start listening', 'Empezar a escuchar'));
-  say(tr('Ready', 'Listo'));
+  say(readyText());
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -801,7 +926,7 @@ function showNames() {
   let before = null;
   for (const line of lines.values()) {
     if (line.who) {
-      const name = line.person ? names.get(line.person) || `${PERSON} ${line.person}` : (TO === 'es' ? '¿?' : '?');
+      const name = line.person ? names.get(line.person) || `${PERSON} ${line.person}` : tr('?', '¿?');
       line.who.textContent = name;
       line.who.setAttribute('aria-label', line.person ? tr(`${name}. Change name`, `${name}. Cambiar nombre`) : tr('Not sure who', 'No se sabe quién'));
       line.who.style.color = line.person ? colourOf(line.person) : '';
@@ -912,8 +1037,7 @@ $('name-cancel').onclick = () => $('name-dialog').close();
 const recorder = new Microphone();
 let recording = null;     // { name, pieces, timer }
 let profileAnswer = null; // waits for the listener to describe the recorded voice
-const MOST_RECORDED = 15; // seconds
-const LEAST_RECORDED = 6;
+const LONGEST_RECORDING = 120; // seconds: stops by itself if Done is forgotten
 
 function profileSays(text, kind = '') {
   $('profile-result').textContent = text;
@@ -954,7 +1078,6 @@ function forgetVoice(person) {
 function readyToRecord() {
   $('profile-form').hidden = false;
   $('profile-reading').hidden = true;
-  $('profile-time').value = 0;
 }
 
 $('profiles').onclick = () => {
@@ -981,8 +1104,7 @@ $('profile-form').onsubmit = async (e) => {
   recording = { name, pieces, timer: null };
   $('profile-form').hidden = true;
   $('profile-reading').hidden = false;
-  $('profile-stop').disabled = true;
-  profileSays(tr(`${name}: read one of these out loud, in a normal voice.`, `${name}: lee en voz alta uno de estos textos, con voz normal.`));
+  profileSays(tr(`${name}: read one of these out loud, in a normal voice, then tap Done.`, `${name}: lee en voz alta uno de estos textos, con voz normal, y toca Listo.`));
   try {
     await recorder.start({ onPiece: (piece) => pieces.push(new Float32Array(piece.slice(0))), onLost: () => finishRecording(true) });
   } catch (reason) {
@@ -994,9 +1116,7 @@ $('profile-form').onsubmit = async (e) => {
   const began = Date.now();
   recording.timer = setInterval(() => {
     const seconds = (Date.now() - began) / 1000;
-    $('profile-time').value = seconds;
-    $('profile-stop').disabled = seconds < LEAST_RECORDED;
-    if (seconds >= MOST_RECORDED) finishRecording(true);
+    if (seconds >= LONGEST_RECORDING) finishRecording(true);
   }, 200);
 };
 $('profile-stop').onclick = () => finishRecording(true);
@@ -1039,7 +1159,7 @@ async function finishRecording(keep) {
 showProfiles();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '18 December 2026, update 14';
+const VERSION = '18 December 2026, update 15';
 const MONTHS = { January: 'enero', February: 'febrero', March: 'marzo', April: 'abril', May: 'mayo', June: 'junio', July: 'julio', August: 'agosto', September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre' };
 const VERSION_ES = VERSION.replace(/^(\d+) (\w+) (\d+), update (\d+)$/, (all, day, month, year, n) => `${day} de ${MONTHS[month]} de ${year}, actualización ${n}`);
 for (const place of document.querySelectorAll('.version')) place.textContent = tr(`Version: ${VERSION}`, `Versión: ${VERSION_ES}`);
@@ -1161,13 +1281,22 @@ function showDirection() {
     };
   }
   $('hears').textContent = tr(`Listens to ${language(FROM)}`, `Escucha ${language(FROM)}`);
-  $('shows').textContent = TO === 'es' ? 'Muestra español de España' : 'Shows English';
+  $('shows').textContent = TO === 'es' ? tr('Shows Spanish from Spain', 'Muestra español de España') : tr('Shows English', 'Muestra inglés');
   $('intro-say').textContent = tr(`Tap the red button and speak ${language(FROM)}.`, `Toca el botón rojo y habla en ${language(FROM)}.`);
   $('intro-see').textContent = tr(`${language(TO)} subtitles will appear here.`, `Aquí saldrán los subtítulos en ${language(TO)}.`);
   $('english-label').textContent = tr(`Show ${language(FROM)}`, `Mostrar ${language(FROM)}`);
   $('typed').placeholder = tr(`Type ${language(FROM)}`, `Escribe en ${language(FROM)}`);
   $('typed').setAttribute('aria-label', tr(`${language(FROM)} text to translate`, `Texto en ${language(FROM)} para traducir`));
   $('typed').lang = FROM;
+  for (const button of document.querySelectorAll('button[data-ui]')) {
+    button.setAttribute('aria-checked', String(button.dataset.ui === UI_LANGUAGE));
+    button.onclick = () => {
+      if (button.dataset.ui === UI_LANGUAGE) return;
+      if (wanted) stop();
+      store.set('ui-language', button.dataset.ui);
+      location.reload(); // every word on screen changes
+    };
+  }
   document.title = tr(`Live subtitles: ${language(FROM)} to ${language(TO)}`, `Subtítulos en directo: de ${language(FROM)} a ${language(TO)}`);
   $('way').textContent = `${LANGUAGE[FROM]} → ${LANGUAGE[TO]}`;
 }

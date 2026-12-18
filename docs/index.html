@@ -215,6 +215,18 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 }
 #cloud-result { color: #fff; margin-bottom: 8px; }
 #cloud-result.problem { color: #ff9f8f; }
+/* Is the key working: a dot after the engine's name, and a line of words */
+#way[data-key]::after, .key-state::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  vertical-align: middle; background: var(--faint);
+}
+#way[data-key]::after { margin: -2px 0 0 6px; }
+.key-state::before { margin: -2px 7px 0 0; }
+#way[data-key="good"]::after, .key-state[data-state="good"]::before { background: #30d158; }
+#way[data-key="bad"]::after, .key-state[data-state="bad"]::before { background: #ff453a; }
+#way[data-key="checking"]::after, .key-state[data-state="checking"]::before { animation: key-blink 1s ease-in-out infinite; }
+.key-state[data-state="bad"] { color: #ff9f8f; }
+@keyframes key-blink { 50% { opacity: .25; } }
 .fine { color: var(--faint); font-size: 13px; text-align: center; margin: 18px 16px 0; }
 .fine p { margin: 0 0 4px; }
 
@@ -244,7 +256,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 .record:disabled { background: var(--raised); color: var(--grey); }
 #voices-dialog .read { color: #fff; font-size: 17px; line-height: 1.4; margin-bottom: 10px; }
 #voices-dialog .read.other { color: var(--grey); font-size: 15px; }
-#profile-time { margin: 6px auto 12px; }
+#profile-stop { margin-top: 6px; }
 #profile-result:empty { display: none; }
 #profile-result.problem { color: #ff9f8f; }
 #profile-result.good { color: #fff; }
@@ -272,6 +284,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
   <div class="ways clouds pick" role="radiogroup" aria-label="Translation" data-es-label="Traducción"><button type="button" role="radio" data-cloud="off" data-es="En el móvil">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
   <div class="welcome-key" id="welcome-key-group" hidden><input class="cloud-key-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>
   <p class="pick-note" id="pick-note"></p>
+  <p class="pick-note key-state" role="status" hidden></p>
   <div class="point">
     <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#ff453a"/><rect x="13" y="7" width="8" height="13" rx="4" fill="#fff"/><path d="M10 16a7 7 0 0 0 14 0M17 23v4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
     <div><b id="hears">Listens to English</b><span data-es="Ponlo cerca de quien habla.">Put it near the person speaking.</span></div>
@@ -329,7 +342,9 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
   </div>
   <p class="note" data-es="Tamaño del texto">Text size</p>
   <div class="ways in-sheet" role="radiogroup" aria-label="Translate" data-es-label="Traducir"><button type="button" role="radio" data-way="en-es" data-es="Inglés → Español">English → Spanish</button><button type="button" role="radio" data-way="es-en" data-es="Español → Inglés">Spanish → English</button></div>
-  <p class="note" data-es="Traducir. Cada sentido descarga sus modelos una sola vez.">Translate. Each way downloads its own models once.</p>
+  <p class="note" data-es="Traducir.">Translate.</p>
+  <div class="ways in-sheet" role="radiogroup" aria-label="App language" data-es-label="Idioma de la app"><button type="button" role="radio" data-ui="en" lang="en">English</button><button type="button" role="radio" data-ui="es" lang="es">Español</button></div>
+  <p class="note" data-es="Idioma de la app: botones, mensajes y ajustes.">App language: buttons, messages and settings.</p>
   <div class="group">
     <div class="row"><label for="voices" data-es="Nombres">Names</label><input id="voices" type="checkbox" role="switch"></div>
     <div class="row" id="profiles-row"><button id="profiles" type="button">Voice profiles<span id="profiles-count"></span></button></div>
@@ -342,6 +357,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
     <div class="row" id="share-row"><button id="cloud-share" type="button" data-es="Enviar a la familia…">Send to family…</button></div>
   </div>
   <p class="note" id="cloud-result" role="status" hidden></p>
+  <p class="note key-state" role="status" hidden></p>
   <p class="note" id="cloud-note"></p>
   <div class="group"><button id="clear" data-es="Borrar subtítulos">Clear subtitles</button></div>
   <div class="fine"><p id="privacy-2"></p><p class="version"></p></div>
@@ -350,7 +366,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 <dialog id="voices-dialog" aria-labelledby="voices-title">
   <div class="inside">
     <h2 id="voices-title" data-es="Perfiles de voz">Voice profiles</h2>
-    <p data-es="Opcional. Cada persona lee en voz alta unos 10 segundos, cerca del móvil y en un sitio tranquilo. Así la app la reconoce desde su primera frase. Las voces se quedan en este móvil.">Optional. Each person reads aloud for about 10 seconds, close to the phone, somewhere quiet. Then the app knows them from their first sentence. Voices stay on this phone.</p>
+    <p data-es="Opcional. Cada persona lee un texto corto en voz alta, cerca del móvil y en un sitio tranquilo. Así la app la reconoce desde su primera frase. Las voces se quedan en este móvil.">Optional. Each person reads a short text aloud, close to the phone, somewhere quiet. Then the app knows them from their first sentence. Voices stay on this phone.</p>
     <ul id="profile-list"></ul>
     <form id="profile-form">
       <input id="profile-name" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Name of the person" placeholder="Name" data-es-label="Nombre de la persona" data-es-placeholder="Nombre">
@@ -359,7 +375,6 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
     <div id="profile-reading" hidden>
       <p class="read" lang="en" id="read-en">Good morning! Today we're going to the market to buy bread, cheese and some fruit. After lunch we might go for a walk by the river, if it doesn't rain. What would you like to do this weekend?</p>
       <p class="read other" lang="es" id="read-es">¡Buenos días! Hoy vamos al mercado a comprar pan, queso y un poco de fruta. Después de comer quizá demos un paseo por el río, si no llueve. ¿Qué te apetece hacer este fin de semana?</p>
-      <progress id="profile-time" max="15" value="0"></progress>
       <button id="profile-stop" type="button" class="record" data-es="Listo">Done</button>
     </div>
     <p id="profile-result" role="status"></p>

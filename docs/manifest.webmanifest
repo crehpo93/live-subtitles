@@ -2,7 +2,7 @@
   "name": "Live subtitles",
   "short_name": "Subtitles",
   "description": "English conversation as live Spanish subtitles",
-  "start_url": "./?app",
+  "id": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#000000",
