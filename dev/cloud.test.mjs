@@ -15,8 +15,17 @@ assert.equal(usable('x'.repeat(200), 'hola'), null);
 const madeUp = 'made-up-test-' + 'Ab_9-'.repeat(12);
 const code = familyCode('claude', madeUp);
 assert.match(code, /^[\w-]+$/); // safe in an address, no padding
-assert.deepEqual(readFamilyCode(`#family=${code}`), { cloud: 'claude', key: madeUp });
-assert.deepEqual(readFamilyCode(`#family=${familyCode('gemini', 'AIza' + 'x'.repeat(35))}`), { cloud: 'gemini', key: 'AIza' + 'x'.repeat(35) });
+assert.deepEqual(readFamilyCode(`#family=${code}`), { cloud: 'claude', keys: { claude: madeUp } });
+const gem = 'AIza' + 'x'.repeat(35);
+assert.deepEqual(readFamilyCode(`#family=${familyCode('gemini', gem)}`), { cloud: 'gemini', keys: { gemini: gem } });
+// Both keys, so the family can switch engines
+assert.deepEqual(readFamilyCode(`#family=${familyCode('gemini', { gemini: gem, claude: madeUp })}`), { cloud: 'gemini', keys: { gemini: gem, claude: madeUp } });
+// A bad second key is left out; the chosen engine must have a key
+assert.deepEqual(readFamilyCode(`#family=${familyCode('gemini', { gemini: gem, claude: 'short' })}`), { cloud: 'gemini', keys: { gemini: gem } });
+assert.equal(readFamilyCode(`#family=${familyCode('claude', { gemini: gem })}`), null);
+// Links made before update 16 carried one key as text
+const old = btoa(JSON.stringify({ c: 'gemini', k: gem })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+assert.deepEqual(readFamilyCode(`#family=${old}`), { cloud: 'gemini', keys: { gemini: gem } });
 assert.equal(readFamilyCode(`#family=${familyCode('deepl', madeUp)}`), null); // not an engine the app has
 assert.equal(readFamilyCode(`#family=${familyCode('claude', 'short')}`), null);
 assert.equal(readFamilyCode(`#family=${familyCode('claude', 'bad key with spaces and <tags> ok?')}`), null);

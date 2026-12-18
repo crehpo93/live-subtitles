@@ -16,23 +16,49 @@ const store = {
   remove(key) { try { localStorage.removeItem(key); } catch { /* private browsing */ } },
 };
 
-// A family link sets up the cloud translation, so the person opening it has
-// nothing to do. An iPhone gives the Home Screen app its own storage, so the
-// copy added to the Home Screen must find the setup in its own address: the
-// manifest has no start_url, which makes the Home Screen app open the very
-// address it was added from, link included. In Safari the link stays in the
-// address for that; in the Home Screen app it leaves the address at once.
+// A family link sets up the cloud translation, with every key, so the person
+// opening it has nothing to do and can switch engines. An iPhone gives the Home
+// Screen app its own storage, so the setup is handed over two ways:
+// - The address: the manifest has no start_url, which should make the Home
+//   Screen app open the very address it was added from, link included.
+// - A cookie: iPhones copy Safari's cookies into a Home Screen app when it is
+//   added (iOS 17.2 and later), though not its storage. The cookie lives on a
+//   path the website never serves (sw.js answers it on the phone), so it is
+//   never sent anywhere. Safari keeps cookies set this way for 7 days.
 const FAMILY = readFamilyCode(location.hash);
 if (FAMILY) useFamilyCode(FAMILY);
-function useFamilyCode({ cloud, key }) {
+function useFamilyCode({ cloud, keys }) {
   // The Home Screen app opens with the link every time: set up only once, so
   // a later choice in Settings is not undone.
-  const seen = `${cloud}:${key.slice(-6)}`;
+  const seen = Object.entries(keys).map(([name, key]) => `${name}:${key.slice(-6)}`).sort().join(',');
   if (store.get('family-seen', '') === seen) return false;
+  for (const [name, key] of Object.entries(keys)) store.set(`cloud-key-${name}`, key);
   store.set('cloud', cloud);
-  store.set(`cloud-key-${cloud}`, key);
   store.set('family-seen', seen);
   return true;
+}
+const FAMILY_COOKIE = new URL('family-cookie/', location.href).pathname;
+function leaveFamilyCookie(hash) {
+  try { document.cookie = `family=${hash.slice(hash.indexOf('=') + 1)}; path=${FAMILY_COOKIE}; max-age=${7 * 86400}; secure; samesite=strict`; } catch { /* no cookies */ }
+}
+// In the Home Screen app, with nothing set up yet: look for the cookie.
+async function findFamilyCookie() {
+  if (!standalone || FAMILY || store.get('family-seen', '') || !navigator.serviceWorker?.controller) return;
+  const cookie = await new Promise((done) => {
+    const frame = document.createElement('iframe');
+    const finish = (value) => { removeEventListener('message', heard); frame.remove(); done(value); };
+    const heard = (e) => { if (e.origin === location.origin && e.source === frame.contentWindow) finish(String(e.data?.familyCookie || '')); };
+    addEventListener('message', heard);
+    setTimeout(() => finish(''), 4000);
+    frame.hidden = true;
+    frame.src = FAMILY_COOKIE;
+    document.body.append(frame);
+  });
+  const code = cookie.match(/(?:^|;\s*)family=([\w-]+)/)?.[1];
+  const family = code && readFamilyCode(`#family=${code}`);
+  if (!family) return;
+  try { document.cookie = `family=; path=${FAMILY_COOKIE}; max-age=0; secure; samesite=strict`; } catch { /* fine */ }
+  if (useFamilyCode(family)) location.reload();
 }
 // Opened while the app was already open in Safari: only the address changes.
 addEventListener('hashchange', () => {
@@ -40,11 +66,15 @@ addEventListener('hashchange', () => {
   if (!family) return;
   store.remove('family-seen');
   useFamilyCode(family);
+  if (!standalone) leaveFamilyCookie(location.hash);
   location.reload();
 });
 if (FAMILY) {
   if (standalone) history.replaceState(null, '', location.pathname + location.search);
-  else carryToHomeScreen(location.hash);
+  else {
+    leaveFamilyCookie(location.hash);
+    carryToHomeScreen(location.hash);
+  }
 }
 
 async function carryToHomeScreen(hash) {
@@ -500,6 +530,7 @@ for (const input of document.querySelectorAll('.cloud-key-input')) {
     if (family) {
       store.remove('family-seen');
       useFamilyCode(family);
+      if (!standalone) leaveFamilyCookie(key.slice(key.indexOf('#')));
       input.value = '';
       input.blur();
       cloud = family.cloud;
@@ -519,10 +550,14 @@ for (const input of document.querySelectorAll('.cloud-key-input')) {
 // A link that sets this up on someone else's phone, with this key and its credit.
 $('cloud-share').onclick = async () => {
   if (!cloudOn()) return;
-  const name = CLOUDS[cloud].name;
-  const sure = confirm(tr(`This link turns on ${name} on another phone, with your key and your credit. Anyone who has the link can use that credit, so send it only to family.`, `Este enlace activa ${name} en otro móvil, con tu clave y tu crédito. Cualquiera que tenga el enlace puede usar ese crédito, así que envíalo solo a la familia.`));
+  // Every key this phone has, so the family can switch engines too.
+  const keys = {};
+  for (const name of Object.keys(CLOUDS)) if (cloudKey(name)) keys[name] = cloudKey(name);
+  const names = Object.keys(keys).map((name) => CLOUDS[name].name).join(tr(' and ', ' y '));
+  const several = Object.keys(keys).length > 1;
+  const sure = confirm(tr(`This link turns on ${names} on another phone, with your ${several ? 'keys' : 'key'} and your credit. Anyone who has the link can use that credit, so send it only to family.`, `Este enlace activa ${names} en otro móvil, con ${several ? 'tus claves' : 'tu clave'} y tu crédito. Cualquiera que tenga el enlace puede usar ese crédito, así que envíalo solo a la familia.`));
   if (!sure) return;
-  const url = `${new URL('./', location.href).href}?app#family=${familyCode(cloud, cloudKey(cloud))}`;
+  const url = `${new URL('./', location.href).href}?app#family=${familyCode(cloud, keys)}`;
   const result = $('cloud-result');
   result.classList.remove('problem');
   try {
@@ -1159,7 +1194,7 @@ async function finishRecording(keep) {
 showProfiles();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '18 December 2026, update 15';
+const VERSION = '18 December 2026, update 16';
 const MONTHS = { January: 'enero', February: 'febrero', March: 'marzo', April: 'abril', May: 'mayo', June: 'junio', July: 'julio', August: 'agosto', September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre' };
 const VERSION_ES = VERSION.replace(/^(\d+) (\w+) (\d+), update (\d+)$/, (all, day, month, year, n) => `${day} de ${MONTHS[month]} de ${year}, actualización ${n}`);
 for (const place of document.querySelectorAll('.version')) place.textContent = tr(`Version: ${VERSION}`, `Versión: ${VERSION_ES}`);
@@ -1338,6 +1373,7 @@ function tryOneCore() {
 // ---------- First screen ----------
 
 await useEveryCore();
+await findFamilyCookie();
 showDirection();
 showCloud();
 

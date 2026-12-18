@@ -48,18 +48,25 @@ export function usable(answer, text) {
   return out;
 }
 
-// A family link carries the choice and the key after "#family=", so the person
-// who opens it has nothing to set up. Browsers never send that part to a website.
-export function familyCode(cloud, key) {
-  return btoa(JSON.stringify({ c: cloud, k: key })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+// A family link carries the engine to start with and every key after
+// "#family=", so the person who opens it has nothing to set up and can switch
+// engines. Browsers never send that part to a website.
+// keys: { gemini: '…', claude: '…' }, or one key for the engine chosen.
+export function familyCode(cloud, keys) {
+  const k = typeof keys === 'string' ? { [cloud]: keys } : keys;
+  return btoa(JSON.stringify({ c: cloud, k })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
+const goodKey = (k) => typeof k === 'string' && /^[\w.:-]{20,300}$/.test(k);
 export function readFamilyCode(hash) {
   const found = String(hash).match(/#family=([\w-]+)$/);
   if (!found) return null;
   try {
     const { c, k } = JSON.parse(atob(found[1].replace(/-/g, '+').replace(/_/g, '/')));
-    if (!CLOUDS[c] || typeof k !== 'string' || !/^[\w.:-]{20,300}$/.test(k)) return null;
-    return { cloud: c, key: k };
+    const given = typeof k === 'string' ? { [c]: k } : k; // older links carried one key
+    const keys = {};
+    for (const [name, key] of Object.entries(given || {})) if (CLOUDS[name] && goodKey(key)) keys[name] = key;
+    if (!CLOUDS[c] || !keys[c]) return null;
+    return { cloud: c, keys };
   } catch {
     return null;
   }
