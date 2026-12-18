@@ -5,3 +5,4 @@ node_modules/
 dev/audio/
 dev/bakeoff/keys.env
 dev/bakeoff/results/
+family-qr/

@@ -243,7 +243,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 .record { height: 44px; border-radius: 10px; background: #fff; color: #000; font-weight: 600; width: 100%; }
 .record:disabled { background: var(--raised); color: var(--grey); }
 #voices-dialog .read { color: #fff; font-size: 17px; line-height: 1.4; margin-bottom: 10px; }
-#voices-dialog .read[lang="es"] { color: var(--grey); font-size: 15px; }
+#voices-dialog .read.other { color: var(--grey); font-size: 15px; }
 #profile-time { margin: 6px auto 12px; }
 #profile-result:empty { display: none; }
 #profile-result.problem { color: #ff9f8f; }
@@ -262,39 +262,39 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 </style>
 </head>
 <body class="setup">
-<nav id="top" aria-label="Menu"><button id="back" type="button"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2 3 10.5l8 8.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Menu</button><span id="way"></span></nav>
-<div id="focus" role="group" aria-label="Whose words to show" hidden></div>
+<nav id="top" aria-label="Menu" data-es-label="Menú"><button id="back" type="button"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2 3 10.5l8 8.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Menu</button><span id="way"></span></nav>
+<div id="focus" role="group" aria-label="Whose words to show" data-es-label="De quién mostrar las frases" hidden></div>
 
 <section id="welcome" aria-labelledby="welcome-title">
   <img src="icon-180.png" alt="">
-  <h1 id="welcome-title">Live Subtitles</h1>
-  <div class="ways first" role="radiogroup" aria-label="Translate"><button type="button" role="radio" data-way="en-es">English → Spanish</button><button type="button" role="radio" data-way="es-en">Spanish → English</button></div>
-  <div class="ways clouds pick" role="radiogroup" aria-label="Translation"><button type="button" role="radio" data-cloud="off">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
+  <h1 id="welcome-title" data-es="Subtítulos en directo">Live Subtitles</h1>
+  <div class="ways first" role="radiogroup" aria-label="Translate" data-es-label="Traducir"><button type="button" role="radio" data-way="en-es" data-es="Inglés → Español">English → Spanish</button><button type="button" role="radio" data-way="es-en" data-es="Español → Inglés">Spanish → English</button></div>
+  <div class="ways clouds pick" role="radiogroup" aria-label="Translation" data-es-label="Traducción"><button type="button" role="radio" data-cloud="off" data-es="En el móvil">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
   <div class="welcome-key" id="welcome-key-group" hidden><input class="cloud-key-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>
   <p class="pick-note" id="pick-note"></p>
   <div class="point">
     <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#ff453a"/><rect x="13" y="7" width="8" height="13" rx="4" fill="#fff"/><path d="M10 16a7 7 0 0 0 14 0M17 23v4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-    <div><b id="hears">Listens to English</b><span>Put it near the person speaking.</span></div>
+    <div><b id="hears">Listens to English</b><span data-es="Ponlo cerca de quien habla.">Put it near the person speaking.</span></div>
   </div>
   <div class="point">
     <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#30d158"/><rect x="7" y="13" width="14" height="3" rx="1.5" fill="#fff"/><rect x="7" y="19" width="20" height="3" rx="1.5" fill="#fff"/></svg>
-    <div><b id="shows">Shows Spanish from Spain</b><span>Subtitles appear as people talk.</span></div>
+    <div><b id="shows">Shows Spanish from Spain</b><span data-es="Los subtítulos salen mientras la gente habla.">Subtitles appear as people talk.</span></div>
   </div>
   <div class="point">
     <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#ff9f0a"/><circle cx="13" cy="13" r="4" fill="#fff"/><circle cx="22.5" cy="14" r="3.2" fill="#fff"/><path d="M6 26a7 6 0 0 1 14 0zM18 25a5.5 5 0 0 1 10 0z" fill="#fff"/></svg>
-    <div><b>Knows who is speaking</b><span>Name each voice, then follow just the people you want.</span></div>
+    <div><b data-es="Sabe quién habla">Knows who is speaking</b><span data-es="Pon nombre a cada voz y sigue solo a quien quieras.">Name each voice, then follow just the people you want.</span></div>
   </div>
   <div class="point">
     <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#636366"/><rect x="10" y="15" width="14" height="11" rx="2.5" fill="#fff"/><path d="M13 15v-3a4 4 0 0 1 8 0v3" stroke="#fff" stroke-width="2.2" fill="none"/></svg>
     <div><b id="private-title">Free and private</b><span id="privacy"></span></div>
   </div>
-  <p id="install" hidden>To use it as an app, tap Share, then <b>Add to Home Screen</b>, and leave Open as Web App on. Then open it from the new icon.</p>
+  <p id="install" data-es-html="Para usarla como app, toca Compartir, luego &lt;b&gt;Añadir a pantalla de inicio&lt;/b&gt;, y deja activado Abrir como app web. Después ábrela desde el icono nuevo." hidden>To use it as an app, tap Share, then <b>Add to Home Screen</b>, and leave Open as Web App on. Then open it from the new icon.</p>
   <p class="version ver"></p>
 </section>
 
 <main id="lines" aria-live="polite">
   <section id="intro">
-    <div class="ways" role="radiogroup" aria-label="Translate"><button type="button" role="radio" data-way="en-es">English → Spanish</button><button type="button" role="radio" data-way="es-en">Spanish → English</button></div>
+    <div class="ways" role="radiogroup" aria-label="Translate" data-es-label="Traducir"><button type="button" role="radio" data-way="en-es" data-es="Inglés → Español">English → Spanish</button><button type="button" role="radio" data-way="es-en" data-es="Español → Inglés">Spanish → English</button></div>
     <p class="big" id="intro-say">Tap the red button and speak English.</p>
     <p id="intro-see">Spanish subtitles will appear here.</p>
     <p class="version ver"></p>
@@ -302,82 +302,82 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 </main>
 
 <footer>
-  <button id="latest" hidden>Latest ↓</button>
+  <button id="latest" data-es="Lo último ↓" hidden>Latest ↓</button>
   <form id="typing" hidden>
     <input id="typed" aria-label="English text to translate" placeholder="Type English" autocomplete="off" enterkeyhint="send">
-    <button id="send" aria-label="Translate"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="send" aria-label="Translate" data-es-label="Traducir"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </form>
   <p id="status" role="status"></p>
-  <progress id="bar" max="100" value="0" aria-label="Download" hidden></progress>
-  <div class="ways clouds" id="engines" role="radiogroup" aria-label="Translation"><button type="button" role="radio" data-cloud="off">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
+  <progress id="bar" max="100" value="0" aria-label="Download" data-es-label="Descarga" hidden></progress>
+  <div class="ways clouds" id="engines" role="radiogroup" aria-label="Translation" data-es-label="Traducción"><button type="button" role="radio" data-cloud="off" data-es="En el móvil">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
   <div class="controls">
-    <button id="type" class="side" aria-pressed="false" aria-label="Type instead"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 13h1M17 13h1M8.5 15.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button id="type" class="side" aria-pressed="false" aria-label="Type instead" data-es-label="Escribir"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 13h1M17 13h1M8.5 15.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <button id="main"><span class="label-only" id="main-label">Download</span></button>
-    <button id="settings" class="side" aria-label="Settings">Aa</button>
+    <button id="settings" class="side" aria-label="Settings" data-es-label="Ajustes">Aa</button>
   </div>
 </footer>
 
 <dialog id="settings-sheet" aria-labelledby="settings-title">
   <div class="grabber"></div>
-  <div class="sheet-top"><h2 id="settings-title">Settings</h2><button id="done">Done</button></div>
+  <div class="sheet-top"><h2 id="settings-title" data-es="Ajustes">Settings</h2><button id="done" data-es="OK">Done</button></div>
   <div class="group">
     <div class="row">
       <span class="small-a" aria-hidden="true">A</span>
-      <input id="size" type="range" min="20" max="110" step="2" aria-label="Text size">
+      <input id="size" type="range" min="20" max="110" step="2" aria-label="Text size" data-es-label="Tamaño del texto">
       <span class="big-a" aria-hidden="true">A</span>
     </div>
   </div>
-  <p class="note">Text size</p>
-  <div class="ways in-sheet" role="radiogroup" aria-label="Translate"><button type="button" role="radio" data-way="en-es">English → Spanish</button><button type="button" role="radio" data-way="es-en">Spanish → English</button></div>
-  <p class="note">Translate. Each way downloads its own models once.</p>
+  <p class="note" data-es="Tamaño del texto">Text size</p>
+  <div class="ways in-sheet" role="radiogroup" aria-label="Translate" data-es-label="Traducir"><button type="button" role="radio" data-way="en-es" data-es="Inglés → Español">English → Spanish</button><button type="button" role="radio" data-way="es-en" data-es="Español → Inglés">Spanish → English</button></div>
+  <p class="note" data-es="Traducir. Cada sentido descarga sus modelos una sola vez.">Translate. Each way downloads its own models once.</p>
   <div class="group">
-    <div class="row"><label for="voices">Names</label><input id="voices" type="checkbox" role="switch"></div>
+    <div class="row"><label for="voices" data-es="Nombres">Names</label><input id="voices" type="checkbox" role="switch"></div>
     <div class="row" id="profiles-row"><button id="profiles" type="button">Voice profiles<span id="profiles-count"></span></button></div>
     <div class="row"><label for="english" id="english-label">Show English</label><input id="english" type="checkbox" role="switch"></div>
   </div>
-  <p class="note">Names shows who is speaking. Tap a name to change it, then tap names at the top to follow only those people.</p>
-  <div class="ways in-sheet clouds" role="radiogroup" aria-label="Translation"><button type="button" role="radio" data-cloud="off">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
+  <p class="note" data-es="Nombres muestra quién habla. Toca un nombre para cambiarlo, y toca nombres arriba para seguir solo a esas personas.">Names shows who is speaking. Tap a name to change it, then tap names at the top to follow only those people.</p>
+  <div class="ways in-sheet clouds" role="radiogroup" aria-label="Translation" data-es-label="Traducción"><button type="button" role="radio" data-cloud="off" data-es="En el móvil">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
   <div class="group" id="key-group" hidden>
-    <div class="row"><input id="cloud-key" class="key cloud-key-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button id="cloud-check" type="button">Check</button></div>
-    <div class="row" id="share-row"><button id="cloud-share" type="button">Send to family…</button></div>
+    <div class="row"><input id="cloud-key" class="key cloud-key-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button id="cloud-check" type="button" data-es="Probar">Check</button></div>
+    <div class="row" id="share-row"><button id="cloud-share" type="button" data-es="Enviar a la familia…">Send to family…</button></div>
   </div>
   <p class="note" id="cloud-result" role="status" hidden></p>
   <p class="note" id="cloud-note"></p>
-  <div class="group"><button id="clear">Clear subtitles</button></div>
+  <div class="group"><button id="clear" data-es="Borrar subtítulos">Clear subtitles</button></div>
   <div class="fine"><p id="privacy-2"></p><p class="version"></p></div>
 </dialog>
 
 <dialog id="voices-dialog" aria-labelledby="voices-title">
   <div class="inside">
-    <h2 id="voices-title">Voice profiles</h2>
-    <p>Optional. Each person reads aloud for about 10 seconds, close to the phone, somewhere quiet. Then the app knows them from their first sentence. Voices stay on this phone.</p>
+    <h2 id="voices-title" data-es="Perfiles de voz">Voice profiles</h2>
+    <p data-es="Opcional. Cada persona lee en voz alta unos 10 segundos, cerca del móvil y en un sitio tranquilo. Así la app la reconoce desde su primera frase. Las voces se quedan en este móvil.">Optional. Each person reads aloud for about 10 seconds, close to the phone, somewhere quiet. Then the app knows them from their first sentence. Voices stay on this phone.</p>
     <ul id="profile-list"></ul>
     <form id="profile-form">
-      <input id="profile-name" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Name of the person" placeholder="Name">
-      <button id="profile-record" class="record">Record their voice</button>
+      <input id="profile-name" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Name of the person" placeholder="Name" data-es-label="Nombre de la persona" data-es-placeholder="Nombre">
+      <button id="profile-record" class="record" data-es="Grabar su voz">Record their voice</button>
     </form>
     <div id="profile-reading" hidden>
-      <p class="read" lang="en">Good morning! Today we're going to the market to buy bread, cheese and some fruit. After lunch we might go for a walk by the river, if it doesn't rain. What would you like to do this weekend?</p>
-      <p class="read" lang="es">¡Buenos días! Hoy vamos al mercado a comprar pan, queso y un poco de fruta. Después de comer quizá demos un paseo por el río, si no llueve. ¿Qué te apetece hacer este fin de semana?</p>
+      <p class="read" lang="en" id="read-en">Good morning! Today we're going to the market to buy bread, cheese and some fruit. After lunch we might go for a walk by the river, if it doesn't rain. What would you like to do this weekend?</p>
+      <p class="read other" lang="es" id="read-es">¡Buenos días! Hoy vamos al mercado a comprar pan, queso y un poco de fruta. Después de comer quizá demos un paseo por el río, si no llueve. ¿Qué te apetece hacer este fin de semana?</p>
       <progress id="profile-time" max="15" value="0"></progress>
-      <button id="profile-stop" type="button" class="record">Done</button>
+      <button id="profile-stop" type="button" class="record" data-es="Listo">Done</button>
     </div>
     <p id="profile-result" role="status"></p>
   </div>
-  <div class="answers"><button type="button" id="voices-done">Close</button></div>
+  <div class="answers"><button type="button" id="voices-done" data-es="Cerrar">Close</button></div>
 </dialog>
 
 <dialog id="name-dialog" aria-labelledby="name-title">
   <form id="name-form">
     <div class="inside">
       <h2 id="name-title"></h2>
-      <p>If this is someone you already named, use the same name.</p>
+      <p data-es="Si es alguien a quien ya has puesto nombre, usa el mismo nombre.">If this is someone you already named, use the same name.</p>
       <div id="people"></div>
-      <input id="name" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Name" placeholder="Name">
+      <input id="name" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Name" placeholder="Name" data-es-label="Nombre" data-es-placeholder="Nombre">
     </div>
     <div class="answers">
-      <button type="button" id="name-cancel">Cancel</button>
-      <button>Save</button>
+      <button type="button" id="name-cancel" data-es="Cancelar">Cancel</button>
+      <button data-es="Guardar">Save</button>
     </div>
   </form>
 </dialog>
