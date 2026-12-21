@@ -3,7 +3,7 @@
 // iPhones do not offer their own speech recognition. No audio leaves the device.
 import { AutoModel, AutoProcessor, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
-import { loadParakeet, loadSpanish } from './parakeet.js';
+import { loadParakeet, loadSpanish, otherLanguage } from './parakeet.js';
 import { turns, divide, alike } from './turns.js';
 
 env.allowLocalModels = false;
@@ -33,6 +33,8 @@ let detector, writer;
 let voices = null;                 // describes whose voice it is, when that is wanted
 let voicesWanted = false;
 let spanish = false;                // listening for Spanish instead of English
+let ignoreOther = true;            // leave out speech in the other language
+let wroteOther = false;            // the latest writing was the other language
 let following = false;             // only some people are wanted: say who is speaking before what they say
 let unhurried = false;             // tests send all the sound at once, so being behind means nothing
 let voiceCost = 0;                 // how long describing a voice takes, per second of sound
@@ -118,9 +120,12 @@ async function write(frames) {
   const sound = join(frames);
   const text = await writer(sound);
   wroteEnds = writer.ends || [];
+  // Someone speaking the other language: the listener would make up words in
+  // its own, which only confuses. Leave it out, as if it were noise.
+  wroteOther = ignoreOther && otherLanguage(writer, sound.length / RATE);
   liveCost = ((performance.now() - began) / 1000) * RATE;
   if (sound.length >= 2 * RATE) writeCost += (liveCost / sound.length - writeCost) * (writeCost ? 0.3 : 1);
-  return /\p{L}/u.test(text) ? text.trim() : '';
+  return /\p{L}/u.test(text) && !wroteOther ? text.trim() : '';
 }
 
 // Turns quiet sound up. Follows a rise within a fifth of a second and lets go in
@@ -374,6 +379,7 @@ onmessage = ({ data }) => {
   if (data.type === 'load') {
     voicesWanted = data.voices;
     spanish = data.from === 'es';
+    ignoreOther = data.ignoreOther !== false;
     unhurried = !!data.unhurried;
     load().catch((e) => postMessage({ type: 'load-error', message: String(e?.message || e) }));
   } else if (data.type === 'audio') {
@@ -383,6 +389,8 @@ onmessage = ({ data }) => {
     more.set(piece, audio.length);
     audio = more;
     work().catch(failed);
+  } else if (data.type === 'ignore-other') {
+    ignoreOther = data.on;
   } else if (data.type === 'follow') {
     following = data.on;
   } else if (data.type === 'voices') {

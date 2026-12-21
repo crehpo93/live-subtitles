@@ -4,6 +4,7 @@ import { AutoModel, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingfac
 
 import pieces from './parakeet-words.js';
 import piezas from './parakeet-es-words.js';
+import check from './language-check.js';
 
 const MODEL = 'OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx';
 const RATE = 16000;
@@ -93,6 +94,21 @@ export function features(sound) {
   return { data: out, count };
 }
 
+// How much the sound sounds like the listener's own language: above `th`, it
+// is; below, it is the other one. `signals` are the listener's inner signals
+// averaged over the phrase, `sure` how sure it was of each piece it wrote.
+function languageScore({ w, b }, signals, sure, seconds) {
+  let z = b;
+  for (let i = 0; i < signals.length; i++) z += w[i] * signals[i];
+  const mean = sure.length ? sure.reduce((a, v) => a + v, 0) / sure.length : -3;
+  return z + w[signals.length] * mean + w[signals.length + 1] * (sure.length / seconds);
+}
+export function otherLanguage(writer, seconds) {
+  if (writer.score === undefined) return false;
+  const [short, middle, long] = writer.th;
+  return writer.score < (seconds < 2.2 ? short : seconds < 5 ? middle : long);
+}
+
 export async function loadParakeet(progress_callback) {
   const part = (model_file_name) => AutoModel.from_pretrained(MODEL, {
     config: { model_type: 'custom' }, subfolder: '', model_file_name, dtype: 'fp32', device: 'wasm', progress_callback,
@@ -107,6 +123,13 @@ export async function loadParakeet(progress_callback) {
     for (let i = from + 1; i < to; i++) if (scores[i] > scores[best]) best = i;
     return best;
   };
+  const logSure = (scores, piece) => {
+    let most = -Infinity;
+    for (let i = 0; i <= blank; i++) most = Math.max(most, scores[i]);
+    let sum = 0;
+    for (let i = 0; i <= blank; i++) sum += Math.exp(scores[i] - most);
+    return scores[piece] - most - Math.log(sum);
+  };
   const run = async (sound) => {
     const { data, count } = features(sound);
     const { outputs } = await encoder({
@@ -114,6 +137,13 @@ export async function loadParakeet(progress_callback) {
       length: new Tensor('int64', [BigInt(count)], [1]),
     });
     const [, width, steps] = outputs.dims;
+    const signals = new Float32Array(width);
+    for (let i = 0; i < width; i++) {
+      let sum = 0;
+      for (let t = 0; t < steps; t++) sum += outputs.data[i * steps + t];
+      signals[i] = sum / steps;
+    }
+    const sure = [];
     let text = '';
     let last = blank;
     let [a, b] = [fresh(), fresh()];
@@ -132,6 +162,7 @@ export async function loadParakeet(progress_callback) {
       const piece = largest(scores, 0, blank + 1);
       let ahead = largest(scores, blank + 1, scores.length) - blank - 1;
       if (piece !== blank) {
+        sure.push(logSure(scores, piece));
         text += pieces[piece];
         if (/[.?!]$/.test(pieces[piece])) ends.push(t * STEP);
         last = piece;
@@ -143,8 +174,10 @@ export async function loadParakeet(progress_callback) {
       t += ahead;
     }
     run.ends = ends;
+    run.score = languageScore(check.en, signals, sure, sound.length / RATE);
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+/g, ' ').trim();
   };
+  run.th = check.en.th;
   return run;
 }
 
@@ -179,17 +212,26 @@ export async function loadSpanish(progress_callback) {
     let text = '';
     let last = blank;
     const ends = [];
+    const signals = new Float32Array(width);
+    const sure = [];
     for (let t = 0; t < steps; t++) {
       let best = 0;
-      for (let k = 1; k < width; k++) if (scores[t * width + k] > scores[t * width + best]) best = k;
+      for (let k = 0; k < width; k++) {
+        signals[k] += Math.exp(scores[t * width + k]) / steps;
+        if (scores[t * width + k] > scores[t * width + best]) best = k;
+      }
       if (best !== last && best !== blank) {
+        sure.push(scores[t * width + best]);
         text += piezas[best];
         if (/[.?!]$/.test(piezas[best])) ends.push(t * STEP);
       }
       last = best;
     }
     run.ends = ends;
+    for (let k = 0; k < width; k++) signals[k] = Math.log(signals[k] + 1e-4);
+    run.score = languageScore(check.es, signals, sure, sound.length / RATE);
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+([.,?!])/g, '$1').replace(/\s+/g, ' ').trim();
   };
+  run.th = check.es.th;
   return run;
 }

@@ -312,7 +312,7 @@ function loadModel(file, name, whenReady, onMessage = showHeard) {
   const model = new Worker(file, { type: 'module' });
   model.onerror = () => translatorFailed();
   model.onmessage = ({ data }) => {
-    if (data.type === 'worker-ready') model.postMessage({ type: 'load', from: FROM, voices: voicesOn, names: usedNames });
+    if (data.type === 'worker-ready') model.postMessage({ type: 'load', from: FROM, voices: voicesOn, names: usedNames, ignoreOther: store.get('ignore-other', '1') === '1' });
     else if (data.type === 'progress') {
       loaded[name] = data.loaded;
       showProgress();
@@ -508,6 +508,7 @@ function setCloud(which, fromSubtitles = false) {
   if (which !== cloud) {
     cloud = which;
     store.set('cloud', cloud);
+    if (lines.size) follow(() => document.body.classList.add('comparing')); // now say who wrote each line
     cloudProblem = '';
     showCloud();
     if (wanted) say(`${tr('Listening…', 'Escuchando…')} ${cloud === 'off' ? tr('On phone', 'En el móvil') : CLOUDS[cloud].name}`);
@@ -1194,7 +1195,7 @@ async function finishRecording(keep) {
 showProfiles();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '18 December 2026, update 16';
+const VERSION = '21 December 2026, update 17';
 const MONTHS = { January: 'enero', February: 'febrero', March: 'marzo', April: 'abril', May: 'mayo', June: 'junio', July: 'julio', August: 'agosto', September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre' };
 const VERSION_ES = VERSION.replace(/^(\d+) (\w+) (\d+), update (\d+)$/, (all, day, month, year, n) => `${day} de ${MONTHS[month]} de ${year}, actualización ${n}`);
 for (const place of document.querySelectorAll('.version')) place.textContent = tr(`Version: ${VERSION}`, `Versión: ${VERSION_ES}`);
@@ -1230,14 +1231,19 @@ $('voices').onchange = () => {
 };
 // ---------- Controls ----------
 
-let size = Number(store.get('size', 0)) || (Math.min(innerWidth, innerHeight) < 600 ? 30 : 48);
+// Until update 17 the starting size was saved as if it had been chosen, so the
+// old starting sizes count as not chosen.
+const oldSize = Number(store.get('size', 0));
+let size = Number(store.get('text-size', 0)) || (![30, 48].includes(oldSize) && oldSize) || (Math.min(innerWidth, innerHeight) < 600 ? 36 : 56);
 function setSize(next) {
   size = Math.max(20, Math.min(110, next));
   $('size').value = size;
   follow(() => document.documentElement.style.setProperty('--size', size + 'px'));
-  store.set('size', size);
 }
-$('size').oninput = () => setSize(Number($('size').value));
+$('size').oninput = () => {
+  setSize(Number($('size').value));
+  store.set('text-size', size);
+};
 setSize(size);
 
 function showEnglish(on) {
@@ -1246,6 +1252,14 @@ function showEnglish(on) {
   store.set('english', on ? '1' : '0');
 }
 $('english').onchange = () => showEnglish($('english').checked);
+
+// Speech in the other language is left out, unless the family mixes languages.
+$('ignore-other').checked = store.get('ignore-other', '1') === '1';
+$('ignore-other-row').hidden = !OWN_EARS; // Safari's own recognition cannot tell
+$('ignore-other').onchange = () => {
+  store.set('ignore-other', $('ignore-other').checked ? '1' : '0');
+  ears?.postMessage({ type: 'ignore-other', on: $('ignore-other').checked });
+};
 showEnglish(store.get('english', '0') === '1');
 
 $('clear').onclick = () => {
@@ -1320,6 +1334,7 @@ function showDirection() {
   $('intro-say').textContent = tr(`Tap the red button and speak ${language(FROM)}.`, `Toca el botón rojo y habla en ${language(FROM)}.`);
   $('intro-see').textContent = tr(`${language(TO)} subtitles will appear here.`, `Aquí saldrán los subtítulos en ${language(TO)}.`);
   $('english-label').textContent = tr(`Show ${language(FROM)}`, `Mostrar ${language(FROM)}`);
+  $('ignore-other-label').textContent = tr(`Leave out ${language(TO)} speech`, `No mostrar lo que se diga en ${language(TO)}`);
   $('typed').placeholder = tr(`Type ${language(FROM)}`, `Escribe en ${language(FROM)}`);
   $('typed').setAttribute('aria-label', tr(`${language(FROM)} text to translate`, `Texto en ${language(FROM)} para traducir`));
   $('typed').lang = FROM;
