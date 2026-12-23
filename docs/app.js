@@ -229,9 +229,10 @@ function showSpeaking(text, likely = false) {
   worker?.postMessage({ type: 'translate', line: line.id, final: false, likely, text });
 }
 
-function showSpoken(text) {
+function showSpoken(text, sound = null) {
   const line = lineFor(tidyHeard(text));
   current = null;
+  line.sound = sound;
   translateFinal(line, text);
   return line;
 }
@@ -241,6 +242,12 @@ function showSpoken(text) {
 function translateFinal(line, text) {
   worker?.postMessage({ type: 'translate', line: line.id, final: true, text });
   askCloud(line, text);
+  forgetSound(4); // the newest lines may still be joined or divided, and sent again
+}
+
+// The sound of a line is only ever in memory, and only while it may be needed.
+function forgetSound(keep = 0) {
+  for (const line of [...lines.values()].slice(0, keep ? -keep : undefined)) line.sound = null;
 }
 
 const segmenter = new Segmenter({ onLive: showSpeaking, onFinal: showSpoken });
@@ -261,7 +268,7 @@ function showHeard(data) {
     return showFocus();
   }
   if (data.text) {
-    const line = showSpoken(data.text);
+    const line = showSpoken(data.text, soundOn() ? data.sound : null);
     Object.assign(line, { heard: true, raw: data.text, begin: data.begin, end: data.end });
     phrases.set(data.phrase, line);
     return showFocus();
@@ -312,7 +319,7 @@ function loadModel(file, name, whenReady, onMessage = showHeard) {
   const model = new Worker(file, { type: 'module' });
   model.onerror = () => translatorFailed();
   model.onmessage = ({ data }) => {
-    if (data.type === 'worker-ready') model.postMessage({ type: 'load', from: FROM, voices: voicesOn, names: usedNames, ignoreOther: store.get('ignore-other', '1') === '1' });
+    if (data.type === 'worker-ready') model.postMessage({ type: 'load', from: FROM, voices: voicesOn, names: usedNames, ignoreOther: store.get('ignore-other', '1') === '1', sound: soundOn() });
     else if (data.type === 'progress') {
       loaded[name] = data.loaded;
       showProgress();
@@ -409,6 +416,16 @@ const cloudKey = (which) => store.get(`cloud-key-${which}`, '');
 const cloudOn = () => cloud !== 'off' && !!cloudKey(cloud);
 let cloudProblem = '';
 
+// Sending the sound too: a switch of its own, off until someone turns it on, and
+// never part of a family link. Only Gemini can hear, and only when the page does
+// the listening is there any sound to send.
+let soundWanted = OWN_EARS && store.get('send-sound', '0') === '1';
+const canSendSound = () => cloudOn() && !!CLOUDS[cloud].hears;
+const soundOn = () => soundWanted && OWN_EARS && canSendSound();
+const SOUND_REST = 60e3;  // after two failures in a row, only text for this long
+let soundTroubles = 0;
+let soundRestUntil = 0;
+
 function whoSaid(line) {
   if (!line.person) return 'someone';
   return names.get(line.person) || `person ${line.person}`;
@@ -424,14 +441,18 @@ async function askCloud(line, text) {
     const said = l.en.textContent.trim();
     if (said && !l.root.classList.contains('live')) earlier.push({ who: whoSaid(l), text: said });
   }
+  const sound = soundOn() && Date.now() >= soundRestUntil ? line.sound : null;
+  let soundTrouble = null;
   try {
     const out = await cloudTranslate(which, cloudKey(which), {
       from: FROM, to: TO, text: tidyHeard(text), who: whoSaid(line), earlier: earlier.slice(-EARLIER),
+      sound, onSoundTrouble: (e) => { soundTrouble = e; },
     });
     if (cloudProblem) {
       cloudProblem = '';
       say(wanted ? tr('Listening…', 'Escuchando…') : readyText());
     }
+    if (sound) countSoundTrouble(soundTrouble);
     if (out && keyState.ok !== true) setKeyState(which, true, tr(`The ${CLOUDS[which].name} key works.`, `La clave de ${CLOUDS[which].name} funciona.`));
     if (!out || line.asked !== ask || !lines.has(line.id) || cloud !== which) return;
     line.cloud = ask;
@@ -444,6 +465,18 @@ async function askCloud(line, text) {
     showCloudProblem(e, CLOUDS[which].name);
     if (e?.kind === 'key' || e?.kind === 'credit') setKeyState(which, false, (CLOUD_PROBLEM[e.kind])(CLOUDS[which].name));
   }
+}
+
+// The text got through but the sound did not. Trying it on every line would hold
+// each one up, so after two in a row the sound rests for a while.
+function countSoundTrouble(e) {
+  if (!e) { soundTroubles = 0; return; }
+  console.warn('Sound for Gemini:', e.kind, e.message);
+  if (++soundTroubles < 2 || !soundOn()) return;
+  soundTroubles = 0;
+  soundRestUntil = Date.now() + SOUND_REST;
+  cloudProblem = tr('The sound is not getting through to Google. Sending only the text for a minute.', 'El sonido no llega a Google. Durante un minuto se envía solo el texto.');
+  say(cloudProblem, true);
 }
 
 const CLOUD_PROBLEM = {
@@ -472,12 +505,45 @@ const CLOUD_NOTE = {
     'Cada frase terminada, y las 8 anteriores, se envía como texto a Anthropic. Nunca el sonido. Anthropic no entrena con ello y lo guarda 30 días. Unos 2 a 4 céntimos de dólar por hora, de tu propio crédito.'),
 };
 
+// Instead of the Gemini note above, while the sound is sent too.
+const SOUND_NOTE = tr('Each finished line is sent to Google as text and as sound, with the voices in it, plus the text of the 8 lines before it. Google does not train on it and keeps it up to 55 days. About 16 US cents an hour, from your own credit.',
+  'Cada frase terminada se envía a Google como texto y como sonido, con las voces que haya, además del texto de las 8 anteriores. Google no entrena con ello y lo guarda hasta 55 días. Unos 16 céntimos de dólar por hora, de tu propio crédito.');
+
+function showSoundSwitch() {
+  $('sound-part').hidden = !canSendSound();
+  $('send-sound').checked = soundOn();
+  $('send-sound').disabled = !OWN_EARS;
+  $('sound-note').textContent = OWN_EARS
+    ? tr('Off unless you turn it on. When on, the voices of everyone the app hears go to Google, not only their words, so tell people first. Gemini can then correct words the phone misheard. Its answer takes a little longer. If the sound does not get through, only the text is sent.',
+      'Desactivado si no lo activas. Al activarlo, las voces de todas las personas que oiga la app van a Google, no solo sus palabras, así que avísales antes. Así Gemini puede corregir palabras que el móvil ha oído mal. Su respuesta tarda un poco más. Si el sonido no llega, se envía solo el texto.')
+    : tr('To use this, open the app from the Home Screen or turn on Names: in a Safari tab, the app does not get the sound.',
+      'Para usarlo, abre la app desde la pantalla de inicio o activa Nombres: en una pestaña de Safari, la app no recibe el sonido.');
+}
+
+// The listener hands over sound only while it is wanted.
+function tellSound() {
+  if (!soundOn()) forgetSound();
+  soundTroubles = soundRestUntil = 0;
+  ears?.postMessage({ type: 'sound', on: soundOn() });
+}
+
+$('send-sound').onchange = () => {
+  soundWanted = $('send-sound').checked;
+  store.set('send-sound', soundWanted ? '1' : '0');
+  showCloudNote();
+  showCloudOn();
+};
+
+function showCloudNote() {
+  $('cloud-note').textContent = (soundOn() ? SOUND_NOTE : CLOUD_NOTE[cloud]) + (cloud === 'off' ? '' : tr(' The key stays on this phone. The on-phone translation shows first, and stays if the cloud is slow or offline.', ' La clave se queda en este móvil. Primero sale la traducción del móvil, y se queda si la nube tarda o no hay conexión.'));
+}
+
 function showCloud() {
   for (const button of document.querySelectorAll('.clouds button')) {
     button.setAttribute('aria-checked', String(button.dataset.cloud === cloud));
   }
   $('key-group').hidden = cloud === 'off';
-  $('cloud-note').textContent = CLOUD_NOTE[cloud] + (cloud === 'off' ? '' : tr(' The key stays on this phone. The on-phone translation shows first, and stays if the cloud is slow or offline.', ' La clave se queda en este móvil. Primero sale la traducción del móvil, y se queda si la nube tarda o no hay conexión.'));
+  showCloudNote();
   for (const input of document.querySelectorAll('.cloud-key-input')) {
     if (cloud === 'off' || input === document.activeElement) continue;
     input.value = cloudKey(cloud);
@@ -491,12 +557,16 @@ function showCloud() {
 
 // The sign at the top, the privacy words, and the family link need a working key.
 function showCloudOn() {
-  $('way').textContent = `${LANGUAGE[FROM]} → ${LANGUAGE[TO]}${cloudOn() ? ` · ${CLOUDS[cloud].name}` : ''}`;
+  $('way').textContent = `${LANGUAGE[FROM]} → ${LANGUAGE[TO]}${cloudOn() ? ` · ${CLOUDS[cloud].name}` : ''}${soundOn() ? tr(' + sound', ' + sonido') : ''}`;
+  $('way').classList.toggle('long', soundOn());
+  showSoundSwitch();
+  tellSound();
   $('share-row').hidden = !cloudOn();
   // The first screen asks for the key only while it is missing.
   $('welcome-key-group').hidden = cloud === 'off' || (cloudOn() && document.activeElement?.closest?.('#welcome-key-group') == null);
   $('pick-note').textContent = cloud === 'off'
     ? tr('On phone is free and private. Gemini and Claude are more accurate, with your own key.', 'En el móvil es gratis y privado. Gemini y Claude son más precisos, con tu propia clave.')
+    : soundOn() ? tr(`${CLOUDS[cloud].name} gets the text and the sound of each line, voices included. Change it in Settings.`, `${CLOUDS[cloud].name} recibe el texto y el sonido de cada frase, voces incluidas. Puedes cambiarlo en Ajustes.`)
     : cloudOn() ? tr(`${CLOUDS[cloud].name} translates the text of each line. Change it any time above the red button.`, `${CLOUDS[cloud].name} traduce el texto de cada frase. Puedes cambiarlo cuando quieras encima del botón rojo.`)
       : tr(`Paste your ${CLOUDS[cloud].name} key to use it.`, `Pega tu clave de ${CLOUDS[cloud].name} para usarlo.`);
   showMode();
@@ -893,11 +963,11 @@ function splitLine({ phrase, parts }) {
   if (!line || !lines.has(line.id)) return;
   follow(() => {
     let last = line;
-    const made = parts.map(({ phrase: part, text, begin, end }, i) => {
+    const made = parts.map(({ phrase: part, text, begin, end, sound }, i) => {
       const own = i ? newLine() : line;
       if (i) last.root.after(own.root);
       last = own;
-      Object.assign(own, { heard: true, raw: text, begin, end });
+      Object.assign(own, { heard: true, raw: text, begin, end, sound: soundOn() ? sound : null });
       own.en.textContent = tidyHeard(text);
       phrases.set(part, own);
       translateFinal(own, text);
@@ -935,6 +1005,12 @@ function showPerson({ phrase, voice, seconds }) {
 
 // A sentence that a pause cut in two, said by one person: put the second half
 // back on the first half's line and translate them together.
+function bothSounds(one, two) {
+  const both = new Float32Array(one.length + two.length);
+  both.set(one);
+  both.set(two, one.length);
+  return both;
+}
 const MOST_JOINED = 40; // words: more would not fit on screen as one subtitle
 function joinPrevious(line) {
   if (!line.raw || !lines.has(line.id)) return;
@@ -950,6 +1026,7 @@ function joinPrevious(line) {
   if (text.split(/\s+/).length > MOST_JOINED) return;
   before.raw = text;
   before.end = line.end;
+  before.sound = before.sound && line.sound ? bothSounds(before.sound, line.sound) : null; // half of it would mislead
   for (const [phrase, l] of phrases) if (l === line) phrases.set(phrase, before);
   follow(() => {
     removeLine(line);
@@ -1209,6 +1286,13 @@ function showMode() {
     : tr("Safari's speech recognition may send the sound to Apple.", 'El reconocimiento de voz de Safari puede enviar el sonido a Apple.');
   if (cloudOn()) {
     const { name, company } = CLOUDS[cloud];
+    if (soundOn()) {
+      const voices = tr(`The text and the sound of each line, with people's voices, go to ${company} for translation.`, `El texto y el sonido de cada frase, con las voces de las personas, van a ${company} para traducirlos.`);
+      $('private-title').textContent = tr(`Voices are sent to ${company}`, `Las voces se envían a ${company}`);
+      $('privacy').textContent = `${tr('Listening happens on this device.', 'La escucha se hace en este dispositivo.')} ${voices}`;
+      $('privacy-2').textContent = `${tr(`${name} is on, with sound, paid from your credit.`, `${name} está activado, con sonido, pagado con tu crédito.`)} ${voices}`;
+      return;
+    }
     $('private-title').textContent = tr(`${name} translation is on`, `Traducción con ${name} activada`);
     $('privacy').textContent = tr(`Listening happens on this device. The text of each line goes to ${company} for translation. ${sound}`, `La escucha se hace en este dispositivo. El texto de cada frase va a ${company} para traducirlo. ${sound}`);
     $('privacy-2').textContent = tr(`${name} is on: each line's text goes to ${company}, paid from your credit. ${sound}`, `${name} está activado: el texto de cada frase va a ${company}, pagado con tu crédito. ${sound}`);

@@ -37,6 +37,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outl
 #back { display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 8px 0 4px; color: var(--blue); font-size: 17px; }
 #back svg { width: 13px; height: 21px; }
 #way { position: absolute; left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: 600; color: var(--grey); white-space: nowrap; pointer-events: none; }
+#way.long { position: static; transform: none; margin: 0 4px 0 auto; font-size: min(15px, 3.7vw); } /* with "+ sound": beside Menu, not over it */
 .setup #top { display: none; }
 
 /* ---------- People to follow, at the top ---------- */
@@ -379,6 +380,10 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
   </div>
   <p class="note" id="cloud-result" role="status" hidden></p>
   <p class="note key-state" role="status" hidden></p>
+  <div id="sound-part" hidden>
+    <div class="group"><div class="row"><label for="send-sound" data-es="Enviar voces a Google">Send voices to Google</label><input id="send-sound" type="checkbox" role="switch" aria-describedby="sound-note"></div></div>
+    <p class="note" id="sound-note"></p>
+  </div>
   <p class="note" id="cloud-note"></p>
   <div class="group"><button id="clear" data-es="Borrar subtítulos">Clear subtitles</button></div>
   <div class="fine"><p id="privacy-2"></p><p class="version"></p></div>

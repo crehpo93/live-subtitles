@@ -1,6 +1,7 @@
 // Listens on the device itself: finds where someone is speaking, then writes
 // down what they said, in English or Spanish. Used as a Home Screen app, where
-// iPhones do not offer their own speech recognition. No audio leaves the device.
+// iPhones do not offer their own speech recognition. No audio leaves the device
+// from here; the page gets the sound of finished lines only when its switch is on.
 import { AutoModel, AutoProcessor, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
 import { loadParakeet, loadSpanish, otherLanguage } from './parakeet.js';
@@ -35,6 +36,7 @@ let voicesWanted = false;
 let spanish = false;                // listening for Spanish instead of English
 let ignoreOther = true;            // leave out speech in the other language
 let wroteOther = false;            // the latest writing was the other language
+let soundWanted = false;           // the page wants the sound of each finished line too
 let following = false;             // only some people are wanted: say who is speaking before what they say
 let unhurried = false;             // tests send all the sound at once, so being behind means nothing
 let voiceCost = 0;                 // how long describing a voice takes, per second of sound
@@ -115,6 +117,13 @@ function join(frames) {
   return all;
 }
 
+const soundOf = (frames) => (soundWanted ? join(frames) : null);
+
+// Hands any sound over to the page instead of copying it.
+function tellPage(item) {
+  postMessage(item, [item, ...(item.parts || [])].flatMap(({ sound }) => (sound ? [sound.buffer] : [])));
+}
+
 async function write(frames) {
   const began = performance.now();
   const sound = join(frames);
@@ -192,11 +201,11 @@ async function settle(count) {
   const text = enough ? ready ?? await write(said) : '';
   const ends = !enough ? [] : ready !== null ? guess.ends : wroteEnds;
   const number = ++phraseNumber;
-  const heard = { type: 'heard', final: true, text, phrase: number, begin, end };
+  const heard = { type: 'heard', final: true, text, phrase: number, begin, end, sound: text ? soundOf(said) : null };
   const known = text && voicesWanted && voices && voiced.length * FRAME >= RATE / 2;
   const whose = { number, text, said, likely, voiced, begin, ends };
   const news = known && following ? await whoseWords(whose, false) : [];
-  for (const item of [heard, ...news]) postMessage(item);
+  for (const item of [heard, ...news]) tellPage(item);
   if (known && !following) untold.push(whose);
   else if (text && !known) postMessage({ type: 'voice', phrase: number, voice: null, seconds: 0 });
 }
@@ -225,7 +234,7 @@ async function whoseWords(whose, late) {
     for (let i = 0; i < people.length; i++) again.push(await write(said.slice(cuts[i], cuts[i + 1])));
     const texts = divide(text, again);
     if (texts) {
-      const parts = texts.map((part, i) => ({ text: part, phrase: ++phraseNumber, begin: begin + (cuts[i] * FRAME) / RATE, end: begin + (cuts[i + 1] * FRAME) / RATE }));
+      const parts = texts.map((part, i) => ({ text: part, phrase: ++phraseNumber, begin: begin + (cuts[i] * FRAME) / RATE, end: begin + (cuts[i + 1] * FRAME) / RATE, sound: soundOf(said.slice(cuts[i], cuts[i + 1])) }));
       return [{ type: 'split', phrase: number, parts }, ...parts.map(({ phrase }, i) => tell(phrase, people[i].voice, length(people[i])))];
     }
   }
@@ -263,12 +272,12 @@ async function bySentence({ number, text, said, likely, voiced, begin, ends }) {
   if (!best) return null;
   const cut = quietest(likely, Math.max(1, best.at - 4), Math.min(said.length - 1, best.at + 4));
   const texts = [text.slice(0, marks[best.k]).trim(), text.slice(marks[best.k]).trim()];
-  const parts = texts.map((part, i) => ({ text: part, phrase: ++phraseNumber, begin: begin + ((i ? cut : 0) * FRAME) / RATE, end: begin + ((i ? said.length : cut) * FRAME) / RATE }));
+  const parts = texts.map((part, i) => ({ text: part, phrase: ++phraseNumber, begin: begin + ((i ? cut : 0) * FRAME) / RATE, end: begin + ((i ? said.length : cut) * FRAME) / RATE, sound: soundOf(i ? said.slice(cut) : said.slice(0, cut)) }));
   return [{ type: 'split', phrase: number, parts }, tell(parts[0].phrase, best.one, best.sizes[0]), tell(parts[1].phrase, best.two, best.sizes[1])];
 }
 
 async function tellVoices(whose, late) {
-  for (const item of await whoseWords(whose, late)) postMessage(item);
+  for (const item of await whoseWords(whose, late)) tellPage(item);
 }
 
 // Whose voice is it right now? Looks at the latest stretch of the phrase, and
@@ -380,6 +389,7 @@ onmessage = ({ data }) => {
     voicesWanted = data.voices;
     spanish = data.from === 'es';
     ignoreOther = data.ignoreOther !== false;
+    soundWanted = !!data.sound;
     unhurried = !!data.unhurried;
     load().catch((e) => postMessage({ type: 'load-error', message: String(e?.message || e) }));
   } else if (data.type === 'audio') {
@@ -391,6 +401,8 @@ onmessage = ({ data }) => {
     work().catch(failed);
   } else if (data.type === 'ignore-other') {
     ignoreOther = data.on;
+  } else if (data.type === 'sound') {
+    soundWanted = data.on;
   } else if (data.type === 'follow') {
     following = data.on;
   } else if (data.type === 'voices') {

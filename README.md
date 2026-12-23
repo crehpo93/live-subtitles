@@ -32,6 +32,10 @@ It is free: no account, no key and no paid service.
   (curro, pozal, zagal, cierzo).
 - **Spanish from Spain:** the translation is adjusted to how people speak in Spain
   (vosotros, "he ido", zumo), with a few words from Aragón.
+- **Gemini or Claude, optional:** off by default, with the person's own paid key. The text
+  of each finished line is sent for a better translation. For Gemini, a second switch, also
+  off by default, sends the sound of the line too, voices included, so it can correct
+  misheard words. If the sound fails, only the text is sent.
 
 ## Files
 
