@@ -7,7 +7,6 @@ import { WAYS, fetchWay } from './ways.js';
 import { pack, unpack, asText } from './conversation.js';
 import { Film } from './film.js';
 import { Steady } from './steady.js';
-import { canSpeak, speak, hush } from './aloud.js';
 
 const $ = (id) => document.getElementById(id);
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -172,7 +171,9 @@ function markNewest() {
 }
 // ---------- Film style: one short subtitle at a time ----------
 
-let filmOn = store.get('film', '0') === '1';
+// The normal way to see the subtitles while listening. When it is not listening,
+// the whole conversation is there to read back.
+let filmOn = store.get('film', '1') === '1';
 const film = new Film({
   hidden: (id) => !!lines.get(id)?.root.hidden,
   // About two lines of the screen, as in a film, but never tiny scraps.
@@ -192,15 +193,13 @@ const film = new Film({
   },
 });
 function toFilm(line, final) {
-  if (filmOn) film.update(line.id, line.es.textContent, final, performance.now());
+  if (filmOn && wanted) film.update(line.id, line.es.textContent, final, performance.now());
 }
 let filmTimer = null;
 function showFilm(on) {
   filmOn = on;
   $('film-style').checked = on;
-  document.body.classList.toggle('film', on);
   clearInterval(filmTimer);
-  film.clear();
   if (on) filmTimer = setInterval(() => film.tick(performance.now()), 100);
   showControls();
 }
@@ -208,9 +207,14 @@ function showFilm(on) {
 // screen. A tap anywhere brings them back for a moment.
 let controlsTimer = null;
 function showControls() {
+  const showing = filmOn && wanted;
+  if (showing !== document.body.classList.contains('film')) {
+    film.clear();
+    follow(() => document.body.classList.toggle('film', showing));
+  }
   document.body.classList.remove('quiet');
   clearTimeout(controlsTimer);
-  if (filmOn && wanted) controlsTimer = setTimeout(() => document.body.classList.add('quiet'), 4000);
+  if (showing) controlsTimer = setTimeout(() => document.body.classList.add('quiet'), 4000);
 }
 for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, (e) => {
   // The first tap only shows the buttons: it must not press one nobody could see.
@@ -249,7 +253,6 @@ function newLine(from = FROM, to = TO) {
   const es = document.createElement('p');
   es.className = 'es';
   es.lang = to;
-  es.onclick = () => readAloud(line);
   const en = document.createElement('p');
   en.className = 'en';
   en.lang = from;
@@ -927,7 +930,6 @@ function listenHere() {
       }
       if (pieces === 20) micTries = 0; // two seconds of sound: it is really back
       lastPiece = Date.now();
-      if (readingAloud) return; // it would hear itself
       showLevel(piece);
       ears.postMessage({ type: 'audio', piece }, [piece]);
     },
@@ -996,46 +998,7 @@ function tryListen() {
   }
 }
 
-// ---------- Reading a subtitle out loud ----------
-
-const ALOUD = 'read-aloud';
-let readingAloud = null; // the line being read
-function readAloud(line) {
-  if (!canSpeak || store.get(ALOUD, '0') !== '1') return;
-  if (getSelection?.()?.toString()) return; // selecting words, not tapping
-  readLine(line);
-}
-function readLine(line) {
-  const text = line.es.textContent.trim();
-  const again = line === readingAloud;
-  hush();
-  if (again || !text) return; // a second tap stops it
-  readingAloud = line;
-  line.root.classList.add('reading');
-  // Meanwhile do not listen, or it would translate its own voice.
-  if (wanted && OWN_EARS) ears?.postMessage({ type: 'finish' });
-  else if (recogniser) {
-    const r = recogniser;
-    recogniser = null;
-    segmenter.endSession();
-    try { r.abort(); } catch { /* already stopped */ }
-  }
-  if (wanted) say(tr('Reading aloud…', 'Leyendo en voz alta…'));
-  speak(text, line.to, () => {
-    line.root.classList.remove('reading');
-    // The room rings for a moment after the last word.
-    setTimeout(() => {
-      if (readingAloud !== line) return;
-      readingAloud = null;
-      if (!wanted) return;
-      if (OWN_EARS) { if (mic.running) say(tr('Listening…', 'Escuchando…')); }
-      else if (!recogniser && !document.hidden) tryListen();
-    }, 300);
-  });
-}
-
 function start() {
-  hush();
   wanted = true;
   quickEnds = 0;
   micWorked = false;
@@ -1083,7 +1046,7 @@ document.addEventListener('visibilitychange', () => {
     try { recogniser?.abort(); } catch { /* already stopped */ }
   } else {
     keepAwake(true);
-    if (!recogniser && (OWN_EARS || !readingAloud)) tryListen();
+    if (!recogniser) tryListen();
   }
 });
 
@@ -1549,18 +1512,6 @@ $('film-style').onchange = () => {
 };
 showFilm(filmOn);
 
-function showAloud(on) {
-  document.body.classList.toggle('can-read', on && canSpeak);
-  $('aloud').checked = on;
-  if (!on) hush();
-}
-$('aloud-row').hidden = !canSpeak;
-$('aloud').onchange = () => {
-  store.set(ALOUD, $('aloud').checked ? '1' : '0');
-  showAloud($('aloud').checked);
-};
-showAloud(store.get(ALOUD, '0') === '1');
-
 // Sends or copies what is on screen: people who are not being followed stay out.
 let shareTimer = null;
 $('share').onclick = async () => {
@@ -1587,7 +1538,6 @@ $('share').onclick = async () => {
 };
 
 $('clear').onclick = () => {
-  hush();
   for (const line of lines.values()) line.root.remove();
   lines.clear();
   film.clear();
@@ -1619,149 +1569,6 @@ for (const panel of document.querySelectorAll('dialog')) {
   });
 }
 
-function openTyping() {
-  $('typing').hidden = false;
-  $('type').setAttribute('aria-pressed', 'true');
-}
-$('type').onclick = () => {
-  if ($('typing').hidden) {
-    openTyping();
-    $('typed').focus();
-  } else {
-    $('typing').hidden = true;
-    $('type').setAttribute('aria-pressed', 'false');
-  }
-};
-// ---------- Replies: written in the reader's language, shown in the other ----------
-
-// The keyboard's own microphone works here too, so a reply can be spoken.
-let replying = store.get('typing', 'reply') === 'reply';
-function showTyping() {
-  for (const button of document.querySelectorAll('[data-typing]')) {
-    const back = button.dataset.typing === 'reply';
-    button.textContent = back ? `${LANGUAGE[TO]} → ${LANGUAGE[FROM]}` : `${LANGUAGE[FROM]} → ${LANGUAGE[TO]}`;
-    button.setAttribute('aria-checked', String(back === replying));
-    button.onclick = () => {
-      replying = back;
-      store.set('typing', back ? 'reply' : 'same');
-      showTyping();
-      $('typed').focus();
-    };
-  }
-  const written = replying ? TO : FROM;
-  $('typed').placeholder = replying ? tr(`Reply in ${language(TO)}`, `Responde en ${language(TO)}`) : tr(`Type ${language(FROM)}`, `Escribe en ${language(FROM)}`);
-  $('typed').setAttribute('aria-label', tr(`${language(written)} text to translate`, `Texto en ${language(written)} para traducir`));
-  $('typed').lang = written;
-}
-
-// The translator for the other way is only in memory while replies are being
-// written: a phone has little to spare.
-const REPLIER_REST = 120e3;
-let replier = null; // { worker, ready, waiting, timer }
-function getReplier() {
-  if (!replier) {
-    const mine = { worker: new Worker('./worker.js', { type: 'module' }), waiting: new Map(), timer: null };
-    mine.ready = new Promise((resolve, reject) => {
-      const fail = (message) => {
-        reject(Error(message));
-        for (const { reject: tell } of mine.waiting.values()) tell(Error(message));
-        if (replier === mine) dropReplier();
-      };
-      mine.worker.onerror = () => fail('the reply translator stopped');
-      mine.worker.onmessage = ({ data }) => {
-        if (data.type === 'worker-ready') mine.worker.postMessage({ type: 'load', from: TO, names: usedNames });
-        else if (data.type === 'ready') resolve();
-        else if (data.type === 'load-error') fail(data.message);
-        else if (data.type === 'translation' || data.type === 'failed') {
-          const asked = mine.waiting.get(data.line);
-          mine.waiting.delete(data.line);
-          if (data.type === 'translation') asked?.resolve(data.text);
-          else asked?.reject(Error(data.message));
-        }
-      };
-    });
-    mine.ready.catch(() => {}); // told to whoever asks for a translation
-    replier = mine;
-  }
-  clearTimeout(replier.timer);
-  replier.timer = setTimeout(dropReplier, REPLIER_REST);
-  return replier;
-}
-function dropReplier() {
-  clearTimeout(replier?.timer);
-  replier?.worker.terminate();
-  replier = null;
-}
-
-async function translateReply(line, text) {
-  if (cloudOn()) {
-    try {
-      const earlier = [...lines.values()].filter((l) => l !== line && !l.past && !l.root.classList.contains('live') && l.en.textContent.trim())
-        .slice(-EARLIER).map((l) => ({ who: whoSaid(l), text: l.en.textContent.trim() }));
-      const out = await cloudTranslate(cloud, cloudKey(cloud), { from: TO, to: FROM, text, who: 'someone', earlier });
-      if (out) return { text: out, by: CLOUDS[cloud].name };
-    } catch (e) { console.warn('Reply:', e?.kind, e?.message); } // the phone does it instead
-  }
-  if (otherWay !== null) throw Error('downloading'); // it is on its way: do not fetch it twice
-  const mine = getReplier();
-  await mine.ready;
-  return { text: await new Promise((resolve, reject) => {
-    mine.waiting.set(line.id, { resolve, reject });
-    mine.worker.postMessage({ type: 'translate', line: line.id, final: true, text });
-  }) };
-}
-
-let replyShown = null; // the line on the card
-async function reply(text) {
-  $('typed').blur(); // the keyboard would cover the card
-  const line = newLine(TO, FROM);
-  line.root.classList.add('reply');
-  line.en.textContent = text;
-  lines.set(line.id, line);
-  follow(() => { $('intro').hidden = true; $('lines').append(line.root); });
-  replyShown = line;
-  $('card-text').textContent = '…';
-  $('card-text').lang = FROM;
-  $('card-said').textContent = text;
-  $('card-said').lang = TO;
-  $('card-speak').hidden = !canSpeak;
-  $('card-speak').disabled = true;
-  if (!$('card').open) $('card').showModal();
-  try {
-    const { text: out, by } = await translateReply(line, text);
-    if (by) line.es.dataset.by = by;
-    follow(() => { line.es.textContent = out; line.root.classList.remove('live'); });
-    if (replyShown !== line) return;
-    $('card-text').textContent = out;
-    $('card-speak').disabled = false;
-  } catch (e) {
-    console.error('Reply:', e?.message || e);
-    removeLine(line);
-    if (replyShown !== line) return;
-    $('card').close();
-    $('typed').value ||= text; // nothing written is lost
-    if (e?.message === 'downloading') return say(tr('Replies work once the other way has downloaded. Try again in a moment.', 'Podrás responder cuando se descargue el otro sentido. Vuelve a intentarlo en un momento.'), true);
-    say(tr('The reply could not be translated. Check the internet and try again.', 'No se ha podido traducir la respuesta. Comprueba internet y vuelve a intentarlo.'), true);
-  }
-}
-$('card-speak').onclick = () => { if (replyShown) readLine(replyShown); };
-$('card-done').onclick = () => $('card').close();
-$('card').addEventListener('close', () => { replyShown = null; hush(); });
-$('typed').addEventListener('focus', () => { if (replying && translatorReady && !cloudOn() && otherWay === null) getReplier(); }); // so the first reply is quick
-
-$('typing').onsubmit = (e) => {
-  e.preventDefault();
-  const text = $('typed').value.trim();
-  if (!text) return;
-  if (!translatorReady) return say(tr('Load the translator first.', 'Primero carga el traductor.'), true);
-  $('typed').value = '';
-  if (replying) return reply(text);
-  // A line of its own: someone may be speaking, and their line stays theirs.
-  const line = addLine();
-  follow(() => { line.en.textContent = tidyHeard(text); });
-  translateFinal(line, text);
-};
-
 // ---------- Which way ----------
 
 const LANGUAGE = SPANISH ? { en: 'Inglés', es: 'Español' } : { en: 'English', es: 'Spanish' };
@@ -1782,7 +1589,6 @@ function showDirection() {
   $('intro-see').textContent = tr(`${language(TO)} subtitles will appear here.`, `Aquí saldrán los subtítulos en ${language(TO)}.`);
   $('english-label').textContent = tr(`Show ${language(FROM)}`, `Mostrar ${language(FROM)}`);
   $('ignore-other-label').textContent = tr(`Leave out ${language(TO)} speech`, `No mostrar lo que se diga en ${language(TO)}`);
-  showTyping();
   for (const button of document.querySelectorAll('button[data-ui]')) {
     button.setAttribute('aria-checked', String(button.dataset.ui === UI_LANGUAGE));
     button.onclick = () => {

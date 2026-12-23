@@ -7,7 +7,7 @@
 // The translator and the listener are big and are kept elsewhere, by the models.
 const COPY = 'app-copy';
 const LIBRARY = 'app-library';
-const FILES = ['./', 'app.js', 'aloud.js', 'cloud.js', 'conversation.js', 'ears.js', 'film.js', 'language-check.js', 'mic-worklet.js', 'mic.js', 'own-language.js',
+const FILES = ['./', 'app.js', 'cloud.js', 'conversation.js', 'ears.js', 'film.js', 'language-check.js', 'mic-worklet.js', 'mic.js', 'own-language.js',
   'parakeet-es-words.js', 'parakeet-words.js', 'parakeet.js', 'people.js', 'segmenter.js', 'slang.js', 'spain.js',
   'spanish.js', 'spanish-words.js', 'steady.js', 'translate.js', 'turns.js', 'ways.js', 'worker.js', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png'];
