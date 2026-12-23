@@ -3,7 +3,8 @@
 // iPhones do not offer their own speech recognition. No audio leaves the device.
 import { AutoModel, AutoProcessor, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
-import { loadParakeet, loadSpanish, otherLanguage } from './parakeet.js';
+import { loadParakeet, loadSpanish } from './parakeet.js';
+import { otherLanguage } from './own-language.js';
 import { turns, divide, alike } from './turns.js';
 
 env.allowLocalModels = false;
@@ -122,7 +123,7 @@ async function write(frames) {
   wroteEnds = writer.ends || [];
   // Someone speaking the other language: the listener would make up words in
   // its own, which only confuses. Leave it out, as if it were noise.
-  wroteOther = ignoreOther && otherLanguage(writer, sound.length / RATE);
+  wroteOther = ignoreOther && otherLanguage(writer, text, sound.length / RATE);
   liveCost = ((performance.now() - began) / 1000) * RATE;
   if (sound.length >= 2 * RATE) writeCost += (liveCost / sound.length - writeCost) * (writeCost ? 0.3 : 1);
   return /\p{L}/u.test(text) && !wroteOther ? text.trim() : '';
