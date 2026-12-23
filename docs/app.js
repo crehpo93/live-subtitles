@@ -6,6 +6,7 @@ import { CLOUDS, EARLIER, cloudTranslate, familyCode, readFamilyCode } from './c
 import { WAYS, fetchWay } from './ways.js';
 import { pack, unpack, asText } from './conversation.js';
 import { Film } from './film.js';
+import { Steady } from './steady.js';
 import { canSpeak, speak, hush } from './aloud.js';
 
 const $ = (id) => document.getElementById(id);
@@ -176,12 +177,16 @@ const film = new Film({
   hidden: (id) => !!lines.get(id)?.root.hidden,
   // About two lines of the screen, as in a film, but never tiny scraps.
   most: () => Math.max(42, Math.min(84, Math.floor((2 * $('film').clientWidth) / (size * 0.5)))),
+  pair: (a, b) => {
+    const [one, two] = [lines.get(a)?.person, lines.get(b)?.person];
+    return voicesOn && !!one && !!two && one !== two;
+  },
   show: (now) => {
     const line = now && lines.get(now.id);
-    const text = line ? now.text : '';
+    const text = !line ? '' : now.answer ? `– ${now.text}\n– ${now.answer}` : now.text;
     if ($('film-text').textContent !== text) $('film-text').textContent = text;
     $('film-text').lang = line?.to || TO;
-    const who = line && voicesOn && line.person ? names.get(line.person) || `${PERSON} ${line.person}` : '';
+    const who = line && !now.answer && voicesOn && line.person ? names.get(line.person) || `${PERSON} ${line.person}` : '';
     if ($('film-who').textContent !== who) $('film-who').textContent = who;
     $('film-who').style.color = who ? colourOf(line.person) : '';
   },
@@ -339,9 +344,10 @@ function showSpeaking(text, likely = false) {
   worker?.postMessage({ type: 'translate', line: line.id, final: false, likely, text });
 }
 
-function showSpoken(text) {
+function showSpoken(text, sound = null) {
   const line = lineFor(tidyHeard(text));
   current = null;
+  line.sound = sound;
   translateFinal(line, text);
   return line;
 }
@@ -351,6 +357,12 @@ function showSpoken(text) {
 function translateFinal(line, text) {
   worker?.postMessage({ type: 'translate', line: line.id, final: true, text });
   askCloud(line, text);
+  forgetSound(4); // the newest lines may still be joined or divided, and sent again
+}
+
+// The sound of a line is only ever in memory, and only while it may be needed.
+function forgetSound(keep = 0) {
+  for (const line of [...lines.values()].slice(0, keep ? -keep : undefined)) line.sound = null;
 }
 
 const segmenter = new Segmenter({ onLive: showSpeaking, onFinal: showSpoken });
@@ -371,7 +383,7 @@ function showHeard(data) {
     return showFocus();
   }
   if (data.text) {
-    const line = showSpoken(data.text);
+    const line = showSpoken(data.text, soundOn() ? data.sound : null);
     Object.assign(line, { heard: true, raw: data.text, begin: data.begin, end: data.end });
     phrases.set(data.phrase, line);
     return showFocus();
@@ -423,7 +435,7 @@ function loadModel(file, name, whenReady, onMessage = showHeard) {
   const model = new Worker(file, { type: 'module' });
   model.onerror = () => translatorFailed();
   model.onmessage = ({ data }) => {
-    if (data.type === 'worker-ready') model.postMessage({ type: 'load', from: FROM, voices: voicesOn, names: usedNames, ignoreOther: store.get('ignore-other', '1') === '1' });
+    if (data.type === 'worker-ready') model.postMessage({ type: 'load', from: FROM, voices: voicesOn, names: usedNames, ignoreOther: store.get('ignore-other', '1') === '1', sound: soundOn() });
     else if (data.type === 'progress') {
       loaded[name] = data.loaded;
       showProgress();
@@ -521,7 +533,7 @@ function showTranslation(data) {
   if (!data.final && !line.root.classList.contains('live')) return;
   follow(() => {
     delete line.es.dataset.by; // the phone's words, not the cloud's
-    line.es.textContent = data.text;
+    line.es.textContent = data.final ? data.text : (line.steady ??= new Steady()).next(data.text);
     if (data.final) line.root.classList.remove('live');
     toFilm(line, data.final);
   });
@@ -533,6 +545,16 @@ let cloud = CLOUDS[store.get('cloud', 'off')] ? store.get('cloud', 'off') : 'off
 const cloudKey = (which) => store.get(`cloud-key-${which}`, '');
 const cloudOn = () => cloud !== 'off' && !!cloudKey(cloud);
 let cloudProblem = '';
+
+// Sending the sound too: a switch of its own, off until someone turns it on, and
+// never part of a family link. Only Gemini can hear, and only when the page does
+// the listening is there any sound to send.
+let soundWanted = OWN_EARS && store.get('send-sound', '0') === '1';
+const canSendSound = () => cloudOn() && !!CLOUDS[cloud].hears;
+const soundOn = () => soundWanted && OWN_EARS && canSendSound();
+const SOUND_REST = 60e3;  // after two failures in a row, only text for this long
+let soundTroubles = 0;
+let soundRestUntil = 0;
 
 function whoSaid(line) {
   if (!line.person) return 'someone';
@@ -550,14 +572,18 @@ async function askCloud(line, text) {
     const said = l.en.textContent.trim();
     if (said && !l.root.classList.contains('live')) earlier.push({ who: whoSaid(l), text: said });
   }
+  const sound = soundOn() && Date.now() >= soundRestUntil ? line.sound : null;
+  let soundTrouble = null;
   try {
     const out = await cloudTranslate(which, cloudKey(which), {
       from: FROM, to: TO, text: tidyHeard(text), who: whoSaid(line), earlier: earlier.slice(-EARLIER),
+      sound, onSoundTrouble: (e) => { soundTrouble = e; },
     });
     if (cloudProblem) {
       cloudProblem = '';
       say(wanted ? tr('Listening…', 'Escuchando…') : readyText());
     }
+    if (sound) countSoundTrouble(soundTrouble);
     if (out && keyState.ok !== true) setKeyState(which, true, tr(`The ${CLOUDS[which].name} key works.`, `La clave de ${CLOUDS[which].name} funciona.`));
     if (!out || line.asked !== ask || !lines.has(line.id) || cloud !== which) return;
     line.cloud = ask;
@@ -571,6 +597,18 @@ async function askCloud(line, text) {
     showCloudProblem(e, CLOUDS[which].name);
     if (e?.kind === 'key' || e?.kind === 'credit') setKeyState(which, false, (CLOUD_PROBLEM[e.kind])(CLOUDS[which].name));
   }
+}
+
+// The text got through but the sound did not. Trying it on every line would hold
+// each one up, so after two in a row the sound rests for a while.
+function countSoundTrouble(e) {
+  if (!e) { soundTroubles = 0; return; }
+  console.warn('Sound for Gemini:', e.kind, e.message);
+  if (++soundTroubles < 2 || !soundOn()) return;
+  soundTroubles = 0;
+  soundRestUntil = Date.now() + SOUND_REST;
+  cloudProblem = tr('The sound is not getting through to Google. Sending only the text for a minute.', 'El sonido no llega a Google. Durante un minuto se envía solo el texto.');
+  say(cloudProblem, true);
 }
 
 const CLOUD_PROBLEM = {
@@ -599,12 +637,45 @@ const CLOUD_NOTE = {
     'Cada frase terminada, y las 8 anteriores, se envía como texto a Anthropic. Nunca el sonido. Anthropic no entrena con ello y lo guarda 30 días. Unos 2 a 4 céntimos de dólar por hora, de tu propio crédito.'),
 };
 
+// Instead of the Gemini note above, while the sound is sent too.
+const SOUND_NOTE = tr('Each finished line is sent to Google as text and as sound, with the voices in it, plus the text of the 8 lines before it. Google does not train on it and keeps it up to 55 days. About 16 US cents an hour, from your own credit.',
+  'Cada frase terminada se envía a Google como texto y como sonido, con las voces que haya, además del texto de las 8 anteriores. Google no entrena con ello y lo guarda hasta 55 días. Unos 16 céntimos de dólar por hora, de tu propio crédito.');
+
+function showSoundSwitch() {
+  $('sound-part').hidden = !canSendSound();
+  $('send-sound').checked = soundOn();
+  $('send-sound').disabled = !OWN_EARS;
+  $('sound-note').textContent = OWN_EARS
+    ? tr('Off unless you turn it on. When on, the voices of everyone the app hears go to Google, not only their words, so tell people first. Gemini can then correct words the phone misheard. Its answer takes a little longer. If the sound does not get through, only the text is sent.',
+      'Desactivado si no lo activas. Al activarlo, las voces de todas las personas que oiga la app van a Google, no solo sus palabras, así que avísales antes. Así Gemini puede corregir palabras que el móvil ha oído mal. Su respuesta tarda un poco más. Si el sonido no llega, se envía solo el texto.')
+    : tr('To use this, open the app from the Home Screen or turn on Names: in a Safari tab, the app does not get the sound.',
+      'Para usarlo, abre la app desde la pantalla de inicio o activa Nombres: en una pestaña de Safari, la app no recibe el sonido.');
+}
+
+// The listener hands over sound only while it is wanted.
+function tellSound() {
+  if (!soundOn()) forgetSound();
+  soundTroubles = soundRestUntil = 0;
+  ears?.postMessage({ type: 'sound', on: soundOn() });
+}
+
+$('send-sound').onchange = () => {
+  soundWanted = $('send-sound').checked;
+  store.set('send-sound', soundWanted ? '1' : '0');
+  showCloudNote();
+  showCloudOn();
+};
+
+function showCloudNote() {
+  $('cloud-note').textContent = (soundOn() ? SOUND_NOTE : CLOUD_NOTE[cloud]) + (cloud === 'off' ? '' : tr(' The key stays on this phone. The on-phone translation shows first, and stays if the cloud is slow or offline.', ' La clave se queda en este móvil. Primero sale la traducción del móvil, y se queda si la nube tarda o no hay conexión.'));
+}
+
 function showCloud() {
   for (const button of document.querySelectorAll('.clouds button')) {
     button.setAttribute('aria-checked', String(button.dataset.cloud === cloud));
   }
   $('key-group').hidden = cloud === 'off';
-  $('cloud-note').textContent = CLOUD_NOTE[cloud] + (cloud === 'off' ? '' : tr(' The key stays on this phone. The on-phone translation shows first, and stays if the cloud is slow or offline.', ' La clave se queda en este móvil. Primero sale la traducción del móvil, y se queda si la nube tarda o no hay conexión.'));
+  showCloudNote();
   for (const input of document.querySelectorAll('.cloud-key-input')) {
     if (cloud === 'off' || input === document.activeElement) continue;
     input.value = cloudKey(cloud);
@@ -618,12 +689,16 @@ function showCloud() {
 
 // The sign at the top, the privacy words, and the family link need a working key.
 function showCloudOn() {
-  $('way').textContent = `${LANGUAGE[FROM]} → ${LANGUAGE[TO]}${cloudOn() ? ` · ${CLOUDS[cloud].name}` : ''}`;
+  $('way').textContent = `${LANGUAGE[FROM]} → ${LANGUAGE[TO]}${cloudOn() ? ` · ${CLOUDS[cloud].name}` : ''}${soundOn() ? tr(' + sound', ' + sonido') : ''}`;
+  $('way').classList.toggle('long', soundOn());
+  showSoundSwitch();
+  tellSound();
   $('share-row').hidden = !cloudOn();
   // The first screen asks for the key only while it is missing.
   $('welcome-key-group').hidden = cloud === 'off' || (cloudOn() && document.activeElement?.closest?.('#welcome-key-group') == null);
   $('pick-note').textContent = cloud === 'off'
     ? tr('On phone is free and private. Gemini and Claude are more accurate, with your own key.', 'En el móvil es gratis y privado. Gemini y Claude son más precisos, con tu propia clave.')
+    : soundOn() ? tr(`${CLOUDS[cloud].name} gets the text and the sound of each line, voices included. Change it in Settings.`, `${CLOUDS[cloud].name} recibe el texto y el sonido de cada frase, voces incluidas. Puedes cambiarlo en Ajustes.`)
     : cloudOn() ? tr(`${CLOUDS[cloud].name} translates the text of each line. Change it any time above the red button.`, `${CLOUDS[cloud].name} traduce el texto de cada frase. Puedes cambiarlo cuando quieras encima del botón rojo.`)
       : tr(`Paste your ${CLOUDS[cloud].name} key to use it.`, `Pega tu clave de ${CLOUDS[cloud].name} para usarlo.`);
   showMode();
@@ -928,6 +1003,9 @@ let readingAloud = null; // the line being read
 function readAloud(line) {
   if (!canSpeak || store.get(ALOUD, '0') !== '1') return;
   if (getSelection?.()?.toString()) return; // selecting words, not tapping
+  readLine(line);
+}
+function readLine(line) {
   const text = line.es.textContent.trim();
   const again = line === readingAloud;
   hush();
@@ -1077,11 +1155,11 @@ function splitLine({ phrase, parts }) {
   if (!line || !lines.has(line.id)) return;
   follow(() => {
     let last = line;
-    const made = parts.map(({ phrase: part, text, begin, end }, i) => {
+    const made = parts.map(({ phrase: part, text, begin, end, sound }, i) => {
       const own = i ? newLine() : line;
       if (i) last.root.after(own.root);
       last = own;
-      Object.assign(own, { heard: true, raw: text, begin, end });
+      Object.assign(own, { heard: true, raw: text, begin, end, sound: soundOn() ? sound : null });
       own.en.textContent = tidyHeard(text);
       phrases.set(part, own);
       translateFinal(own, text);
@@ -1122,6 +1200,12 @@ function showPerson({ phrase, voice, seconds }) {
 
 // A sentence that a pause cut in two, said by one person: put the second half
 // back on the first half's line and translate them together.
+function bothSounds(one, two) {
+  const both = new Float32Array(one.length + two.length);
+  both.set(one);
+  both.set(two, one.length);
+  return both;
+}
 const MOST_JOINED = 40; // words: more would not fit on screen as one subtitle
 function joinPrevious(line) {
   if (!line.raw || !lines.has(line.id)) return;
@@ -1138,6 +1222,7 @@ function joinPrevious(line) {
   before.raw = text;
   before.end = line.end;
   film.join(before.id, line.id, before.es.textContent.length, performance.now());
+  before.sound = before.sound && line.sound ? bothSounds(before.sound, line.sound) : null; // half of it would mislead
   for (const [phrase, l] of phrases) if (l === line) phrases.set(phrase, before);
   follow(() => {
     removeLine(line);
@@ -1398,6 +1483,13 @@ function showMode() {
     : tr("Safari's speech recognition may send the sound to Apple.", 'El reconocimiento de voz de Safari puede enviar el sonido a Apple.');
   if (cloudOn()) {
     const { name, company } = CLOUDS[cloud];
+    if (soundOn()) {
+      const voices = tr(`The text and the sound of each line, with people's voices, go to ${company} for translation.`, `El texto y el sonido de cada frase, con las voces de las personas, van a ${company} para traducirlos.`);
+      $('private-title').textContent = tr(`Voices are sent to ${company}`, `Las voces se envían a ${company}`);
+      $('privacy').textContent = `${tr('Listening happens on this device.', 'La escucha se hace en este dispositivo.')} ${voices}`;
+      $('privacy-2').textContent = `${tr(`${name} is on, with sound, paid from your credit.`, `${name} está activado, con sonido, pagado con tu crédito.`)} ${voices}`;
+      return;
+    }
     $('private-title').textContent = tr(`${name} translation is on`, `Traducción con ${name} activada`);
     $('privacy').textContent = tr(`Listening happens on this device. The text of each line goes to ${company} for translation. ${sound}`, `La escucha se hace en este dispositivo. El texto de cada frase va a ${company} para traducirlo. ${sound}`);
     $('privacy-2').textContent = tr(`${name} is on: each line's text goes to ${company}, paid from your credit. ${sound}`, `${name} está activado: el texto de cada frase va a ${company}, pagado con tu crédito. ${sound}`);
@@ -1540,12 +1632,130 @@ $('type').onclick = () => {
     $('type').setAttribute('aria-pressed', 'false');
   }
 };
+// ---------- Replies: written in the reader's language, shown in the other ----------
+
+// The keyboard's own microphone works here too, so a reply can be spoken.
+let replying = store.get('typing', 'reply') === 'reply';
+function showTyping() {
+  for (const button of document.querySelectorAll('[data-typing]')) {
+    const back = button.dataset.typing === 'reply';
+    button.textContent = back ? `${LANGUAGE[TO]} → ${LANGUAGE[FROM]}` : `${LANGUAGE[FROM]} → ${LANGUAGE[TO]}`;
+    button.setAttribute('aria-checked', String(back === replying));
+    button.onclick = () => {
+      replying = back;
+      store.set('typing', back ? 'reply' : 'same');
+      showTyping();
+      $('typed').focus();
+    };
+  }
+  const written = replying ? TO : FROM;
+  $('typed').placeholder = replying ? tr(`Reply in ${language(TO)}`, `Responde en ${language(TO)}`) : tr(`Type ${language(FROM)}`, `Escribe en ${language(FROM)}`);
+  $('typed').setAttribute('aria-label', tr(`${language(written)} text to translate`, `Texto en ${language(written)} para traducir`));
+  $('typed').lang = written;
+}
+
+// The translator for the other way is only in memory while replies are being
+// written: a phone has little to spare.
+const REPLIER_REST = 120e3;
+let replier = null; // { worker, ready, waiting, timer }
+function getReplier() {
+  if (!replier) {
+    const mine = { worker: new Worker('./worker.js', { type: 'module' }), waiting: new Map(), timer: null };
+    mine.ready = new Promise((resolve, reject) => {
+      const fail = (message) => {
+        reject(Error(message));
+        for (const { reject: tell } of mine.waiting.values()) tell(Error(message));
+        if (replier === mine) dropReplier();
+      };
+      mine.worker.onerror = () => fail('the reply translator stopped');
+      mine.worker.onmessage = ({ data }) => {
+        if (data.type === 'worker-ready') mine.worker.postMessage({ type: 'load', from: TO, names: usedNames });
+        else if (data.type === 'ready') resolve();
+        else if (data.type === 'load-error') fail(data.message);
+        else if (data.type === 'translation' || data.type === 'failed') {
+          const asked = mine.waiting.get(data.line);
+          mine.waiting.delete(data.line);
+          if (data.type === 'translation') asked?.resolve(data.text);
+          else asked?.reject(Error(data.message));
+        }
+      };
+    });
+    mine.ready.catch(() => {}); // told to whoever asks for a translation
+    replier = mine;
+  }
+  clearTimeout(replier.timer);
+  replier.timer = setTimeout(dropReplier, REPLIER_REST);
+  return replier;
+}
+function dropReplier() {
+  clearTimeout(replier?.timer);
+  replier?.worker.terminate();
+  replier = null;
+}
+
+async function translateReply(line, text) {
+  if (cloudOn()) {
+    try {
+      const earlier = [...lines.values()].filter((l) => l !== line && !l.past && !l.root.classList.contains('live') && l.en.textContent.trim())
+        .slice(-EARLIER).map((l) => ({ who: whoSaid(l), text: l.en.textContent.trim() }));
+      const out = await cloudTranslate(cloud, cloudKey(cloud), { from: TO, to: FROM, text, who: 'someone', earlier });
+      if (out) return { text: out, by: CLOUDS[cloud].name };
+    } catch (e) { console.warn('Reply:', e?.kind, e?.message); } // the phone does it instead
+  }
+  if (otherWay !== null) throw Error('downloading'); // it is on its way: do not fetch it twice
+  const mine = getReplier();
+  await mine.ready;
+  return { text: await new Promise((resolve, reject) => {
+    mine.waiting.set(line.id, { resolve, reject });
+    mine.worker.postMessage({ type: 'translate', line: line.id, final: true, text });
+  }) };
+}
+
+let replyShown = null; // the line on the card
+async function reply(text) {
+  $('typed').blur(); // the keyboard would cover the card
+  const line = newLine(TO, FROM);
+  line.root.classList.add('reply');
+  line.en.textContent = text;
+  lines.set(line.id, line);
+  follow(() => { $('intro').hidden = true; $('lines').append(line.root); });
+  replyShown = line;
+  $('card-text').textContent = '…';
+  $('card-text').lang = FROM;
+  $('card-said').textContent = text;
+  $('card-said').lang = TO;
+  $('card-speak').hidden = !canSpeak;
+  $('card-speak').disabled = true;
+  if (!$('card').open) $('card').showModal();
+  try {
+    const { text: out, by } = await translateReply(line, text);
+    if (by) line.es.dataset.by = by;
+    follow(() => { line.es.textContent = out; line.root.classList.remove('live'); });
+    if (replyShown !== line) return;
+    $('card-text').textContent = out;
+    $('card-speak').disabled = false;
+  } catch (e) {
+    console.error('Reply:', e?.message || e);
+    removeLine(line);
+    if (replyShown !== line) return;
+    $('card').close();
+    $('typed').value ||= text; // nothing written is lost
+    if (e?.message === 'downloading') return say(tr('Replies work once the other way has downloaded. Try again in a moment.', 'Podrás responder cuando se descargue el otro sentido. Vuelve a intentarlo en un momento.'), true);
+    say(tr('The reply could not be translated. Check the internet and try again.', 'No se ha podido traducir la respuesta. Comprueba internet y vuelve a intentarlo.'), true);
+  }
+}
+$('card-speak').onclick = () => { if (replyShown) readLine(replyShown); };
+$('card-done').onclick = () => $('card').close();
+$('card').addEventListener('close', () => { replyShown = null; hush(); });
+$('typed').addEventListener('focus', () => { if (replying && translatorReady && !cloudOn() && otherWay === null) getReplier(); }); // so the first reply is quick
+
 $('typing').onsubmit = (e) => {
   e.preventDefault();
   const text = $('typed').value.trim();
   if (!text) return;
   if (!translatorReady) return say(tr('Load the translator first.', 'Primero carga el traductor.'), true);
   $('typed').value = '';
+  if (replying) return reply(text);
   // A line of its own: someone may be speaking, and their line stays theirs.
   const line = addLine();
   follow(() => { line.en.textContent = tidyHeard(text); });
@@ -1572,9 +1782,7 @@ function showDirection() {
   $('intro-see').textContent = tr(`${language(TO)} subtitles will appear here.`, `Aquí saldrán los subtítulos en ${language(TO)}.`);
   $('english-label').textContent = tr(`Show ${language(FROM)}`, `Mostrar ${language(FROM)}`);
   $('ignore-other-label').textContent = tr(`Leave out ${language(TO)} speech`, `No mostrar lo que se diga en ${language(TO)}`);
-  $('typed').placeholder = tr(`Type ${language(FROM)}`, `Escribe en ${language(FROM)}`);
-  $('typed').setAttribute('aria-label', tr(`${language(FROM)} text to translate`, `Texto en ${language(FROM)} para traducir`));
-  $('typed').lang = FROM;
+  showTyping();
   for (const button of document.querySelectorAll('button[data-ui]')) {
     button.setAttribute('aria-checked', String(button.dataset.ui === UI_LANGUAGE));
     button.onclick = () => {

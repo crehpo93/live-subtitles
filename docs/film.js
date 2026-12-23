@@ -2,7 +2,7 @@
 // Live speech makes that harder than in a film, because the words are still
 // changing. So a sentence being spoken shows its latest piece as it grows, and
 // when people talk faster than anyone reads, pieces stay up for less time but
-// none is left out.
+// none is left out. A short remark and the answer to it share the screen.
 
 const COMMON = 60;      // ms per letter: about 17 letters a second, as film subtitles are made for
 const HURRIED = 40;     // when more is waiting
@@ -43,9 +43,12 @@ export class Film {
   #most;
   #hidden;
   #show;
+  #pair;
 
-  // show({ id, text } or null); hidden(id): is this line left out right now?
-  constructor({ show, hidden = () => false, most = () => 84 }) {
+  // show({ id, text, answer } or null); hidden(id): is this line left out right now?
+  // pair(a, b): were these two lines said by two different people?
+  constructor({ show, hidden = () => false, most = () => 84, pair = () => false }) {
+    this.#pair = pair;
     this.#show = show;
     this.#hidden = hidden;
     this.#most = most;
@@ -71,6 +74,7 @@ export class Film {
 
   remove(id, now) {
     this.#queue = this.#queue.filter((i) => i.id !== id);
+    for (const item of this.#queue) if (item.answer?.id === id) item.answer = null;
     this.tick(now);
   }
 
@@ -95,15 +99,25 @@ export class Film {
     this.#show(null);
   }
 
+  // A quick answer joins the remark still on screen, if both are short.
+  #findAnswer(item) {
+    if (item.answer || !item.final || item.at !== item.pieces.length - 1) return;
+    const next = this.#queue.slice(this.#queue.indexOf(item) + 1).find((i) => !this.#hidden(i.id));
+    const short = (text) => text.length <= this.#most() / 2;
+    if (next?.final && next.pieces.length === 1 && short(item.pieces[item.at]) && short(next.text) && this.#pair(item.id, next.id)) item.answer = next;
+  }
+
   // Call often: moves on when the piece on screen has been there long enough.
   tick(now) {
     this.#queue = this.#queue.filter((i) => !(this.#hidden(i.id) && i.final && now - i.added > HIDDEN_WAIT));
     for (;;) {
       const item = this.#queue.find((i) => !this.#hidden(i.id));
       if (!item) return this.#put(null, now);
-      const text = item.pieces[item.at];
+      this.#findAnswer(item);
+      const { answer } = item;
+      const text = item.pieces[item.at] + (answer ? ` ${answer.text}` : '');
       this.#put(item, now);
-      const waiting = this.#queue.reduce((sum, i) => sum + (this.#hidden(i.id) ? 0 : i === item ? i.pieces.slice(i.at + 1).join(' ').length : i.text.length), 0);
+      const waiting = this.#queue.reduce((sum, i) => sum + (this.#hidden(i.id) || i === answer ? 0 : i === item ? i.pieces.slice(i.at + 1).join(' ').length : i.text.length), 0);
       const hurry = waiting > this.#most();
       const enough = Math.max(hurry ? SHORTEST_HURRIED : SHORTEST, text.length * (hurry ? HURRIED : COMMON));
       const last = item.at === item.pieces.length - 1;
@@ -111,8 +125,10 @@ export class Film {
       if (now - this.#since < enough + (last && !waiting ? LINGER : 0)) return;
       if (!last) item.at++;
       else {
-        this.#queue.splice(this.#queue.indexOf(item), 1);
-        this.#gone.add(item.id);
+        for (const done of answer ? [item, answer] : [item]) {
+          this.#queue.splice(this.#queue.indexOf(done), 1);
+          this.#gone.add(done.id);
+        }
       }
     }
   }
@@ -123,6 +139,6 @@ export class Film {
       this.#on = on;
       this.#since = now;
     }
-    this.#show(item && { id: item.id, text: item.pieces[item.at] });
+    this.#show(item && { id: item.id, text: item.pieces[item.at], answer: item.answer?.text });
   }
 }

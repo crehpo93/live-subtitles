@@ -6,7 +6,7 @@ import { Film, pieces } from '../docs/film.js';
 function screen(options = {}) {
   const seen = []; // [when, text]
   let clock = 0;
-  const film = new Film({ show: (s) => { const t = s?.text ?? ''; if ((seen.at(-1)?.[1] ?? '') !== t) seen.push([clock, t]); }, ...options });
+  const film = new Film({ show: (s) => { const t = s?.answer ? `${s.text} / ${s.answer}` : s?.text ?? ''; if ((seen.at(-1)?.[1] ?? '') !== t) seen.push([clock, t]); }, ...options });
   return {
     film, seen, texts: () => seen.map(([, t]) => t).filter(Boolean),
     say: (id, text, final = true) => film.update(id, text, final, clock),
@@ -88,4 +88,19 @@ test('a removed line leaves the screen', () => {
   s.say(1, 'Ruido', false);
   s.film.remove(1, 0);
   assert.equal(s.seen.at(-1)[1], '');
+});
+
+test('a quick answer from someone else shares the screen', () => {
+  const s = screen({ pair: (a, b) => a % 2 !== b % 2 });
+  s.say(1, '¿Vienes?');
+  s.wait(600);
+  s.say(2, 'Sí, voy.');
+  s.wait(1500);
+  assert.deepEqual(s.texts(), ['¿Vienes?', '¿Vienes? / Sí, voy.']);
+  s.wait(3000);
+  assert.equal(s.seen.at(-1)[1], '');
+  s.say(3, 'Vale.');
+  s.say(5, 'Pues vamos.'); // the same person: one after the other
+  s.wait(8000);
+  assert.deepEqual(s.texts().slice(2), ['Vale.', 'Pues vamos.']);
 });
