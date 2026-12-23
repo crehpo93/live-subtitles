@@ -40,6 +40,7 @@ It is free: no account, no key and no paid service.
 - `docs/listener-es-1/`: the Spanish listener, kept the same way
 - `docs/slang.js`: slang and idioms, the place to fix a phrase that translates badly
 - `docs/spanish.js`: the same for Spanish to English
+- `docs/own-language.js`: leaves out speech in the other language; see `docs/language-check.md`
 - `docs/spain.js`: Spanish from Spain; the Aragón words are in their own list
 - `dev/`: tests and a local test server
 
