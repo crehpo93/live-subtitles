@@ -25,13 +25,13 @@ export function instructions(from, to, withSound = false) {
   return [
     `You write live subtitles. People in a family are talking in ${LANGUAGE[from]}; translate into ${style}`,
     'The text comes from speech recognition, so question marks and commas are often missing and some words may be misheard.',
-    ...(withSound ? ['You also get the sound of the new line. Listen to it and compare it with the text: where the text misheard a word, translate what was really said. Where the sound is unclear, trust the text. Translate everything that is said in the new line, not only the first sentence.'] : []),
+    ...(withSound ? [`You also get the sound of the new line. Listen to it first and write in "heard" exactly what is said, in ${LANGUAGE[from]}; the text is only the phone's guess, so do not copy its mistakes, and use it only where the sound is unclear. Then write in "translation" the translation of what you heard into ${LANGUAGE[to]}.`] : []),
     'Use the earlier lines to understand who and what is meant, and quietly fix obvious mishearings. If unsure, translate what was heard.',
     'Write normal punctuation. If the line is a question, keep it a question, with a question mark; tag questions too ("isn\'t it?", "¿no?").',
     "Take care with British ways of saying ages and times: \"turning eight\" means having an eighth birthday (in Spanish \"cumple ocho\", never \"hace ocho años\"), \"half seven\" means 7:30.",
     "Keep people's names exactly as said, and keep amounts and money as said (euros stay euros, pounds stay pounds).",
     'Keep the tone, and keep it as mild as the speaker: children may be reading. Mild words stay mild (Blimey: Vaya or Madre mía; ¡Mentira!: Liar or That\'s not true); never write hostia, joder, coño, bullshit or similar unless the speaker said a swear word.',
-    'Translate only the new line: never answer it, never add other lines. Reply with the translation and nothing else: no quotes, no notes.',
+    `Translate only the new line: never answer it, never add other lines. ${withSound ? 'Put nothing else in the translation' : 'Reply with the translation and nothing else'}: no quotes, no notes.`,
   ].join(' ');
 }
 
@@ -76,6 +76,18 @@ export function usable(answer, text) {
   // "turning eight" is a birthday, not "eight years ago"
   if (/\bturn(?:s|ing)\s+\w+/i.test(text)) return out.replace(/\bhace (\w+) años\b/, 'cumple $1 años');
   return out;
+}
+
+// Given the sound, Gemini sometimes writes down what it heard instead of
+// translating it. Everyday little words show which language an answer is in.
+const LITTLE = {
+  es: new Set('el la los las un una de del que y en es está por con para se te lo le mi tu su muy pero si sí como cuando ya al'.split(' ')),
+  en: new Set("the a an of to and in is are it it's i i'm you he she we they my your for with on at that this do have what not".split(' ')),
+};
+export function untranslated(out, from, to) {
+  const words = out.toLowerCase().replace(/’/g, "'").split(/[^\p{L}']+/u);
+  const count = (language) => words.filter((w) => LITTLE[language].has(w)).length;
+  return count(from) >= 2 && count(to) === 0;
 }
 
 // A family link carries the engine to start with and every key after
@@ -127,6 +139,18 @@ async function post(url, headers, body, signal) {
   return JSON.parse(answer);
 }
 
+// With the sound, Gemini writes down what it hears before translating it. In the
+// tests, asked for the translation alone, it mostly followed the phone's mistakes.
+const HEARD_FIRST = {
+  responseMimeType: 'application/json',
+  responseSchema: {
+    type: 'OBJECT',
+    properties: { heard: { type: 'STRING' }, translation: { type: 'STRING' } },
+    required: ['heard', 'translation'],
+    propertyOrdering: ['heard', 'translation'],
+  },
+};
+
 const ASK = {
   async gemini(key, request, signal) {
     const answer = await post(`https://generativelanguage.googleapis.com/v1beta/models/${CLOUDS.gemini.model}:generateContent`, { 'x-goog-api-key': key }, {
@@ -135,10 +159,11 @@ const ASK = {
         { text: prompt(request) },
         ...(request.sound ? [{ inlineData: { mimeType: 'audio/wav', data: wavText(request.sound) } }] : []),
       ] }],
-      generationConfig: { maxOutputTokens: 300 },
+      generationConfig: { maxOutputTokens: 300, ...(request.sound ? HEARD_FIRST : {}) },
     }, signal);
     const parts = answer.candidates?.[0]?.content?.parts ?? [];
-    return parts.filter((p) => !p.thought).map((p) => p.text).join('');
+    const out = parts.filter((p) => !p.thought).map((p) => p.text).join('');
+    return request.sound ? JSON.parse(out).translation : out;
   },
   async claude(key, request, signal) {
     const answer = await post('https://api.anthropic.com/v1/messages', {
@@ -179,7 +204,7 @@ export async function cloudTranslate(cloud, key, { sound, onSoundTrouble, ...req
   if (sound?.length && CLOUDS[cloud].hears) {
     try {
       const out = await askOnce(cloud, key, { ...request, sound }, SOUND_WAIT);
-      if (out) return out;
+      if (out && !untranslated(out, request.from, request.to)) return out;
       onSoundTrouble?.(new CloudTrouble('other', 'no usable answer'));
     } catch (e) {
       if (e?.kind === 'key') throw e; // the text would be turned away too
