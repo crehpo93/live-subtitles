@@ -4,6 +4,9 @@ import { Microphone } from './mic.js';
 import { tidySpanish } from './spanish.js';
 import { CLOUDS, EARLIER, cloudTranslate, familyCode, readFamilyCode } from './cloud.js';
 import { WAYS, fetchWay } from './ways.js';
+import { pack, unpack, asText } from './conversation.js';
+import { Film } from './film.js';
+import { canSpeak, speak, hush } from './aloud.js';
 
 const $ = (id) => document.getElementById(id);
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -127,6 +130,7 @@ const tidyHeard = (text) => (FROM === 'es' ? tidySpanish(text) : tidy(text));
 function say(text, isProblem = false) {
   $('status').textContent = text;
   $('status').classList.toggle('problem', isProblem);
+  if (isProblem) showControls();
 }
 
 // ---------- Subtitle lines ----------
@@ -165,6 +169,54 @@ function markNewest() {
   last?.root.classList.add('newest');
   newest = last;
 }
+// ---------- Film style: one short subtitle at a time ----------
+
+let filmOn = store.get('film', '0') === '1';
+const film = new Film({
+  hidden: (id) => !!lines.get(id)?.root.hidden,
+  // About two lines of the screen, as in a film, but never tiny scraps.
+  most: () => Math.max(42, Math.min(84, Math.floor((2 * $('film').clientWidth) / (size * 0.5)))),
+  show: (now) => {
+    const line = now && lines.get(now.id);
+    const text = line ? now.text : '';
+    if ($('film-text').textContent !== text) $('film-text').textContent = text;
+    $('film-text').lang = line?.to || TO;
+    const who = line && voicesOn && line.person ? names.get(line.person) || `${PERSON} ${line.person}` : '';
+    if ($('film-who').textContent !== who) $('film-who').textContent = who;
+    $('film-who').style.color = who ? colourOf(line.person) : '';
+  },
+});
+function toFilm(line, final) {
+  if (filmOn) film.update(line.id, line.es.textContent, final, performance.now());
+}
+let filmTimer = null;
+function showFilm(on) {
+  filmOn = on;
+  $('film-style').checked = on;
+  document.body.classList.toggle('film', on);
+  clearInterval(filmTimer);
+  film.clear();
+  if (on) filmTimer = setInterval(() => film.tick(performance.now()), 100);
+  showControls();
+}
+// While listening, the buttons fade away, as nothing else belongs on a film's
+// screen. A tap anywhere brings them back for a moment.
+let controlsTimer = null;
+function showControls() {
+  document.body.classList.remove('quiet');
+  clearTimeout(controlsTimer);
+  if (filmOn && wanted) controlsTimer = setTimeout(() => document.body.classList.add('quiet'), 4000);
+}
+for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, (e) => {
+  // The first tap only shows the buttons: it must not press one nobody could see.
+  if (kind === 'pointerdown' && document.body.classList.contains('quiet')) {
+    const swallow = (click) => { click.stopPropagation(); click.preventDefault(); };
+    addEventListener('click', swallow, { capture: true, once: true });
+    setTimeout(() => removeEventListener('click', swallow, { capture: true }), 700); // it was a swipe
+  }
+  showControls();
+}, { capture: true });
+
 const toNewest = () => {
   markNewest();
   if (following && lines.size) box.scrollTop = box.scrollHeight;
@@ -183,19 +235,22 @@ fitScreen();
 function follow(change) {
   change();
   toNewest();
+  keepSoon();
 }
 
-function newLine() {
+function newLine(from = FROM, to = TO) {
   const root = document.createElement('div');
   root.className = 'line live';
   const es = document.createElement('p');
   es.className = 'es';
-  es.lang = TO;
+  es.lang = to;
+  es.onclick = () => readAloud(line);
   const en = document.createElement('p');
   en.className = 'en';
-  en.lang = FROM;
+  en.lang = from;
   root.append(es, en);
-  return { id: nextLine++, root, es, en };
+  const line = { id: nextLine++, root, es, en, from, to, at: Date.now() };
+  return line;
 }
 
 function addLine() {
@@ -213,7 +268,62 @@ function addLine() {
   return line;
 }
 
+// ---------- The conversation, kept on this phone ----------
+
+const KEPT = 'conversation';
+function shownLines() {
+  return [...lines.values()].filter((l) => l.es.textContent.trim()).map((l) => ({
+    from: l.from, to: l.to, heard: l.en.textContent, shown: l.es.textContent, at: l.at, hidden: l.root.hidden,
+    who: l.who ? (l.person ? names.get(l.person) || `${PERSON} ${l.person}` : l.label || '') : null, // '' is "not sure who"
+  }));
+}
+let keepTimer = null;
+function keepNow() {
+  clearTimeout(keepTimer);
+  keepTimer = null;
+  if (!restored) return; // nothing was read yet: do not write over it
+  if (lines.size) store.set(KEPT, pack(shownLines().map(({ hidden, ...line }) => line)));
+  else store.remove(KEPT);
+}
+function keepSoon() { keepTimer ??= setTimeout(keepNow, 2000); }
+addEventListener('pagehide', keepNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepNow(); });
+
+// Puts back what was on screen before a reload, or before the phone closed the app.
+let restored = false;
+function restoreLines() {
+  const saved = unpack(store.get(KEPT, '[]'));
+  restored = true;
+  if (!saved.length) return store.remove(KEPT);
+  follow(() => {
+    $('intro').hidden = true;
+    for (const { from, to, heard, shown, who, at } of saved) {
+      const line = newLine(from, to);
+      line.root.classList.remove('live');
+      line.es.textContent = shown;
+      line.en.textContent = heard;
+      Object.assign(line, { at, past: true });
+      if (who !== null) {
+        // Numbers start again each time the app opens, but names stay.
+        line.person = [...names].find(([, name]) => name === who)?.[0] ?? null;
+        Object.assign(line, { heard: true, told: true, label: who });
+        addWho(line);
+      }
+      lines.set(line.id, line);
+      $('lines').append(line.root);
+    }
+    const divider = document.createElement('p');
+    divider.className = 'divider';
+    const last = new Date(saved[saved.length - 1].at);
+    const time = last.toLocaleTimeString(UI_LANGUAGE, { hour: '2-digit', minute: '2-digit' });
+    divider.textContent = tr(`Until ${time}`, `Hasta las ${time}`);
+    $('lines').append(divider);
+    showNames();
+  });
+}
+
 function removeLine(line) {
+  film.remove(line.id, performance.now());
   line.root.remove();
   lines.delete(line.id);
 }
@@ -290,6 +400,7 @@ let firstTime = store.get(SAVED, '') !== '1'; // shows the welcome screen until 
 function setMain(label, { on = false, disabled = false } = {}) {
   $('main-label').textContent = label;
   $('main').classList.toggle('on', on);
+  showControls();
   $('main').disabled = disabled;
 }
 
@@ -371,10 +482,23 @@ function showReady() {
   if (translatorReady && !wanted && !menuOpen && !$('status').classList.contains('problem')) say(readyText());
 }
 
-function translatorFailed(message) {
+// Can the app's site and the library's be reached? sw.js keeps no copy of itself,
+// so asking for it always goes to the site.
+const LIBRARY = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+const answers = (url) => fetch(url, { cache: 'no-cache' }).then((r) => r.ok, () => false);
+const online = async () => (await Promise.all([answers('./sw.js'), answers(LIBRARY)])).every(Boolean);
+
+let failing = false;
+async function translatorFailed(message) {
   if (message) console.error(message);
   if (translatorReady) return say(tr('The translator stopped. Close and reopen this page to continue.', 'El traductor se ha parado. Cierra y vuelve a abrir esta página para seguir.'), true);
-  if (!/fetch|network|connection/i.test(message || '') && tryOneCore()) return; // not the internet: maybe memory
+  if (failing) return; // both models may say so
+  failing = true;
+  // Not the internet: maybe memory. Going back to one core is for good, and needs
+  // the site for reloading, so be sure that it is not a bad connection.
+  const memory = !/fetch|network|connection/i.test(message || '') && await online();
+  failing = false;
+  if (memory && tryOneCore()) return;
   store.remove('loading');
   worker?.terminate();
   ears?.terminate();
@@ -390,7 +514,7 @@ function showTranslation(data) {
   if (!line) return;
   if (data.final && line.cloud && line.cloud === line.asked) return; // the cloud's is already there
   if (data.type === 'failed') {
-    if (data.final) follow(() => { line.es.textContent = line.en.textContent; line.root.classList.remove('live'); });
+    if (data.final) follow(() => { line.es.textContent = line.en.textContent; line.root.classList.remove('live'); toFilm(line, true); });
     return;
   }
   // A late guess must not overwrite the settled translation.
@@ -399,6 +523,7 @@ function showTranslation(data) {
     delete line.es.dataset.by; // the phone's words, not the cloud's
     line.es.textContent = data.text;
     if (data.final) line.root.classList.remove('live');
+    toFilm(line, data.final);
   });
 }
 
@@ -421,6 +546,7 @@ async function askCloud(line, text) {
   const earlier = [];
   for (const l of lines.values()) {
     if (l === line) break;
+    if (l.past) continue; // from before the app was opened: maybe another conversation
     const said = l.en.textContent.trim();
     if (said && !l.root.classList.contains('live')) earlier.push({ who: whoSaid(l), text: said });
   }
@@ -439,6 +565,7 @@ async function askCloud(line, text) {
       line.es.dataset.by = CLOUDS[which].name;
       line.es.textContent = out;
       line.root.classList.remove('live');
+      toFilm(line, true);
     });
   } catch (e) {
     showCloudProblem(e, CLOUDS[which].name);
@@ -709,28 +836,35 @@ function listen() {
 
 const mic = new Microphone();
 let micWatch = null;
+let micRetry = null;
+let micWorked = false; // it has heard something since the red button was tapped
+let micTries = 0;      // how often it was started again since it last heard
 
 function listenHere() {
   let pieces = 0;
   let lastPiece = 0;
+  clearTimeout(micRetry);
   mic.start({
     onPiece(piece) {
       if (!pieces++) {
         say(tr('Listening…', 'Escuchando…'));
+        micWorked = true;
       }
+      if (pieces === 20) micTries = 0; // two seconds of sound: it is really back
       lastPiece = Date.now();
+      if (readingAloud) return; // it would hear itself
       showLevel(piece);
       ears.postMessage({ type: 'audio', piece }, [piece]);
     },
-    onLost: () => giveUp('no-mic'),
+    onLost: () => micLost('no-mic'),
   }).then(() => {
     // A call or another app can cut the sound without any warning.
     lastPiece = Date.now();
     clearInterval(micWatch);
     micWatch = setInterval(() => {
-      if (!document.hidden && Date.now() - lastPiece > 3000) giveUp(pieces ? 'no-mic' : 'silent');
+      if (!document.hidden && Date.now() - lastPiece > 3000) micLost(pieces ? 'no-mic' : 'silent');
     }, 1000);
-  }, (reason) => { if (reason !== 'stopped') giveUp(reason); });
+  }, (reason) => { if (reason !== 'stopped') micLost(reason); });
 }
 
 // How loud the microphone hears the room right now, so that people can see
@@ -751,6 +885,17 @@ const STOPPED = {
   silent: tr('The microphone did not start. Tap the red button again.', 'El micrófono no ha arrancado. Vuelve a tocar el botón rojo.'),
 };
 
+// A call, an alarm or Siri takes the microphone for a moment. Nobody may be
+// looking at the phone, so start again by itself a few times before giving up.
+const MIC_WAITS = [500, 2000, 5000, 10000];
+function micLost(reason) {
+  if (!wanted) return;
+  if (!micWorked || reason === 'blocked' || micTries >= MIC_WAITS.length) return giveUp(reason);
+  stopListeningHere();
+  say(tr('The microphone was interrupted. Starting again…', 'El micrófono se ha interrumpido. Volviendo a empezar…'), true);
+  micRetry = setTimeout(() => { if (wanted && !document.hidden) listenHere(); }, MIC_WAITS[micTries++]);
+}
+
 function giveUp(reason) {
   stop();
   say(STOPPED[reason], true);
@@ -758,6 +903,7 @@ function giveUp(reason) {
 
 function stopListeningHere() {
   clearInterval(micWatch);
+  clearTimeout(micRetry);
   mic.stop();
   level = 0;
   $('main').style.setProperty('--level', 0);
@@ -775,9 +921,47 @@ function tryListen() {
   }
 }
 
+// ---------- Reading a subtitle out loud ----------
+
+const ALOUD = 'read-aloud';
+let readingAloud = null; // the line being read
+function readAloud(line) {
+  if (!canSpeak || store.get(ALOUD, '0') !== '1') return;
+  if (getSelection?.()?.toString()) return; // selecting words, not tapping
+  const text = line.es.textContent.trim();
+  const again = line === readingAloud;
+  hush();
+  if (again || !text) return; // a second tap stops it
+  readingAloud = line;
+  line.root.classList.add('reading');
+  // Meanwhile do not listen, or it would translate its own voice.
+  if (wanted && OWN_EARS) ears?.postMessage({ type: 'finish' });
+  else if (recogniser) {
+    const r = recogniser;
+    recogniser = null;
+    segmenter.endSession();
+    try { r.abort(); } catch { /* already stopped */ }
+  }
+  if (wanted) say(tr('Reading aloud…', 'Leyendo en voz alta…'));
+  speak(text, line.to, () => {
+    line.root.classList.remove('reading');
+    // The room rings for a moment after the last word.
+    setTimeout(() => {
+      if (readingAloud !== line) return;
+      readingAloud = null;
+      if (!wanted) return;
+      if (OWN_EARS) { if (mic.running) say(tr('Listening…', 'Escuchando…')); }
+      else if (!recogniser && !document.hidden) tryListen();
+    }, 300);
+  });
+}
+
 function start() {
+  hush();
   wanted = true;
   quickEnds = 0;
+  micWorked = false;
+  micTries = 0;
   setMain(tr('Stop listening', 'Dejar de escuchar'), { on: true });
   say(tr('Starting…', 'Empezando…'));
   tryListen();
@@ -821,7 +1005,7 @@ document.addEventListener('visibilitychange', () => {
     try { recogniser?.abort(); } catch { /* already stopped */ }
   } else {
     keepAwake(true);
-    if (!recogniser) tryListen();
+    if (!recogniser && (OWN_EARS || !readingAloud)) tryListen();
   }
 });
 
@@ -903,12 +1087,21 @@ function splitLine({ phrase, parts }) {
       translateFinal(own, text);
       return own;
     });
+    film.split(line.id, made.slice(1).map((l) => l.id));
     // Keep the list in the order it is shown.
     const order = [...lines.values()].flatMap((l) => (l === line ? made : [l]));
     lines.clear();
     for (const l of order) lines.set(l.id, l);
     showFocus();
   });
+}
+
+function addWho(line) {
+  line.who = document.createElement('button');
+  line.who.className = 'who';
+  line.who.disabled = !line.person; // too short to tell
+  line.who.onclick = () => askName(line.person);
+  line.root.prepend(line.who);
 }
 
 function showPerson({ phrase, voice, seconds }) {
@@ -922,14 +1115,8 @@ function showPerson({ phrase, voice, seconds }) {
   line.person = person;
   line.closest = closest;
   line.told = true;
-  line.who = document.createElement('button');
-  line.who.className = 'who';
-  line.who.disabled = !person; // too short to tell
-  line.who.onclick = () => askName(line.person);
-  follow(() => {
-    line.root.prepend(line.who);
-    showNames();
-  });
+  addWho(line);
+  follow(showNames);
   joinPrevious(line);
 }
 
@@ -950,6 +1137,7 @@ function joinPrevious(line) {
   if (text.split(/\s+/).length > MOST_JOINED) return;
   before.raw = text;
   before.end = line.end;
+  film.join(before.id, line.id, before.es.textContent.length, performance.now());
   for (const [phrase, l] of phrases) if (l === line) phrases.set(phrase, before);
   follow(() => {
     removeLine(line);
@@ -961,14 +1149,15 @@ function joinPrevious(line) {
 function showNames() {
   let before = null;
   for (const line of lines.values()) {
+    const speaker = line.person ?? (line.label || null);
     if (line.who) {
-      const name = line.person ? names.get(line.person) || `${PERSON} ${line.person}` : tr('?', '¿?');
+      const name = line.person ? names.get(line.person) || `${PERSON} ${line.person}` : line.label || tr('?', '¿?');
       line.who.textContent = name;
-      line.who.setAttribute('aria-label', line.person ? tr(`${name}. Change name`, `${name}. Cambiar nombre`) : tr('Not sure who', 'No se sabe quién'));
+      line.who.setAttribute('aria-label', line.label && !line.person ? name : line.person ? tr(`${name}. Change name`, `${name}. Cambiar nombre`) : tr('Not sure who', 'No se sabe quién'));
       line.who.style.color = line.person ? colourOf(line.person) : '';
-      line.root.classList.toggle('same', !!line.person && line.person === before);
+      line.root.classList.toggle('same', speaker !== null && speaker === before);
     }
-    if (!passedOver(line)) before = line.person ?? null;
+    if (!passedOver(line)) before = speaker;
   }
   showFocus();
 }
@@ -1195,7 +1384,7 @@ async function finishRecording(keep) {
 showProfiles();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '21 December 2026, update 17';
+const VERSION = '23 December 2026, update 18';
 const MONTHS = { January: 'enero', February: 'febrero', March: 'marzo', April: 'abril', May: 'mayo', June: 'junio', July: 'julio', August: 'agosto', September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre' };
 const VERSION_ES = VERSION.replace(/^(\d+) (\w+) (\d+), update (\d+)$/, (all, day, month, year, n) => `${day} de ${MONTHS[month]} de ${year}, actualización ${n}`);
 for (const place of document.querySelectorAll('.version')) place.textContent = tr(`Version: ${VERSION}`, `Versión: ${VERSION_ES}`);
@@ -1262,10 +1451,57 @@ $('ignore-other').onchange = () => {
 };
 showEnglish(store.get('english', '0') === '1');
 
+$('film-style').onchange = () => {
+  store.set('film', $('film-style').checked ? '1' : '0');
+  showFilm($('film-style').checked);
+};
+showFilm(filmOn);
+
+function showAloud(on) {
+  document.body.classList.toggle('can-read', on && canSpeak);
+  $('aloud').checked = on;
+  if (!on) hush();
+}
+$('aloud-row').hidden = !canSpeak;
+$('aloud').onchange = () => {
+  store.set(ALOUD, $('aloud').checked ? '1' : '0');
+  showAloud($('aloud').checked);
+};
+showAloud(store.get(ALOUD, '0') === '1');
+
+// Sends or copies what is on screen: people who are not being followed stay out.
+let shareTimer = null;
+$('share').onclick = async () => {
+  const answer = (text) => {
+    $('share').textContent = text;
+    clearTimeout(shareTimer);
+    shareTimer = setTimeout(() => { $('share').textContent = tr('Share conversation…', 'Compartir conversación…'); }, 2500);
+  };
+  const said = shownLines().filter((l) => !l.hidden).map((l) => (voicesOn ? l : { ...l, who: null }));
+  if (!said.length) return answer(tr('Nothing to share yet', 'Aún no hay nada que compartir'));
+  const day = new Date().toLocaleDateString(SPANISH ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const text = asText(said, `${tr('Live subtitles', 'Subtítulos en directo')}, ${day}`);
+  try {
+    if (navigator.share) return await navigator.share({ text });
+  } catch (e) {
+    if (e?.name === 'AbortError') return; // they closed the share sheet
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    answer(tr('Copied', 'Copiado'));
+  } catch {
+    answer(tr('Could not be copied on this device', 'No se ha podido copiar en este dispositivo'));
+  }
+};
+
 $('clear').onclick = () => {
+  hush();
   for (const line of lines.values()) line.root.remove();
   lines.clear();
+  film.clear();
+  document.querySelector('.divider')?.remove();
   current = null;
+  keepNow();
   following = true;
   $('latest').hidden = true;
   showFocus();
@@ -1310,9 +1546,10 @@ $('typing').onsubmit = (e) => {
   if (!text) return;
   if (!translatorReady) return say(tr('Load the translator first.', 'Primero carga el traductor.'), true);
   $('typed').value = '';
-  segmenter.endSession();
-  segmenter.update(text, true);
-  segmenter.endSession();
+  // A line of its own: someone may be speaking, and their line stays theirs.
+  const line = addLine();
+  follow(() => { line.en.textContent = tidyHeard(text); });
+  translateFinal(line, text);
 };
 
 // ---------- Which way ----------
@@ -1390,6 +1627,7 @@ function tryOneCore() {
 await useEveryCore();
 await findFamilyCookie();
 showDirection();
+restoreLines();
 showCloud();
 
 document.body.classList.toggle('setup', firstTime);
@@ -1398,7 +1636,7 @@ showMode();
 if (store.get('loading', '') === '1') {
   // The phone closed the page while it was loading, most likely for lack of memory.
   store.remove('loading');
-  if (tryOneCore()) await new Promise(() => {}); // reloading on one core
+  if (await online() && tryOneCore()) await new Promise(() => {}); // reloading on one core
   showIdle();
   setMain(tr('Try again', 'Reintentar'));
   say(tr('This page closed while loading. Close other apps, then tap Try again.', 'Esta página se cerró mientras cargaba. Cierra otras apps y toca Reintentar.'), true);

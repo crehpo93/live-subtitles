@@ -64,7 +64,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outl
 }
 #lines > * { flex: none; }
 /* Pushes the first lines to the bottom, next to the button, and still scrolls. */
-#intro[hidden] + .line { margin-top: auto; }
+#intro[hidden] + * { margin-top: auto; }
 .line { margin-bottom: calc(var(--size) * .55); }
 .line p { margin: 0; overflow-wrap: break-word; }
 .es {
@@ -82,6 +82,26 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outl
 }
 body:not(.with-names) .who, .same .who { display: none; }
 .with-names .line:has(+ .same) { margin-bottom: calc(var(--size) * .2); }
+/* ---------- Film style ---------- */
+#film { display: none; }
+/* Before the first words the introduction shows; after that, only the film. */
+.film #lines:has(> #intro[hidden]) { display: none; }
+.film:not(.setup) #lines:has(> #intro[hidden]) + #film {
+  flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; overflow: hidden;
+  padding: 16px clamp(16px, 5vw, 64px) 20px; text-align: center;
+}
+#film p { margin: 0; }
+#film-text { font-size: var(--size); line-height: 1.25; font-weight: 600; text-wrap: balance; overflow-wrap: break-word; max-width: 100%; }
+#film-who { font-size: max(15px, calc(var(--size) * .42)); font-weight: 600; min-height: 1.4em; }
+.film #top, .film footer, .film #focus { transition: opacity .4s; }
+.film.quiet:not(.setup) :is(#top, footer, #focus) { opacity: 0; }
+.film.quiet footer:has(.problem) { opacity: 1; }
+.divider {
+  display: flex; align-items: center; gap: 12px; margin: 4px 0 calc(var(--size) * .55); color: var(--grey); font-size: 13px;
+}
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.can-read .es { cursor: pointer; }
+.reading .es { color: #64d2ff !important; }
 #intro { margin: auto 0; text-align: center; color: var(--grey); padding: 0 8px; }
 #intro p { margin: 0 auto 10px; max-width: 22em; }
 .ver { color: var(--faint); font-size: 13px; text-align: center; margin-top: 18px !important; }
@@ -197,7 +217,10 @@ input[type="checkbox"][role="switch"]::after {
 }
 input[type="checkbox"][role="switch"]:checked { background: var(--green); }
 input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20px); }
-#clear { width: 100%; min-height: 50px; color: var(--red); }
+#clear { color: var(--red); }
+#share { color: var(--blue); }
+#clear, #share { width: 100%; min-height: 50px; }
+#clear { box-shadow: 0 -1px 0 var(--line); }
 .key { flex: 1; height: 50px; border: 0; background: none; outline: none; padding: 0; }
 #cloud-check { flex: none; height: 50px; color: var(--blue); font-weight: 600; }
 #cloud-share { flex: 1; height: 50px; color: var(--blue); text-align: left; padding: 0; }
@@ -280,6 +303,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
     display: grid; grid-template: "top foot" 36px "focus foot" auto "lines foot" minmax(0, 1fr) / minmax(0, 1fr) 132px;
     & #top { grid-area: top; height: 36px; }
     & #focus { grid-area: focus; padding-top: 2px; }
+    & #film { grid-area: lines; }
     & #lines { grid-area: lines; padding-top: 16px; mask-image: linear-gradient(transparent, #000 24px); -webkit-mask-image: linear-gradient(transparent, #000 24px); }
     & footer { grid-area: foot; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 8px 12px 8px 4px; }
     & footer > * { margin: 0; }
@@ -333,6 +357,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
     <p class="version ver"></p>
   </section>
 </main>
+<div id="film" aria-live="polite"><p id="film-who"></p><p id="film-text"></p></div>
 
 <footer>
   <button id="latest" data-es="Lo último ↓" hidden>Latest ↓</button>
@@ -366,10 +391,15 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
   <div class="ways in-sheet" role="radiogroup" aria-label="App language" data-es-label="Idioma de la app"><button type="button" role="radio" data-ui="en" lang="en">English</button><button type="button" role="radio" data-ui="es" lang="es">Español</button></div>
   <p class="note" data-es="Idioma de la app: botones, mensajes y ajustes.">App language: buttons, messages and settings.</p>
   <div class="group">
+    <div class="row"><label for="film-style" data-es="Como en el cine">Film style</label><input id="film-style" type="checkbox" role="switch"></div>
+  </div>
+  <p class="note" data-es="Un subtítulo corto cada vez, abajo, el tiempo justo para leerlo. Los botones desaparecen mientras escucha: toca la pantalla para verlos.">One short subtitle at a time, at the bottom, for as long as it takes to read. The buttons fade while listening: tap the screen to see them.</p>
+  <div class="group">
     <div class="row"><label for="voices" data-es="Nombres">Names</label><input id="voices" type="checkbox" role="switch"></div>
     <div class="row" id="profiles-row"><button id="profiles" type="button">Voice profiles<span id="profiles-count"></span></button></div>
     <div class="row"><label for="english" id="english-label">Show English</label><input id="english" type="checkbox" role="switch"></div>
     <div class="row" id="ignore-other-row"><label for="ignore-other" id="ignore-other-label">Leave out Spanish speech</label><input id="ignore-other" type="checkbox" role="switch"></div>
+    <div class="row" id="aloud-row"><label for="aloud" data-es="Tocar un subtítulo para oírlo">Tap a subtitle to hear it</label><input id="aloud" type="checkbox" role="switch"></div>
   </div>
   <p class="note" data-es="Nombres muestra quién habla. Toca un nombre para cambiarlo, y toca nombres arriba para seguir solo a esas personas. Si alguien habla en el otro idioma, no sale nada, para no confundir.">Names shows who is speaking. Tap a name to change it, then tap names at the top to follow only those people. If someone speaks the other language, nothing is shown, so it does not confuse.</p>
   <div class="ways in-sheet clouds" role="radiogroup" aria-label="Translation" data-es-label="Traducción"><button type="button" role="radio" data-cloud="off" data-es="En el móvil">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
@@ -380,7 +410,8 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
   <p class="note" id="cloud-result" role="status" hidden></p>
   <p class="note key-state" role="status" hidden></p>
   <p class="note" id="cloud-note"></p>
-  <div class="group"><button id="clear" data-es="Borrar subtítulos">Clear subtitles</button></div>
+  <div class="group"><button id="share" data-es="Compartir conversación…">Share conversation…</button><button id="clear" data-es="Borrar subtítulos">Clear subtitles</button></div>
+  <p class="note" data-es="Los subtítulos se guardan en este móvil por si la app se cierra. Pasadas 12 horas ya no vuelven a salir. Borrar los quita ahora.">Subtitles are kept on this phone in case the app closes. After 12 hours they no longer come back. Clear removes them now.</p>
   <div class="fine"><p id="privacy-2"></p><p class="version"></p></div>
 </dialog>
 

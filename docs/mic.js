@@ -36,6 +36,8 @@ export class Microphone {
     context.resume().catch(() => {});
   }
 
+  get running() { return !!this.#nodes; }
+
   stop() {
     this.#stream?.getTracks().forEach((t) => { t.onended = null; t.stop(); });
     this.#context?.close().catch(() => {});
