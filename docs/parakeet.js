@@ -5,6 +5,7 @@ import { AutoModel, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingfac
 import pieces from './parakeet-words.js';
 import piezas from './parakeet-es-words.js';
 import check from './language-check.js';
+import { languageScore } from './own-language.js';
 
 const MODEL = 'OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx';
 const RATE = 16000;
@@ -92,21 +93,6 @@ export function features(sound) {
     for (let t = 0; t < count; t++) band[t] = (band[t] - mean) / spread;
   }
   return { data: out, count };
-}
-
-// How much the sound sounds like the listener's own language: above `th`, it
-// is; below, it is the other one. `signals` are the listener's inner signals
-// averaged over the phrase, `sure` how sure it was of each piece it wrote.
-function languageScore({ w, b }, signals, sure, seconds) {
-  let z = b;
-  for (let i = 0; i < signals.length; i++) z += w[i] * signals[i];
-  const mean = sure.length ? sure.reduce((a, v) => a + v, 0) / sure.length : -3;
-  return z + w[signals.length] * mean + w[signals.length + 1] * (sure.length / seconds);
-}
-export function otherLanguage(writer, seconds) {
-  if (writer.score === undefined) return false;
-  const [short, middle, long] = writer.th;
-  return writer.score < (seconds < 2.2 ? short : seconds < 5 ? middle : long);
 }
 
 export async function loadParakeet(progress_callback) {
@@ -233,5 +219,6 @@ export async function loadSpanish(progress_callback) {
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+([.,?!])/g, '$1').replace(/\s+/g, ' ').trim();
   };
   run.th = check.es.th;
+  run.wordsTell = true;
   return run;
 }

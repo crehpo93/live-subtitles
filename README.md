@@ -32,6 +32,19 @@ It is free: no account, no key and no paid service.
   (curro, pozal, zagal, cierzo).
 - **Spanish from Spain:** the translation is adjusted to how people speak in Spain
   (vosotros, "he ido", zumo), with a few words from Aragón.
+- **Without internet:** once downloaded, the app opens and translates offline. A new
+  version comes by itself the next time there is internet.
+- **Like a film:** while listening, one short subtitle at a time, up long enough to read.
+  When it stops, the whole conversation is there. Settings can turn film style off.
+  A quick answer from someone else shares the screen, with dashes.
+- **Steady subtitles:** while someone speaks, words already on screen are rarely rewritten
+  (`docs/steady.js`, measured by `dev/steady.mjs`).
+- **The conversation** stays on the phone for up to 12 hours, so a reload does not lose it,
+  and can be shared as text.
+- **Gemini or Claude, optional:** off by default, with the person's own paid key. The text
+  of each finished line is sent for a better translation. For Gemini, a second switch, also
+  off by default, sends the sound of the line too, voices included, so it can correct
+  misheard words. If the sound fails, only the text is sent.
 
 ## Files
 
@@ -40,7 +53,9 @@ It is free: no account, no key and no paid service.
 - `docs/listener-es-1/`: the Spanish listener, kept the same way
 - `docs/slang.js`: slang and idioms, the place to fix a phrase that translates badly
 - `docs/spanish.js`: the same for Spanish to English
+- `docs/own-language.js`: leaves out speech in the other language; see `docs/language-check.md`
 - `docs/spain.js`: Spanish from Spain; the Aragón words are in their own list
+- `docs/sw.js`: keeps a copy of the app so it opens without internet. List every new file there
 - `dev/`: tests and a local test server
 
 ## Testing

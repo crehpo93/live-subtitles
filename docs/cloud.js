@@ -1,31 +1,37 @@
 // Optional cloud translation, switched on by the person in Settings, with their
 // own key that stays on this phone. Only text is sent: the finished line and the
 // few lines before it. Nothing is sent while this is off, which is the default.
+// A second switch, also off by default, sends Gemini the sound of the finished
+// line as well, so it can hear words the phone got wrong. If that fails, the
+// line is sent again as text only.
 // If the cloud is slow, fails or answers oddly, the on-phone translation stays.
 
 export const CLOUDS = {
-  gemini: { name: 'Gemini', company: 'Google', model: 'gemini-3.5-flash-lite' },
+  gemini: { name: 'Gemini', company: 'Google', model: 'gemini-3.5-flash-lite', hears: true },
   claude: { name: 'Claude', company: 'Anthropic', model: 'claude-haiku-5-5' },
 };
 export const EARLIER = 8;   // lines before the new one, so it knows what is going on
 const WAIT = 5000;          // after this the on-phone translation is kept
+const SOUND_WAIT = 4000;    // after this the line is sent again without its sound
+const RATE = 16000;         // of the sound, as the listener hears it
 
 const LANGUAGE = { es: 'Spanish', en: 'English' };
 
 // The same instructions for both. They answer the mistakes seen in the tests.
-export function instructions(from, to) {
+export function instructions(from, to, withSound = false) {
   const style = to === 'es'
     ? "Spanish as spoken in Spain, in Aragón: Spain's everyday words (coche, móvil, ordenador) and the natural way a Spanish family talks at home. Use tú when someone speaks to one person, and vosotros only when they clearly speak to several."
     : 'natural British English, the way a family talks at home.';
   return [
     `You write live subtitles. People in a family are talking in ${LANGUAGE[from]}; translate into ${style}`,
     'The text comes from speech recognition, so question marks and commas are often missing and some words may be misheard.',
+    ...(withSound ? [`You also get the sound of the new line. Listen to it first and write in "heard" exactly what is said, in ${LANGUAGE[from]}; the text is only the phone's guess, so do not copy its mistakes, and use it only where the sound is unclear. Then write in "translation" the translation of what you heard into ${LANGUAGE[to]}.`] : []),
     'Use the earlier lines to understand who and what is meant, and quietly fix obvious mishearings. If unsure, translate what was heard.',
     'Write normal punctuation. If the line is a question, keep it a question, with a question mark; tag questions too ("isn\'t it?", "¿no?").',
     "Take care with British ways of saying ages and times: \"turning eight\" means having an eighth birthday (in Spanish \"cumple ocho\", never \"hace ocho años\"), \"half seven\" means 7:30.",
     "Keep people's names exactly as said, and keep amounts and money as said (euros stay euros, pounds stay pounds).",
     'Keep the tone, and keep it as mild as the speaker: children may be reading. Mild words stay mild (Blimey: Vaya or Madre mía; ¡Mentira!: Liar or That\'s not true); never write hostia, joder, coño, bullshit or similar unless the speaker said a swear word.',
-    'Translate only the new line: never answer it, never add other lines. Reply with the translation and nothing else: no quotes, no notes.',
+    `Translate only the new line: never answer it, never add other lines. ${withSound ? 'Put nothing else in the translation' : 'Reply with the translation and nothing else'}: no quotes, no notes.`,
   ].join(' ');
 }
 
@@ -34,6 +40,30 @@ export function prompt({ text, who, earlier = [] }) {
     ? `Earlier lines:\n${earlier.map((l) => `[${l.who}] ${l.text}`).join('\n')}\n\n`
     : '';
   return `${before}New line, spoken by ${who}:\n${text}`;
+}
+
+// The sound of a line (numbers from -1 to 1) as a WAV file, written as text to
+// fit in a request: 16-bit, one channel.
+export function wavText(sound) {
+  const bytes = new Uint8Array(44 + sound.length * 2);
+  const view = new DataView(bytes.buffer);
+  const word = (at, letters) => { for (let i = 0; i < letters.length; i++) bytes[at + i] = letters.charCodeAt(i); };
+  word(0, 'RIFF');
+  view.setUint32(4, 36 + sound.length * 2, true);
+  word(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);        // plain samples
+  view.setUint16(22, 1, true);        // one channel
+  view.setUint32(24, RATE, true);
+  view.setUint32(28, RATE * 2, true); // bytes per second
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  word(36, 'data');
+  view.setUint32(40, sound.length * 2, true);
+  sound.forEach((v, i) => view.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, v)) * 32767), true));
+  let letters = '';
+  for (let i = 0; i < bytes.length; i += 8192) letters += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(letters);
 }
 
 // A translation should look like one subtitle, not an explanation.
@@ -46,6 +76,18 @@ export function usable(answer, text) {
   // "turning eight" is a birthday, not "eight years ago"
   if (/\bturn(?:s|ing)\s+\w+/i.test(text)) return out.replace(/\bhace (\w+) años\b/, 'cumple $1 años');
   return out;
+}
+
+// Given the sound, Gemini sometimes writes down what it heard instead of
+// translating it. Everyday little words show which language an answer is in.
+const LITTLE = {
+  es: new Set('el la los las un una de del que y en es está por con para se te lo le mi tu su muy pero si sí como cuando ya al'.split(' ')),
+  en: new Set("the a an of to and in is are it it's i i'm you he she we they my your for with on at that this do have what not".split(' ')),
+};
+export function untranslated(out, from, to) {
+  const words = out.toLowerCase().replace(/’/g, "'").split(/[^\p{L}']+/u);
+  const count = (language) => words.filter((w) => LITTLE[language].has(w)).length;
+  return count(from) >= 2 && count(to) === 0;
 }
 
 // A family link carries the engine to start with and every key after
@@ -97,15 +139,31 @@ async function post(url, headers, body, signal) {
   return JSON.parse(answer);
 }
 
+// With the sound, Gemini writes down what it hears before translating it. In the
+// tests, asked for the translation alone, it mostly followed the phone's mistakes.
+const HEARD_FIRST = {
+  responseMimeType: 'application/json',
+  responseSchema: {
+    type: 'OBJECT',
+    properties: { heard: { type: 'STRING' }, translation: { type: 'STRING' } },
+    required: ['heard', 'translation'],
+    propertyOrdering: ['heard', 'translation'],
+  },
+};
+
 const ASK = {
   async gemini(key, request, signal) {
     const answer = await post(`https://generativelanguage.googleapis.com/v1beta/models/${CLOUDS.gemini.model}:generateContent`, { 'x-goog-api-key': key }, {
-      systemInstruction: { parts: [{ text: instructions(request.from, request.to) }] },
-      contents: [{ role: 'user', parts: [{ text: prompt(request) }] }],
-      generationConfig: { maxOutputTokens: 300 },
+      systemInstruction: { parts: [{ text: instructions(request.from, request.to, !!request.sound) }] },
+      contents: [{ role: 'user', parts: [
+        { text: prompt(request) },
+        ...(request.sound ? [{ inlineData: { mimeType: 'audio/wav', data: wavText(request.sound) } }] : []),
+      ] }],
+      generationConfig: { maxOutputTokens: 300, ...(request.sound ? HEARD_FIRST : {}) },
     }, signal);
     const parts = answer.candidates?.[0]?.content?.parts ?? [];
-    return parts.filter((p) => !p.thought).map((p) => p.text).join('');
+    const out = parts.filter((p) => !p.thought).map((p) => p.text).join('');
+    return request.sound ? JSON.parse(out).translation : out;
   },
   async claude(key, request, signal) {
     const answer = await post('https://api.anthropic.com/v1/messages', {
@@ -125,11 +183,9 @@ const ASK = {
   },
 };
 
-// { from, to, text, who, earlier: [{ who, text }] } -> the translation, or null to keep the phone's.
-// Throws CloudTrouble when the key, the credit or the connection is the problem.
-export async function cloudTranslate(cloud, key, request) {
+async function askOnce(cloud, key, request, wait) {
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), WAIT);
+  const timer = setTimeout(() => stop.abort(), wait);
   try {
     return usable(await ASK[cloud](key.trim(), request, stop.signal), request.text);
   } catch (e) {
@@ -138,4 +194,22 @@ export async function cloudTranslate(cloud, key, request) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// { from, to, text, who, earlier: [{ who, text }], sound } -> the translation, or null to keep the phone's.
+// sound is optional: 16 kHz numbers, sent only to an engine that hears. If it
+// does not work, onSoundTrouble is told why and the text is sent by itself.
+// Throws CloudTrouble when the key, the credit or the connection is the problem.
+export async function cloudTranslate(cloud, key, { sound, onSoundTrouble, ...request }) {
+  if (sound?.length && CLOUDS[cloud].hears) {
+    try {
+      const out = await askOnce(cloud, key, { ...request, sound }, SOUND_WAIT);
+      if (out && !untranslated(out, request.from, request.to)) return out;
+      onSoundTrouble?.(new CloudTrouble('other', 'no usable answer'));
+    } catch (e) {
+      if (e?.kind === 'key') throw e; // the text would be turned away too
+      onSoundTrouble?.(e);
+    }
+  }
+  return askOnce(cloud, key, request, WAIT);
 }
