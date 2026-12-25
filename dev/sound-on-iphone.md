@@ -12,7 +12,8 @@ computer's browser. Never with a real microphone or an iPhone.
    Also try times ("half three") and two sentences in one go.
 4. **Two people talking**, with Names on: each one's line should get the right translation.
 5. **A long conversation**, 20 minutes or more: the app stays quick and does not reload.
-6. **The cost** in Google AI Studio afterwards: about 16 US cents an hour was measured.
+6. **The cost** in Google AI Studio afterwards: probably 20 to 25 US cents an
+   hour. That is an estimate: 16 was measured before Gemini also wrote down what it hears.
 7. **Turning it off** while listening: the top goes back to "Gemini".
 
 ## Test with the real Gemini, 23 December 2026

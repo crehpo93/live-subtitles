@@ -641,8 +641,8 @@ const CLOUD_NOTE = {
 };
 
 // Instead of the Gemini note above, while the sound is sent too.
-const SOUND_NOTE = tr('Each finished line is sent to Google as text and as sound, with the voices in it, plus the text of the 8 lines before it. Google does not train on it and keeps it up to 55 days. About 16 US cents an hour, from your own credit.',
-  'Cada frase terminada se envía a Google como texto y como sonido, con las voces que haya, además del texto de las 8 anteriores. Google no entrena con ello y lo guarda hasta 55 días. Unos 16 céntimos de dólar por hora, de tu propio crédito.');
+const SOUND_NOTE = tr('Each finished line is sent to Google as text and as sound, with the voices in it, plus the text of the 8 lines before it. Google does not train on it and keeps it up to 55 days. About 20 to 25 US cents an hour (estimated), from your own credit.',
+  'Cada frase terminada se envía a Google como texto y como sonido, con las voces que haya, además del texto de las 8 anteriores. Google no entrena con ello y lo guarda hasta 55 días. Unos 20 a 25 céntimos de dólar por hora (calculado), de tu propio crédito.');
 
 function showSoundSwitch() {
   $('sound-part').hidden = !canSendSound();
@@ -1432,7 +1432,7 @@ async function finishRecording(keep) {
 showProfiles();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '23 December 2026, update 18';
+const VERSION = '25 December 2026, update 18';
 const MONTHS = { January: 'enero', February: 'febrero', March: 'marzo', April: 'abril', May: 'mayo', June: 'junio', July: 'julio', August: 'agosto', September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre' };
 const VERSION_ES = VERSION.replace(/^(\d+) (\w+) (\d+), update (\d+)$/, (all, day, month, year, n) => `${day} de ${MONTHS[month]} de ${year}, actualización ${n}`);
 for (const place of document.querySelectorAll('.version')) place.textContent = tr(`Version: ${VERSION}`, `Versión: ${VERSION_ES}`);
