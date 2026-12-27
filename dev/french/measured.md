@@ -32,3 +32,25 @@ Translation, compared with one reference each (chrF, higher is better):
 - Going through English (French to English to Spanish) scored about the same and took longer.
 
 Still weak: names and brands, unfinished sentences, and slang that is not in `docs/french.js`.
+
+## Gemini, for real (2026-12-27)
+
+`gemini-3.5-flash-lite`, through the app's own `docs/cloud.js`, with Eduardo's approval: 80 lines, then the 44 French recordings again after one change to the instructions. About $0.07 in all, worked out from the tokens Gemini reported at $0.30 and $2.50 per million.
+
+60 lines were open recordings (28 of conversation, 16 of phone calls, 16 of read Spanish), first heard by the listener on the phone. 20 were written everyday lines.
+
+Of the 60 recordings, subtitles whose meaning was clearly wrong, against what was really said:
+
+| On the phone alone | Gemini, text only | Gemini, with the sound |
+| --- | --- | --- |
+| 33 | 14 | 8 |
+
+Claude did the marking, once, knowing which answer was which, so take the numbers as a guide. They are for the first round.
+
+- With the sound, Gemini put right words the phone had missed: "changer d'après quelques semaines" back to "changer d'adresse dans quelques semaines", "promenade fixe" to "promo Netflix", "le sol" to "le solde".
+- It still copies the phone when the French sounds alike: "aux fermetures des jours" for "au fur et à mesure des jours" stayed wrong both ways.
+- The written everyday lines were right nearly everywhere, on the phone and with Gemini.
+- Time from this machine: about 0.6 s for text and 1.2 s with the sound. One of the 60 sound requests was too slow in the first round and fell back to text; none in the second.
+- Changed after the first round: "euh" was being kept in the subtitles, "voilà" once became "Ostras", and "vous" to a bank became vosotros. One line in the instructions now covers these. In the second round "voilà" and most of the hesitations were right, and the bank was usted in nearly all lines; "arrêtez" still came out as "parad".
+
+Claude with French has not been tried for real.

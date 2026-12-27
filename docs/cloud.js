@@ -30,6 +30,7 @@ const CARE = {
   ],
   french: [
     'Take care with spoken French: "on" nearly always means "we" (On y va: Vamos), "ne" is often dropped (je sais pas: no sé), "vous" to several people is vosotros and to one person politely is usted, and "plus" can mean "no longer".',
+    'Leave out hesitations (euh, bah, eh). "Voilà" is "eso es" or "bueno", "quoi" at the end of a sentence adds nothing, and "vous" to a shop, a bank or a stranger is usted. Use slang only where the speaker does.',
     'Ages and times: "il va avoir huit ans" is "va a cumplir ocho años", "il y a huit ans" is "hace ocho años", "sept heures et demie" is "las siete y media", "quinze heures" is "las tres de la tarde".',
     'Take care with words that look alike: "constipado" is "enrhumé", "embarazada" is "enceinte", "largo" is "long", "salir" is "sortir", "entendre" is "oír", "attendre" is "esperar".',
   ],
