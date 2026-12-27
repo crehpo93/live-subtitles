@@ -26,3 +26,8 @@ test('shared text has both languages, and a name when the speaker changes', () =
   const lines = [line({ who: 'Ana' }), line({ who: 'Ana', heard: 'Hungry?', shown: '¿Tienes hambre?' }), line({ who: 'Tom', heard: 'Yes.', shown: 'Sí.' })];
   assert.equal(asText(lines, 'Title'), 'Title\n\nAna:\nHola.\n(Hello.)\n\n¿Tienes hambre?\n(Hungry?)\n\nTom:\nSí.\n(Yes.)');
 });
+
+test('a conversation in French comes back too', () => {
+  const lines = [line({ from: 'fr', to: 'es', heard: 'Tu as faim ?', shown: '¿Tienes hambre?' })];
+  assert.deepEqual(unpack(pack(lines), now), lines);
+});
