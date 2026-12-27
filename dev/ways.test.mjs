@@ -39,6 +39,9 @@ test('each listener is the one the listener loads', () => {
     assert.ok(parakeet.includes(`part('${url.split('/').pop().replace(/\.onnx$/, '')}')`), url);
   }
   assert.deepEqual(LISTENERS.es.files, [`${quoted(parakeet, 'SPANISH')}/model.onnx`]);
+  const french = [...parakeet.matchAll(/nextToTheApp\(FRENCH, '(\w+)'/g)].map((m) => `${quoted(parakeet, 'FRENCH')}/${m[1]}.onnx`);
+  assert.deepEqual(LISTENERS.fr.files, french);
+  assert.equal(french.length, 2);
 });
 
 test('files kept with the app are there, and the sizes are about right', () => {
