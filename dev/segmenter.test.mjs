@@ -70,3 +70,8 @@ test('a sentence cut by a pause is put back together', () => {
   assert.equal(joinable('Somebody playing with it. Okay', 'We are going'), false); // a new sentence after okay
   assert.equal(joinable('Maybe I can find anyone', 'Well, if you find it'), false);
 });
+test('French halves join, but not across an aside', () => {
+  assert.equal(joinable('Si tu veux venir avec nous,', 'Il faut partir maintenant.', 'fr'), true);
+  assert.equal(joinable('On y va', 'D’accord, j’arrive', 'fr'), false);
+  assert.equal(joinable('Je pense que oui', 'On verra', 'fr'), false);
+});

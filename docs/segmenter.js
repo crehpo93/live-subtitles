@@ -5,11 +5,13 @@
 // on "final" alone: a pause or a long run of words also settles a piece.
 
 const BREAK_BEFORE = new Set(['and', 'but', 'so', 'because', 'then', 'which', 'or', 'if', 'when', 'while']);
+const BREAK_BEFORE_FRENCH = new Set(['et', 'mais', 'ou', 'donc', 'parce', 'puis', 'alors', 'si', 'quand', 'pendant']);
 const plain = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
 
 export class Segmenter {
-  constructor({ onLive, onFinal, pauseMs = 1100, maxWords = 18, keepWords = 4 }) {
+  constructor({ onLive, onFinal, from = 'en', pauseMs = 1100, maxWords = 18, keepWords = 4 }) {
     Object.assign(this, { onLive, onFinal, pauseMs, maxWords, keepWords });
+    this.breaks = from === 'fr' ? BREAK_BEFORE_FRENCH : BREAK_BEFORE;
     this.words = [];
     this.done = []; // words of this session that were already settled
     this.timer = null;
@@ -75,7 +77,7 @@ export class Segmenter {
   #cutPoint(pending) {
     const last = pending.length - this.keepWords;
     for (let i = last; i >= 6; i--) {
-      if (/[.?!,;:]$/.test(pending[i - 1]) || BREAK_BEFORE.has(plain(pending[i]))) return i;
+      if (/[.?!,;:]$/.test(pending[i - 1]) || this.breaks.has(plain(pending[i]))) return i;
     }
     return last;
   }
@@ -93,12 +95,15 @@ const QUESTION = new RegExp(
 // Translated apart, both halves lose their meaning; together they read well.
 // A "yeah" or "okay" at the seam is a new sentence more often than not.
 const ASIDES = new Set(['yeah', 'yes', 'yep', 'yup', 'no', 'nope', 'well', 'okay', 'ok', 'oh', 'hm', 'hmm', 'mm', 'uh', 'um', 'right', 'alright', 'anyway']);
+const ASIDES_FRENCH = new Set(['oui', 'ouais', 'non', 'si', 'bon', 'ben', 'bah', 'ok', 'okay', "d'accord", 'voilà', 'ah', 'oh', 'euh', 'hein', 'enfin', 'bref']);
 
-export function joinable(before, after) {
+export function joinable(before, after, from = 'en') {
+  const asides = from === 'fr' ? ASIDES_FRENCH : ASIDES;
+  const end = (w) => plain(w.replace(/’/g, "'"));
   const a = before.trim();
   const b = after.trim();
   if (!a || !b || /[.?!…]$/.test(a)) return false;
-  return !ASIDES.has(plain(a.split(/\s+/).pop())) && !ASIDES.has(plain(b.split(/\s+/)[0]));
+  return !asides.has(end(a.split(/\s+/).pop())) && !asides.has(end(b.split(/\s+/)[0]));
 }
 
 export function joined(before, after) {

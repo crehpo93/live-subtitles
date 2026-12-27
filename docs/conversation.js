@@ -11,7 +11,7 @@ export function unpack(text, now = Date.now()) {
   let saved;
   try { saved = JSON.parse(text); } catch { return []; }
   if (!Array.isArray(saved)) return [];
-  const language = (l) => l === 'en' || l === 'es';
+  const language = (l) => ['en', 'es', 'fr'].includes(l);
   return saved.filter((l) => l && language(l.from) && language(l.to)
     && typeof l.heard === 'string' && typeof l.shown === 'string' && l.shown
     && typeof l.at === 'number' && l.at <= now && now - l.at < KEEP)

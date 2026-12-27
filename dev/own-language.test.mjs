@@ -4,8 +4,8 @@ import check from '../docs/language-check.js';
 import { otherLanguage, realSpanish } from '../docs/own-language.js';
 
 // Each line was played to the app's own listeners: seconds, score, and what they wrote.
-const spanish = (seconds, score, text) => otherLanguage({ score, th: check.es.th, wordsTell: true }, text, seconds);
-const english = (seconds, score, text) => otherLanguage({ score, th: check.en.th }, text, seconds);
+const spanish = (seconds, score, text) => otherLanguage({ score, th: check['es-en'].th, wordsTell: true }, text, seconds);
+const english = (seconds, score, text) => otherLanguage({ score, th: check['en-es'].th }, text, seconds);
 
 test('correct Spanish is kept', () => {
   for (const [seconds, score, text] of [
@@ -25,7 +25,7 @@ test('Spanish in an odd voice is saved by its real words', () => {
     [5.4, 0.33, 'La reunión empieza las diez, pero yo voy a negarr ru portrotarme por el tráfico.'],
     [5.2, 0.49, 'compramos los billetes de avión para Londres porque estaban de cerca.'],
   ]) {
-    assert.equal(otherLanguage({ score, th: check.es.th }, text, seconds), true, `hidden before: ${text}`);
+    assert.equal(otherLanguage({ score, th: check['es-en'].th }, text, seconds), true, `hidden before: ${text}`);
     assert.equal(spanish(seconds, score, text), false, text);
   }
 });
@@ -41,8 +41,8 @@ test('English is still left out when listening for Spanish', () => {
 });
 
 test('words cannot save what sounds nothing like Spanish, nor a brief phrase', () => {
-  assert.equal(spanish(3, check.es.th[1] - 1.5, 'mañana vamos al partido'), true);
-  assert.equal(spanish(1.5, check.es.th[0] - 0.2, 'mañana vamos al partido'), true);
+  assert.equal(spanish(3, check['es-en'].th[1] - 1.5, 'mañana vamos al partido'), true);
+  assert.equal(spanish(1.5, check['es-en'].th[0] - 0.2, 'mañana vamos al partido'), true);
 });
 
 test('only long real words count', () => {

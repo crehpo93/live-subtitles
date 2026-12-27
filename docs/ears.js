@@ -1,10 +1,10 @@
 // Listens on the device itself: finds where someone is speaking, then writes
-// down what they said, in English or Spanish. Used as a Home Screen app, where
+// down what they said, in English, Spanish or French. Used as a Home Screen app, where
 // iPhones do not offer their own speech recognition. No audio leaves the device
 // from here; the page gets the sound of finished lines only when its switch is on.
 import { AutoModel, AutoProcessor, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
-import { loadParakeet, loadSpanish } from './parakeet.js';
+import { LISTEN } from './parakeet.js';
 import { otherLanguage } from './own-language.js';
 import { turns, divide, alike } from './turns.js';
 
@@ -34,7 +34,8 @@ const MOST_GAIN = 300;
 let detector, writer;
 let voices = null;                 // describes whose voice it is, when that is wanted
 let voicesWanted = false;
-let spanish = false;                // listening for Spanish instead of English
+let from = 'en';                   // the language to listen for
+let other = 'es';                  // and the one it is translated into, which may be left out
 let ignoreOther = true;            // leave out speech in the other language
 let wroteOther = false;            // the latest writing was the other language
 let soundWanted = false;           // the page wants the sound of each finished line too
@@ -88,7 +89,7 @@ async function load() {
   detector = await AutoModel.from_pretrained('onnx-community/silero-vad', {
     config: { model_type: 'custom' }, dtype: 'fp32', device: 'wasm', progress_callback,
   });
-  writer = await (spanish ? loadSpanish : loadParakeet)(progress_callback);
+  writer = await LISTEN[from](progress_callback, other);
   if (voicesWanted) await loadVoices(progress_callback);
   reset();
   await writer(new Float32Array(RATE)); // warm up
@@ -388,7 +389,8 @@ async function work() {
 onmessage = ({ data }) => {
   if (data.type === 'load') {
     voicesWanted = data.voices;
-    spanish = data.from === 'es';
+    from = data.from || 'en';
+    other = data.to || (from === 'es' ? 'en' : 'es');
     ignoreOther = data.ignoreOther !== false;
     soundWanted = !!data.sound;
     unhurried = !!data.unhurried;

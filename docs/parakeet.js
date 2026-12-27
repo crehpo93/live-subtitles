@@ -95,7 +95,9 @@ export function features(sound) {
   return { data: out, count };
 }
 
-export async function loadParakeet(progress_callback) {
+// `other` is the language to leave out.
+export async function loadParakeet(progress_callback, other = 'es') {
+  const telling = check[`en-${other}`]; // without one, nothing is left out
   const part = (model_file_name) => AutoModel.from_pretrained(MODEL, {
     config: { model_type: 'custom' }, subfolder: '', model_file_name, dtype: 'fp32', device: 'wasm', progress_callback,
   });
@@ -160,10 +162,10 @@ export async function loadParakeet(progress_callback) {
       t += ahead;
     }
     run.ends = ends;
-    run.score = languageScore(check.en, signals, sure, sound.length / RATE);
+    if (telling) run.score = languageScore(telling, signals, sure, sound.length / RATE);
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+/g, ' ').trim();
   };
-  run.th = check.en.th;
+  run.th = telling?.th;
   return run;
 }
 
@@ -172,7 +174,8 @@ export async function loadParakeet(progress_callback) {
 // Phones keep what they downloaded, so a new version needs a new folder name.
 const SPANISH = 'listener-es-1';
 
-export async function loadSpanish(progress_callback) {
+export async function loadSpanish(progress_callback, other = 'en') {
+  const telling = check[`es-${other}`];
   const host = env.remoteHost;
   const template = env.remotePathTemplate;
   env.remoteHost = new URL('./', import.meta.url).href;
@@ -215,10 +218,17 @@ export async function loadSpanish(progress_callback) {
     }
     run.ends = ends;
     for (let k = 0; k < width; k++) signals[k] = Math.log(signals[k] + 1e-4);
-    run.score = languageScore(check.es, signals, sure, sound.length / RATE);
+    if (telling) run.score = languageScore(telling, signals, sure, sound.length / RATE);
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+([.,?!])/g, '$1').replace(/\s+/g, ' ').trim();
   };
-  run.th = check.es.th;
+  run.th = telling?.th;
   run.wordsTell = true;
   return run;
 }
+
+// French: the same kind of function, returning a writer with `ends`, `score` and `th`.
+export async function loadFrench() {
+  throw Error('The French listener is not in the app yet');
+}
+
+export const LISTEN = { en: loadParakeet, es: loadSpanish, fr: loadFrench };

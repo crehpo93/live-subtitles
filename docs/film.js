@@ -13,7 +13,7 @@ const HIDDEN_WAIT = 5000; // a line of someone who is not being followed
 
 // Cuts a line into pieces of at most `most` letters, after punctuation where
 // there is some, or before a joining word, so that each piece reads by itself.
-const JOINING = /^(?:y|e|o|u|pero|porque|que|cuando|si|aunque|and|but|or|because|that|when|if|so|which)$/i;
+const JOINING = /^(?:y|e|o|u|pero|porque|que|cuando|si|aunque|and|but|or|because|that|when|if|so|which|et|ou|mais|parce|quand|donc|car)$/i;
 export function pieces(text, most = 84) {
   const out = [];
   let words = text.trim().split(/\s+/).filter(Boolean);

@@ -3,34 +3,51 @@
 // same storage the models load from, and switching later needs no download.
 // They must match what worker.js and parakeet.js load (dev/ways.test.mjs checks).
 
+import { languages } from './pairs.js';
+
 const STORE = 'transformers-cache'; // where the models keep what they downloaded
 const PARAKEET = 'https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx/resolve/main/';
 const TRANSLATOR = ['config.json', 'tokenizer_config.json', 'generation_config.json', 'tokenizer.json',
   'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx'];
 
-// By the language listened to, with the sizes in bytes, for showing progress.
-export const WAYS = {
-  en: {
-    translator: TRANSLATOR.map((file) => `translator-1/${file}`),
-    listener: [`${PARAKEET}encoder-model.int8.onnx`, `${PARAKEET}decoder_joint-model.int8.onnx`],
-    size: { translator: 119.0e6, listener: 136.5e6 },
-  },
-  es: {
-    translator: TRANSLATOR.map((file) => `translator-es-1/${file}`),
-    listener: ['listener-es-1/model.onnx'],
-    size: { translator: 114.8e6, listener: 70.7e6 },
-  },
+// Sizes are in bytes, for showing progress.
+const translator = (folder, size) => ({ folder, files: TRANSLATOR.map((file) => `${folder}/${file}`), size });
+
+// By way. They live next to the app. Phones keep what they downloaded, so a new
+// version needs a new folder name.
+export const TRANSLATORS = {
+  'en-es': translator('translator-1', 119.0e6), // opus-mt-en-es, taught how people talk in Spain
+  'es-en': translator('translator-es-1', 114.8e6), // opus-mt-es-en, with a word splitter that reads Spanish
+  'fr-es': { folder: null, files: [], size: 0 }, // not chosen yet
+  'es-fr': { folder: null, files: [], size: 0 },
 };
 
-// Fetches what the way listening to `from` needs and is not stored yet.
+// By the language listened to: the Spanish one serves both pairs.
+export const LISTENERS = {
+  en: { files: [`${PARAKEET}encoder-model.int8.onnx`, `${PARAKEET}decoder_joint-model.int8.onnx`], size: 136.5e6 },
+  es: { files: ['listener-es-1/model.onnx'], size: 70.7e6 },
+  fr: { files: [], size: 0 }, // not chosen yet
+};
+
+const partsOf = (way, listener) => [TRANSLATORS[way], ...(listener ? [LISTENERS[languages(way).from]] : [])];
+export const sizeOf = (way, listener) => partsOf(way, listener).reduce((sum, part) => sum + part.size, 0);
+
+// How much of these ways is still to come, when `saved` ways are on the phone. A
+// language that two ways listen to is downloaded only once.
+export function sizeToGet(ways, saved, listener) {
+  const have = new Set(saved.flatMap((way) => partsOf(way, listener)));
+  const need = new Set(ways.flatMap((way) => partsOf(way, listener)).filter((part) => !have.has(part)));
+  return [...need].reduce((sum, part) => sum + part.size, 0);
+}
+
+// Fetches what a way needs and is not stored yet.
 // `progress(fraction)` is told how far it is. Resolves true when all is stored.
-export async function fetchWay(from, { listener, base, progress = () => {} }) {
-  const way = WAYS[from];
-  const files = [...way.translator, ...(listener ? way.listener : [])].map((file) => new URL(file, base).href);
+export async function fetchWay(way, { listener, base, progress = () => {} }) {
+  const files = partsOf(way, listener).flatMap((part) => part.files).map((file) => new URL(file, base).href);
   const store = await caches.open(STORE);
   const missing = [];
   for (const url of files) if (!(await store.match(url))) missing.push(url);
-  const total = way.size.translator + (listener ? way.size.listener : 0);
+  const total = sizeOf(way, listener);
   let received = 0;
   for (const url of missing) {
     const response = await fetch(url);
