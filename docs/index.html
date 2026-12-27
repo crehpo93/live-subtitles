@@ -46,6 +46,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outl
 .ways button[aria-checked="true"] { background: #636366; color: #fff; box-shadow: 0 3px 8px rgb(0 0 0 / .12), 0 3px 1px rgb(0 0 0 / .04); }
 /* Two pairs of languages, each with its two ways side by side. */
 .ways.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.ways.pairs button { font-size: min(14px, 3.7vw); white-space: nowrap; }
 .ways.in-sheet { background: var(--raised); max-width: none; margin-bottom: 8px; }
 .ways.in-sheet button[aria-checked="true"] { background: #636366; }
 #intro .ways { margin-bottom: 22px; }
