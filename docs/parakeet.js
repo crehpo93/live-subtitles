@@ -4,6 +4,7 @@ import { AutoModel, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingfac
 
 import pieces from './parakeet-words.js';
 import piezas from './parakeet-es-words.js';
+import morceaux from './parakeet-fr-words.js';
 import check from './language-check.js';
 import { languageScore } from './own-language.js';
 
@@ -169,6 +170,22 @@ export async function loadParakeet(progress_callback, other = 'es') {
   return run;
 }
 
+// Loads a listener file that lives next to the app.
+async function nextToTheApp(folder, model_file_name, progress_callback) {
+  const host = env.remoteHost;
+  const template = env.remotePathTemplate;
+  env.remoteHost = new URL('./', import.meta.url).href;
+  env.remotePathTemplate = '{model}/';
+  try {
+    return await AutoModel.from_pretrained(folder, {
+      config: { model_type: 'custom' }, subfolder: '', model_file_name, dtype: 'fp32', device: 'wasm', progress_callback,
+    });
+  } finally {
+    env.remoteHost = host;
+    env.remotePathTemplate = template;
+  }
+}
+
 // Spanish: NVIDIA's FastConformer for Spanish (CC-BY-4.0), its quick CTC half,
 // in a 4-bit copy that lives next to the app. Same sound features as above.
 // Phones keep what they downloaded, so a new version needs a new folder name.
@@ -176,19 +193,7 @@ const SPANISH = 'listener-es-1';
 
 export async function loadSpanish(progress_callback, other = 'en') {
   const telling = check[`es-${other}`];
-  const host = env.remoteHost;
-  const template = env.remotePathTemplate;
-  env.remoteHost = new URL('./', import.meta.url).href;
-  env.remotePathTemplate = '{model}/';
-  let model;
-  try {
-    model = await AutoModel.from_pretrained(SPANISH, {
-      config: { model_type: 'custom' }, subfolder: '', model_file_name: 'model', dtype: 'fp32', device: 'wasm', progress_callback,
-    });
-  } finally {
-    env.remoteHost = host;
-    env.remotePathTemplate = template;
-  }
+  const model = await nextToTheApp(SPANISH, 'model', progress_callback);
   const blank = piezas.length - 1;
   const run = async (sound) => {
     const { data, count } = features(sound);
@@ -226,9 +231,58 @@ export async function loadSpanish(progress_callback, other = 'en') {
   return run;
 }
 
-// French: the same kind of function, returning a writer with `ends`, `score` and `th`.
-export async function loadFrench() {
-  throw Error('The French listener is not in the app yet');
+// French: LinTO's FastConformer (CC BY 4.0), the French relative of the Spanish
+// one, taught by LINAGORA on conversations too. It has a second part that spells,
+// as the English one does: on real conversations it gets about a tenth fewer
+// words wrong than the quick half alone. See listener-fr-1/CREDITS.md.
+const FRENCH = 'listener-fr-1';
+
+export async function loadFrench(progress_callback, other = 'es') {
+  const telling = check[`fr-${other}`];
+  const encoder = await nextToTheApp(FRENCH, 'encoder', progress_callback);
+  const speller = await nextToTheApp(FRENCH, 'speller', progress_callback);
+  const blank = morceaux.length - 1;
+  const MOST_AT_ONCE = 10; // pieces in one moment, so it can never go on for ever
+  const run = async (sound) => {
+    const { data, count } = features(sound);
+    const { encoded } = await encoder({
+      audio_signal: new Tensor('float32', data, [1, MELS, count]),
+      length: new Tensor('int64', [BigInt(count)], [1]),
+    });
+    const [, width, steps] = encoded.dims;
+    const signals = new Float32Array(width);
+    for (let i = 0; i < width; i++) {
+      for (let t = 0; t < steps; t++) signals[i] += encoded.data[i * steps + t] / steps;
+    }
+    const sure = [];
+    const ends = [];
+    let text = '';
+    let last = blank;
+    let h = new Tensor('float32', new Float32Array(640), [1, 1, 640]);
+    let c = h;
+    for (let t = 0; t < steps; t++) {
+      const moment = new Tensor('float32', Float32Array.from({ length: width }, (_, i) => encoded.data[i * steps + t]), [1, 1, width]);
+      for (let here = 0; here < MOST_AT_ONCE; here++) {
+        const next = await speller({ last: new Tensor('int64', [BigInt(last)], [1, 1]), moment, h, c });
+        const scores = next.scores.data;
+        let best = 0;
+        for (let k = 1; k <= blank; k++) if (scores[k] > scores[best]) best = k;
+        if (best === blank) break;
+        let sum = 0;
+        for (let k = 0; k <= blank; k++) sum += Math.exp(scores[k] - scores[best]);
+        sure.push(-Math.log(sum));
+        text += morceaux[best];
+        if (/[.?!]$/.test(morceaux[best])) ends.push(t * STEP);
+        last = best;
+        [h, c] = [next.h2, next.c2];
+      }
+    }
+    run.ends = ends;
+    if (telling) run.score = languageScore(telling, signals, sure, sound.length / RATE);
+    return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+([.,?!])/g, '$1').replace(/\s+/g, ' ').trim();
+  };
+  run.th = telling?.th;
+  return run;
 }
 
 export const LISTEN = { en: loadParakeet, es: loadSpanish, fr: loadFrench };

@@ -26,7 +26,7 @@ export const TRANSLATORS = {
 export const LISTENERS = {
   en: { files: [`${PARAKEET}encoder-model.int8.onnx`, `${PARAKEET}decoder_joint-model.int8.onnx`], size: 136.5e6 },
   es: { files: ['listener-es-1/model.onnx'], size: 70.7e6 },
-  fr: { files: [], size: 0 }, // not chosen yet
+  fr: { files: ['listener-fr-1/encoder.onnx', 'listener-fr-1/speller.onnx'], size: 102.2e6 },
 };
 
 const partsOf = (way, listener) => [TRANSLATORS[way], ...(listener ? [LISTENERS[languages(way).from]] : [])];
