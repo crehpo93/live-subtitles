@@ -18,8 +18,8 @@ const translator = (folder, size) => ({ folder, files: TRANSLATOR.map((file) => 
 export const TRANSLATORS = {
   'en-es': translator('translator-1', 119.0e6), // opus-mt-en-es, taught how people talk in Spain
   'es-en': translator('translator-es-1', 114.8e6), // opus-mt-es-en, with a word splitter that reads Spanish
-  'fr-es': { folder: null, files: [], size: 0 }, // not chosen yet
-  'es-fr': { folder: null, files: [], size: 0 },
+  'fr-es': translator('translator-fr-es-1', 125.3e6), // opus-mt-fr-es, with a word splitter that reads French
+  'es-fr': translator('translator-es-fr-1', 125.3e6), // opus-mt-es-fr, with one that reads Spanish
 };
 
 // By the language listened to: the Spanish one serves both pairs.
