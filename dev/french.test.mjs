@@ -75,3 +75,8 @@ test('Spanish from Spain is made plain for French, and French gets its spaces', 
   await toFrench('Estoy constipado.', pretend({}, asked));
   assert.deepEqual(asked, ['¿Quieres una cerveza?', 'Estoy acatarrado.']);
 });
+
+test('"Hola, buenos días" is one greeting in French', async () => {
+  const { toFrench } = await import('../docs/french.js');
+  assert.equal(await toFrench('Hola, buenos días.', async () => 'Bonjour, bonjour.'), 'Bonjour.');
+});

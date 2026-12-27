@@ -261,6 +261,7 @@ const BEFORE_FRENCH = swap([
   ['patatas bravas', 'patatas picantes'],
 ]);
 const AFTER_FRENCH = swap([
+  ['bonjour,? bonjour', 'bonjour'], ['bonjour,? bonne journée', 'bonjour'], ['bonsoir,? bonsoir', 'bonsoir'], // "Hola, buenos días"
   ['ok|okay', "d'accord"], ["c'est bon(?=\\.$)", "c'est pas grave"],
   ['téléphone portable|téléphone cellulaire|cellulaire', 'portable'], ['dîner(?= à midi)', 'déjeuner'],
 ]);

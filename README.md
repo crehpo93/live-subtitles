@@ -2,7 +2,7 @@
 
 A web app for iPhone and iPad. It listens to people speaking English and shows
 large Spanish subtitles as they talk, or the other way round: Spanish in, English
-subtitles out. The way is chosen before starting. Open it in Safari, or add it to
+subtitles out. It does the same for French and Spanish. The way is chosen before starting. Open it in Safari, or add it to
 the Home Screen to use it as an app.
 
 It is free: no account, no key and no paid service.
@@ -59,6 +59,7 @@ It is free: no account, no key and no paid service.
 - `docs/`: the app, served by GitHub Pages
 - `docs/translator-1/`: the translator. Phones keep it, so a new one needs a new folder name
 - `docs/listener-es-1/`: the Spanish listener, kept the same way
+- `docs/pairs.js`: the ways it can translate; `dev/pairs.md` says how to add a pair of languages
 - `docs/slang.js`: slang and idioms, the place to fix a phrase that translates badly
 - `docs/spanish.js`: the same for Spanish to English
 - `docs/french.js`: the same for French and Spanish
