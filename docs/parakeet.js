@@ -193,6 +193,7 @@ const SPANISH = 'listener-es-1';
 
 export async function loadSpanish(progress_callback, other = 'en') {
   const telling = check[`es-${other}`];
+  const logs = telling?.signals === 'logs'; // which view of the listener's inner signals the check learned from
   const model = await nextToTheApp(SPANISH, 'model', progress_callback);
   const blank = piezas.length - 1;
   const run = async (sound) => {
@@ -210,10 +211,13 @@ export async function loadSpanish(progress_callback, other = 'en') {
     const sure = [];
     for (let t = 0; t < steps; t++) {
       let best = 0;
+      let middle = 0;
       for (let k = 0; k < width; k++) {
-        signals[k] += Math.exp(scores[t * width + k]) / steps;
+        if (!logs) signals[k] += Math.exp(scores[t * width + k]) / steps;
+        middle += scores[t * width + k] / width;
         if (scores[t * width + k] > scores[t * width + best]) best = k;
       }
+      if (logs) for (let k = 0; k < width; k++) signals[k] += (scores[t * width + k] - middle) / steps;
       if (best !== last && best !== blank) {
         sure.push(scores[t * width + best]);
         text += piezas[best];
@@ -222,12 +226,13 @@ export async function loadSpanish(progress_callback, other = 'en') {
       last = best;
     }
     run.ends = ends;
-    for (let k = 0; k < width; k++) signals[k] = Math.log(signals[k] + 1e-4);
+    if (!logs) for (let k = 0; k < width; k++) signals[k] = Math.log(signals[k] + 1e-4);
     if (telling) run.score = languageScore(telling, signals, sure, sound.length / RATE);
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+([.,?!])/g, '$1').replace(/\s+/g, ' ').trim();
   };
   run.th = telling?.th;
-  run.wordsTell = true;
+  run.words = telling?.words;
+  run.wordsTell = other === 'en';
   return run;
 }
 

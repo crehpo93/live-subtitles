@@ -17,6 +17,7 @@ export function languageScore({ w, b }, signals, sure, seconds) {
 // an unusual voice. Only words of four letters or more count: English often
 // comes out as "y", "no", "que". The English listener makes whole English
 // sentences out of Spanish, so its words prove nothing and are not looked at.
+// The French one mostly writes nothing at all when it hears Spanish.
 const known = new Set(words.split(' '));
 const REAL_WORDS = 2;    // at least this many
 const REAL_SHARE = 0.4;  // and this share of the long words written
@@ -27,8 +28,27 @@ export function realSpanish(text) {
   return real >= REAL_WORDS && real >= REAL_SHARE * long.length;
 }
 
-export function otherLanguage({ score, th, wordsTell }, text, seconds) {
+// French is a closer relative: the Spanish listener writes some of it as real
+// Spanish words. Here the words give or take points instead, on phrases of any
+// length: the share of long words that are real, real and made-up long words per
+// second, lone letters per second, and the share of all letters in real words.
+export function wordSigns(text, seconds) {
+  const all = text.toLowerCase().match(/\p{L}+/gu) || [];
+  const long = all.filter((w) => w.length >= 4);
+  const real = long.filter((w) => known.has(w));
+  const letters = (some) => some.reduce((n, w) => n + w.length, 0);
+  return [
+    real.length / Math.max(1, long.length),
+    Math.min(real.length / seconds, 2.5),
+    (long.length - real.length) / seconds,
+    all.filter((w) => w.length === 1).length / seconds,
+    letters(real) / Math.max(1, letters(all)),
+  ];
+}
+
+export function otherLanguage({ score, th, wordsTell, words: points }, text, seconds) {
   if (score === undefined) return false;
+  if (points) wordSigns(text, seconds).forEach((sign, i) => { score += points[i] * sign; });
   const brief = seconds < 2.2;
   const least = brief ? th[0] : seconds < 5 ? th[1] : th[2];
   if (score >= least) return false;

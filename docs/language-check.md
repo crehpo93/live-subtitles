@@ -57,3 +57,53 @@ English ones; 97.5 to 99.2% of the other language was left out. Most of what sti
 gets through is under 2.2 seconds long. The real voices are from Google's Chilean,
 Argentinian and Colombian Spanish and English dialects, MINDS-14, Multilingual
 LibriSpeech and AMI. Not tried on a phone.
+
+
+## French and Spanish
+
+The French listener now leaves out Spanish, and the Spanish listener leaves out
+French. English and Spanish use the same numbers as before: in a browser, 96 clips
+gave exactly the same text, score and answer as update 18.
+
+French is closer to Spanish than English is, so the Spanish listener writes some of
+it as real words ("los actores social son"). Two things are different there:
+
+- it looks at the average of the listener's scores before they are turned into
+  chances, which shows much more of what it worked out inside. On French phrases of
+  1.6 seconds this raised what is left out from 41% to 73%, with limits set the
+  same way;
+- real and made-up words add or take points, at any length.
+
+The French listener needs neither. It often writes nothing at all when it hears Spanish.
+
+Learned from about 1,390 recordings in each language, from the same four kinds of
+collection for both, so that it learns the language and not the recording: MINDS-14,
+FLEURS (validation), Multilingual LibriSpeech (dev), and VoxPopuli (validation),
+Wang et al., Meta (CC0). Murmuring voices were added behind three in ten.
+The limits were set on these voices only, to give up about 1% of the own language.
+
+Tested on voices it never learned from. Each number is hidden or left out of all:
+
+| | 1.6 s | 3.2 s | 7 s |
+|---|---|---|---|
+| Listening for Spanish: Spanish hidden | 8 of 801 | 3 of 792 | 2 of 632 |
+| Listening for Spanish: French left out | 73% | 93% | 98% |
+| Listening for French: French hidden | 11 of 801 | 14 of 791 | 11 of 698 |
+| Listening for French: Spanish left out | 82% | 96% | 99% |
+| the same, or nothing written | 89% | 96% | 99% |
+
+The Spanish voices are from Argentina, Chile, Colombia, books and the European
+Parliament; the French ones from books, the European Parliament and lessons
+(MEscriva/french-education-speech, used only for testing). The French that is hidden
+is nearly all from the lessons (3 to 4% of those phrases), which sound rougher, and
+most of it was misheard or not written at all. The French listener may have met some of the books
+and parliament speeches when LINAGORA taught it, so the lessons are the fairer test.
+
+Weak spots: about a quarter of French phrases under 2 seconds still get through when
+listening for Spanish. No Canadian, African, Belgian or Swiss French was tested on its
+own, nor Caribbean Spanish. Not tried on a phone.
+
+The tools are in `dev/language-check/french/`: `cut.py` takes clips from the
+collections' parquet files, `listen.py` plays them to the listeners, `learn.py`
+works out the numbers and prints this table. A new French or Spanish listener needs
+all of it again.
