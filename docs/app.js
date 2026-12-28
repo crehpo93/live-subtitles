@@ -1092,6 +1092,7 @@ const phrases = new Map(); // what was heard -> its line, until the voice is kno
 const names = new Map();   // person's number -> name
 const chosen = new Set();  // numbers of the people to follow; empty means everyone
 let naming = null;         // the number of the person being named
+let namingLine = null;     // and the line it was tapped on
 let usedNames = [];        // offered again as one tap
 try { usedNames = JSON.parse(store.get('people', '[]')).filter((n) => typeof n === 'string'); } catch { /* start empty */ }
 const present = new Set(); // the people heard since the app opened: only they are offered at the top
@@ -1148,25 +1149,40 @@ function splitLine({ phrase, parts }) {
 function addWho(line) {
   line.who = document.createElement('button');
   line.who.className = 'who';
-  line.who.disabled = !line.person; // too short to tell
-  line.who.onclick = () => askName(line.person);
+  line.who.onclick = () => askName(line);
   line.root.prepend(line.who);
 }
 
 function showPerson({ phrase, voice, seconds }) {
   const line = phrases.get(phrase);
   phrases.delete(phrase);
-  const [closest] = voice ? people.closest(voice) : [null];
-  const person = voice ? people.whose(voice, seconds, new Set(names.keys())) : null;
-  if (person) present.add(person);
-  if (person && names.has(person)) saveVoicesSoon(); // their voice was learned a little more
-  if (!line) return;
-  line.person = person;
-  line.closest = closest;
+  const changed = voice ? people.hear(phrase, voice, seconds, new Set(names.keys())) : new Map();
+  for (const person of changed.values()) {
+    if (!person) continue;
+    present.add(person);
+    if (names.has(person)) saveVoicesSoon(); // their voice was learned a little more
+  }
+  correct(changed);
+  if (!line) return follow(showNames);
+  line.voices = voice ? [{ phrase, seconds }] : [];
+  line.person = changed.get(phrase) ?? null;
+  line.closest = voice ? people.closest(voice)[0] : null;
   line.told = true;
   addWho(line);
   follow(showNames);
   joinPrevious(line);
+}
+
+// The more is heard, the better the voices are known: some earlier lines turn
+// out to be someone else's. A line made of two phrases follows the longer one.
+function correct(changed) {
+  if (!changed.size) return;
+  for (const line of lines.values()) {
+    if (!line.voices?.some(({ phrase }) => changed.has(phrase))) continue;
+    const { phrase } = line.voices.reduce((a, b) => (b.seconds > a.seconds ? b : a));
+    line.person = people.personOf(phrase);
+    if (line.person) line.closest = line.person;
+  }
 }
 
 // A sentence that a pause cut in two, said by one person: put the second half
@@ -1192,6 +1208,7 @@ function joinPrevious(line) {
   if (text.split(/\s+/).length > MOST_JOINED) return;
   before.raw = text;
   before.end = line.end;
+  before.voices = [...(before.voices || []), ...(line.voices || [])];
   film.join(before.id, line.id, before.es.textContent.length, performance.now());
   before.sound = before.sound && line.sound ? bothSounds(before.sound, line.sound) : null; // half of it would mislead
   for (const [phrase, l] of phrases) if (l === line) phrases.set(phrase, before);
@@ -1209,6 +1226,7 @@ function showNames() {
     if (line.who) {
       const name = line.person ? names.get(line.person) || `${PERSON} ${line.person}` : line.label || tr('?', '¿?');
       line.who.textContent = name;
+      line.who.disabled = !line.person; // too little heard to tell
       line.who.setAttribute('aria-label', line.label && !line.person ? name : line.person ? tr(`${name}. Change name`, `${name}. Cambiar nombre`) : tr('Not sure who', 'No se sabe quién'));
       line.who.style.color = line.person ? colourOf(line.person) : '';
       line.root.classList.toggle('same', speaker !== null && speaker === before);
@@ -1270,7 +1288,10 @@ function showFocus() {
   );
 }
 
-function askName(person) {
+function askName(line) {
+  const { person } = line;
+  if (!person) return;
+  namingLine = line;
   naming = person;
   const name = names.get(person) || '';
   $('name-title').textContent = tr(`Who is ${name || `${PERSON} ${person}`}?`, `¿Quién es ${name || `${PERSON} ${person}`}?`);
@@ -1287,16 +1308,20 @@ function askName(person) {
 
 function setName(name) {
   $('name-dialog').close();
+  // While the name was being written, the line may have turned out to be someone else's.
+  if (lines.has(namingLine?.id) && namingLine.person) naming = namingLine.person;
   if (!naming || !name) return;
   // The same name twice means one person was taken for two.
   const same = [...names].find(([person, used]) => used === name && person !== naming)?.[0];
   if (same) {
-    people.join(same, naming);
+    const changed = people.join(same, naming, new Set(names.keys()));
     names.delete(naming);
     if (chosen.delete(naming)) chosen.add(same);
     if (present.delete(naming)) present.add(same);
     for (const line of lines.values()) if (line.person === naming) line.person = same;
+    correct(changed);
   } else {
+    people.name(naming);
     names.set(naming, name);
   }
   usedNames = [...usedNames.filter((used) => used !== name), name].slice(-12);
@@ -1426,7 +1451,7 @@ async function finishRecording(keep) {
     return profileSays(answer.trouble ? tr('The voice could not be learned. Try again.', 'No se ha podido aprender la voz. Vuelve a intentarlo.') : tr('Too little speech was heard. Try again, reading closer to the phone.', 'Se ha oído muy poca voz. Vuelve a intentarlo, leyendo más cerca del móvil.'), 'problem');
   }
   const known = [...names].find(([, used]) => used === name)?.[0] ?? null;
-  const person = people.teach(answer.voice, Math.min(answer.seconds, 12), known);
+  const person = people.teach(answer.voice, Math.min(answer.seconds, 12), known, new Set(names.keys()));
   names.set(person, name);
   usedNames = [...usedNames.filter((used) => used !== name), name].slice(-12);
   store.set('people', JSON.stringify(usedNames));
