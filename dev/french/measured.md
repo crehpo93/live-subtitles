@@ -31,4 +31,47 @@ Translation, compared with one reference each (chrF, higher is better):
   sometimes used where the reference has "rompí". The translators may have learnt from Tatoeba.
 - Going through English (French to English to Spanish) scored about the same and took longer.
 
+## Taught more everyday speech (2026-12-28)
+
+Before and after further training (`teach/`) and new rules in `docs/french.js`, through the app's
+own code, on 40 new family lines each way that nothing had been tuned on:
+
+| | Before | After |
+|---|---|---|
+| French to Spanish, chrF | 62.6 | 68.1 |
+| Spanish to French, chrF | 62.0 | 66.2 |
+| French to Spanish, lines clearly wrong | 7 of 40 | 4 of 40 |
+| Spanish to French, lines clearly wrong | 12 of 40 | 11 of 40 |
+
+- The lines, the references and the marking are Claude's, knowing which answer was which.
+- Reading those lines showed three faults, fixed afterwards: hundreds ("neuf cents" became nine
+  cents), a half sentence left out at a comma, and some sayings. After that 2 of 40 were still
+  clearly wrong each way, but those lines were no longer unseen.
+- "vous" is now taken as several people one knows (vosotros) unless the line sounds formal
+  (monsieur, pouvez-vous, votre banque). One stranger addressed without such a word gets vosotros.
+- On 78 lines the phone heard in real recordings, most of what is wrong was heard wrong first,
+  and the new translators do not mend that.
+
 Still weak: names and brands, unfinished sentences, and slang that is not in `docs/french.js`.
+
+## Gemini, for real (2026-12-27)
+
+`gemini-3.5-flash-lite`, through the app's own `docs/cloud.js`, with Eduardo's approval: 80 lines, then the 44 French recordings again after one change to the instructions. About $0.07 in all, worked out from the tokens Gemini reported at $0.30 and $2.50 per million.
+
+60 lines were open recordings (28 of conversation, 16 of phone calls, 16 of read Spanish), first heard by the listener on the phone. 20 were written everyday lines.
+
+Of the 60 recordings, subtitles whose meaning was clearly wrong, against what was really said:
+
+| On the phone alone | Gemini, text only | Gemini, with the sound |
+| --- | --- | --- |
+| 33 | 14 | 8 |
+
+Claude did the marking, once, knowing which answer was which, so take the numbers as a guide. They are for the first round.
+
+- With the sound, Gemini put right words the phone had missed: "changer d'après quelques semaines" back to "changer d'adresse dans quelques semaines", "promenade fixe" to "promo Netflix", "le sol" to "le solde".
+- It still copies the phone when the French sounds alike: "aux fermetures des jours" for "au fur et à mesure des jours" stayed wrong both ways.
+- The written everyday lines were right nearly everywhere, on the phone and with Gemini.
+- Time from this machine: about 0.6 s for text and 1.2 s with the sound. One of the 60 sound requests was too slow in the first round and fell back to text; none in the second.
+- Changed after the first round: "euh" was being kept in the subtitles, "voilà" once became "Ostras", and "vous" to a bank became vosotros. One line in the instructions now covers these. In the second round "voilà" and most of the hesitations were right, and the bank was usted in nearly all lines; "arrêtez" still came out as "parad".
+
+Claude with French has not been tried for real.

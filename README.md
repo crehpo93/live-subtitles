@@ -35,8 +35,9 @@ It is free: no account, no key and no paid service.
   in a 4-bit copy in `docs/listener-fr-1/`. Spanish is heard as above. The translators are
   [opus-mt-fr-es](https://huggingface.co/Helsinki-NLP/opus-mt-fr-es) and
   [opus-mt-es-fr](https://huggingface.co/Helsinki-NLP/opus-mt-es-fr) (Helsinki-NLP, Apache 2.0,
-  converted by Xenova), each with its word splitter rebuilt, in `docs/translator-fr-es-1/` and
-  `docs/translator-es-fr-1/`. `docs/french.js` makes spoken French plain ("y a plus de lait")
+  converted by Xenova), each with its word splitter rebuilt and trained further for this app on
+  everyday dialogue from [OpenSubtitles](https://opus.nlpl.eu/OpenSubtitles) by way of OPUS, in
+  `docs/translator-fr-es-2/` and `docs/translator-es-fr-2/`. `docs/french.js` makes spoken French plain ("y a plus de lait")
   and the answer sound like Spain. How well it does is in `dev/french/measured.md`.
 - **Spanish from Spain:** the translation is adjusted to how people speak in Spain
   (vosotros, "he ido", zumo), with a few words from Aragón.

@@ -1,0 +1,510 @@
+Quelle bonne affaire !|¡Qué chollo!
+C'est une affaire, ce manteau.|Este abrigo es un chollo.
+Mince, c'est embêtant.|Vaya, qué faena.
+C'est la galère en ce moment.|Ahora mismo es un follón.
+Quelle galère !|¡Qué lío!
+Tu vas voir, ça va aller.|Ya verás, todo irá bien.
+Ça va aller, t'en fais pas.|Todo irá bien, no te preocupes.
+Je me suis trompé de rue.|Me he equivocado de calle.
+Je me suis planté à l'examen.|El examen me ha salido fatal.
+J'ai raté mon examen.|He suspendido el examen.
+J'ai eu un contrôle d'histoire ce matin.|Esta mañana he tenido un examen de historia.
+Elle a eu une bonne note en maths.|Ha sacado buena nota en mates.
+Il a redoublé sa classe.|Ha repetido curso.
+Je vais me débrouiller tout seul.|Ya me las apaño yo solo.
+Débrouille-toi.|Apáñatelas.
+Range ta chambre, s'il te plaît.|Ordena tu habitación, por favor.
+Ne laisse pas traîner tes affaires.|No dejes tus cosas tiradas.
+Il y a des jouets qui traînent partout.|Hay juguetes tirados por todas partes.
+Qui a laissé traîner ce manteau ?|¿Quién ha dejado tirado este abrigo?
+Vous pouvez m'aider ?|¿Podéis ayudarme?
+Vous pouvez venir deux minutes ?|¿Podéis venir un momento?
+Vous voulez boire quelque chose ?|¿Queréis tomar algo?
+Vous êtes prêts ?|¿Estáis listos?
+Vous partez à quelle heure ?|¿A qué hora os vais?
+Vous faites quoi ce week-end ?|¿Qué hacéis este finde?
+Vous avez bien mangé ?|¿Habéis comido bien?
+Vous avez vu mes clés ?|¿Habéis visto mis llaves?
+Vous venez avec nous ?|¿Venís con nosotros?
+Vous me manquez.|Os echo de menos.
+Vous êtes rentrés tard hier ?|¿Volvisteis tarde ayer?
+Asseyez-vous, on va commencer.|Sentaos, que vamos a empezar.
+Dépêchez-vous, on est en retard.|Daos prisa, que llegamos tarde.
+Taisez-vous un peu.|Callaos un poco.
+Mettez vos manteaux.|Poneos los abrigos.
+Lavez-vous les dents avant de dormir.|Lavaos los dientes antes de dormir.
+Attendez-moi, j'arrive.|Esperadme, que ya voy.
+Venez voir, il neige !|¡Venid a ver, está nevando!
+Servez-vous, il y en a plein.|Servíos, que hay de sobra.
+Amusez-vous bien !|¡Pasadlo bien!
+Amuse-toi bien !|¡Pásalo bien!
+Faites moins de bruit.|Haced menos ruido.
+Soyez sages avec mamie.|Portaos bien con la abuela.
+Sois sage.|Pórtate bien.
+Excusez-moi, monsieur, vous avez l'heure ?|Perdone, señor, ¿tiene hora?
+Bonjour madame, je peux vous aider ?|Buenos días, señora, ¿puedo ayudarla?
+Vous auriez une table pour quatre ?|¿Tendría una mesa para cuatro?
+L'addition, s'il vous plaît.|La cuenta, por favor.
+Il reste du pain ?|¿Queda pan?
+Il reste du riz de midi ?|¿Queda arroz de la comida?
+Il ne reste plus rien.|No queda nada.
+Il en reste un peu.|Queda un poco.
+Il me reste dix euros.|Me quedan diez euros.
+Il reste deux yaourts.|Quedan dos yogures.
+Qu'est-ce que tu prépares à manger ?|¿Qué estás haciendo de comer?
+Je prépare une soupe.|Estoy haciendo una sopa.
+Qu'est-ce que ça sent bon !|¡Qué bien huele!
+Ça sent le brûlé.|Huele a quemado.
+C'est trop bon, cette tarte.|Esta tarta está buenísima.
+C'est trop bien !|¡Qué guay!
+Je suis trop fatigué.|Estoy cansadísimo.
+Elle est trop mignonne, ta fille.|Tu hija es monísima.
+C'est trop drôle.|Es graciosísimo.
+Je suis super contente pour toi.|Me alegro mucho por ti.
+Je suis content de te voir.|Me alegro de verte.
+Ça me fait plaisir.|Me hace ilusión.
+Sors de table, si tu as fini.|Levántate de la mesa si has terminado.
+Je peux me lever de table ?|¿Puedo levantarme de la mesa?
+Finis ton assiette.|Termínate el plato.
+Goûte au moins.|Por lo menos pruébalo.
+Tu en veux encore ?|¿Quieres más?
+J'en veux encore.|Quiero más.
+Encore un peu ?|¿Un poco más?
+Encore toi ?|¿Tú otra vez?
+Encore une fois !|¡Otra vez!
+Tu peux me raconter une histoire ?|¿Me cuentas un cuento?
+Lis-moi une histoire, papa.|Léeme un cuento, papá.
+Ta tante passe ce soir.|Tu tía viene esta noche.
+Je passe te prendre à huit heures.|Paso a buscarte a las ocho.
+Ils repassent demain.|Vuelven a pasar mañana.
+Mon frère vient avec les petits.|Mi hermano viene con los niños.
+Ça fait un moment que je l'ai pas vu.|Hace tiempo que no lo veo.
+Ça fait longtemps qu'on s'est pas vus.|Hace mucho que no nos vemos.
+Ça fait deux heures que j'attends.|Llevo dos horas esperando.
+Ça fait trois ans qu'ils sont mariés.|Llevan tres años casados.
+Il pleut depuis une semaine.|Lleva una semana lloviendo.
+Elle dort depuis une heure.|Lleva una hora durmiendo.
+Je travaille ici depuis dix ans.|Llevo diez años trabajando aquí.
+Tu attends depuis longtemps ?|¿Llevas mucho esperando?
+Il fait un temps horrible.|Hace un tiempo horrible.
+Quel temps pourri !|¡Qué asco de tiempo!
+Il fait beau aujourd'hui.|Hoy hace buen tiempo.
+Il fait super chaud.|Hace muchísimo calor.
+Il fait lourd, il va y avoir de l'orage.|Hace bochorno, va a haber tormenta.
+Il va faire frais ce soir.|Esta noche va a refrescar.
+Tu as pensé à acheter du lait ?|¿Te has acordado de comprar leche?
+Pense à appeler ta mère.|Acuérdate de llamar a tu madre.
+N'oublie pas ton sac.|No te olvides la mochila.
+J'ai oublié mon téléphone à la maison.|Me he dejado el móvil en casa.
+Zut, j'ai oublié !|¡Vaya, se me ha olvidado!
+Mince, il est déjà neuf heures.|Vaya, ya son las nueve.
+Oh mince, je suis désolé.|Vaya, lo siento.
+Arrête tes bêtises.|Déjate de tonterías.
+Arrête de te plaindre.|Deja de quejarte.
+Arrête d'embêter ta sœur.|Deja de molestar a tu hermana.
+Arrêtez de crier !|¡Dejad de gritar!
+Arrêtez de vous battre.|Dejad de pegaros.
+J'y vais, à demain.|Me voy, hasta mañana.
+J'y vais, je m'en occupe.|Ya voy yo, yo me encargo.
+On y va ?|¿Nos vamos?
+Allez, on y va !|¡Venga, vámonos!
+Allez, courage !|¡Venga, ánimo!
+Allez, debout, il est huit heures.|Venga, arriba, que son las ocho.
+Allez, dépêche-toi.|Venga, date prisa.
+Bon, j'y vais.|Bueno, me voy.
+Bon, on fait quoi alors ?|Bueno, ¿entonces qué hacemos?
+Je file, j'ai un rendez-vous.|Me voy corriendo, tengo una cita.
+Je suis à la bourre.|Llego tarde.
+Il faut amener la voiture au garage.|Hay que llevar el coche al taller.
+La voiture est au garage pour la révision.|El coche está en el taller para la revisión.
+J'ai rentré la voiture dans le garage.|He metido el coche en el garaje.
+Il faudrait repeindre le salon.|Habría que pintar el salón.
+Il faudrait y penser.|Habría que pensarlo.
+Ça coûte les yeux de la tête.|Cuesta un ojo de la cara.
+Ça m'a coûté un bras.|Me ha costado un ojo de la cara.
+C'est hors de prix.|Está carísimo.
+Ça coûte combien ?|¿Cuánto cuesta?
+C'est combien, ça ?|¿Cuánto es esto?
+Il était à combien, le pantalon ?|¿Cuánto costaba el pantalón?
+Je l'ai payé vingt balles.|Me ha costado veinte euros.
+Vingt balles, c'est donné.|Veinte euros, está tirado de precio.
+Il est en solde.|Está rebajado.
+Je l'ai acheté en solde.|Lo compré en las rebajas.
+Ça vaut le coup.|Merece la pena.
+Ça ne vaut pas la peine.|No merece la pena.
+Franchement, c'était nul.|La verdad, ha sido un rollo.
+Franchement, tu exagères.|La verdad, te pasas.
+Il exagère, quand même.|La verdad es que se pasa.
+Tu exagères un peu.|Te pasas un poco.
+Prends rendez-vous chez le dentiste.|Pide cita con el dentista.
+J'ai rendez-vous chez le médecin à cinq heures.|Tengo cita con el médico a las cinco.
+Tu as pris rendez-vous ?|¿Has pedido cita?
+On s'est donné rendez-vous devant le cinéma.|Hemos quedado delante del cine.
+On se retrouve à quelle heure ?|¿A qué hora quedamos?
+On se retrouve à midi devant l'école.|Quedamos a las doce delante del cole.
+On se voit demain ?|¿Nos vemos mañana?
+J'ai mal au dos.|Me duele la espalda.
+J'ai mal aux dents.|Me duelen las muelas.
+Tu as mal où ?|¿Dónde te duele?
+Où est-ce que ça te fait mal ?|¿Dónde te duele?
+J'ai envie de vomir.|Tengo ganas de vomitar.
+Il a attrapé froid.|Se ha resfriado.
+Il est cloué au lit avec la grippe.|Está en cama con gripe.
+Remets-toi vite.|Que te mejores.
+Tu te rends compte ?|¿Te das cuenta?
+Il s'est rendu compte de rien.|No se ha dado cuenta de nada.
+C'est pas moi, c'est elle.|No he sido yo, ha sido ella.
+C'est pas moi !|¡Yo no he sido!
+C'est toi qui as cassé le verre ?|¿Has sido tú quien ha roto el vaso?
+C'est lui qui a commencé !|¡Ha empezado él!
+C'est moi qui l'ai fait.|Lo he hecho yo.
+C'est moi qui paie.|Pago yo.
+C'est à qui, ça ?|¿De quién es esto?
+C'est à moi !|¡Es mío!
+C'est à ton tour.|Te toca a ti.
+À qui le tour ?|¿A quién le toca?
+Tu trouves pas ?|¿No te parece?
+Je trouve ça bizarre.|Me parece raro.
+Ça me va.|Me parece bien.
+Ça me va très bien.|A mí me viene muy bien.
+Ça te va, demain ?|¿Te viene bien mañana?
+Ça te va bien, cette robe.|Te queda bien ese vestido.
+Pourquoi pas ?|¿Por qué no?
+Pourquoi pas, ça peut être sympa.|¿Por qué no? Puede estar bien.
+On n'a qu'à rester à la maison.|Pues nos quedamos en casa.
+Tu n'as qu'à lui demander.|Pues pregúntaselo.
+T'as qu'à prendre le bus.|Pues coge el autobús.
+Ça te dirait de venir dîner ?|¿Te apetece venir a cenar?
+Ça vous dirait, une glace ?|¿Os apetece un helado?
+Ça te dit, une balade ?|¿Te apetece dar un paseo?
+J'ai pas trop envie.|No me apetece mucho.
+Il y a quoi à la télé ?|¿Qué ponen en la tele?
+Il y a quoi au dîner ?|¿Qué hay de cenar?
+C'est à quelle heure, le film ?|¿A qué hora es la peli?
+Il passe où, ce film ?|¿Dónde ponen esa película?
+Rends-moi mon téléphone.|Devuélveme el móvil.
+Rends-lui son livre.|Devuélvele el libro.
+Va au coin !|¡Al rincón!
+Le bébé fait ses nuits ?|¿El bebé duerme toda la noche?
+Il fait ses dents.|Le están saliendo los dientes.
+Il fait la sieste.|Está durmiendo la siesta.
+Il faut changer le petit.|Hay que cambiarle el pañal al niño.
+Baisse le son, s'il te plaît.|Baja el volumen, por favor.
+Tu peux monter le son ?|¿Puedes subir el volumen?
+Éteins la lumière en sortant.|Apaga la luz al salir.
+Tu peux ouvrir la fenêtre ?|¿Puedes abrir la ventana?
+Les voisins ont fait la fête toute la nuit.|Los vecinos han estado de fiesta toda la noche.
+On fait la fête samedi.|El sábado hacemos una fiesta.
+On fait la queue depuis une heure.|Llevamos una hora haciendo cola.
+Il a déménagé le mois dernier.|Se mudó el mes pasado.
+Je m'en fiche.|Me da igual.
+Elle s'en fiche complètement.|Le da completamente igual.
+Ça m'est égal.|Me da igual.
+Tant pis.|Qué se le va a hacer.
+Tant mieux.|Mejor.
+Tant pis pour toi.|Peor para ti.
+Bien fait !|¡Te está bien empleado!
+Laisse tomber.|Déjalo.
+Laisse-le tranquille.|Déjalo en paz.
+Fiche-moi la paix.|Déjame en paz.
+Ça suffit !|¡Ya está bien!
+Ça suffit maintenant, au lit.|Ya está bien, a la cama.
+C'est pas grave.|No pasa nada.
+C'est rien.|No es nada.
+C'est pas la peine.|No hace falta.
+Pas la peine de crier.|No hace falta gritar.
+Je m'en occupe.|Yo me encargo.
+Occupe-toi de tes affaires.|Métete en tus asuntos.
+De quoi tu te mêles ?|¿Y a ti qué te importa?
+Tu plaisantes ?|¿Estás de broma?
+Sans blague !|¡No me digas!
+C'est pas vrai !|¡No me lo puedo creer!
+N'importe quoi !|¡Menuda tontería!
+Tu dis n'importe quoi.|No dices más que tonterías.
+Quelle horreur !|¡Qué horror!
+Quel dommage !|¡Qué pena!
+C'est dommage.|Es una pena.
+Quelle chance !|¡Qué suerte!
+Tu as de la chance.|Tienes suerte.
+Bonne chance pour demain.|Suerte mañana.
+Félicitations !|¡Enhorabuena!
+Joyeux anniversaire !|¡Feliz cumpleaños!
+Bon courage pour le travail.|Que te sea leve el trabajo.
+Bon voyage !|¡Buen viaje!
+Bonne journée !|¡Que tengas un buen día!
+Bonne soirée !|¡Que paséis buena noche!
+Bon week-end !|¡Buen finde!
+Bonnes vacances !|¡Felices vacaciones!
+Dors bien.|Que descanses.
+À tes souhaits.|Jesús.
+À la vôtre !|¡Salud!
+De rien.|De nada.
+Ça marche.|Vale.
+Ça marche, à ce soir.|Vale, hasta esta noche.
+D'accord, pas de souci.|Vale, sin problema.
+Pas de souci.|No hay problema.
+Bien sûr que oui.|Claro que sí.
+Bien sûr que non.|Claro que no.
+Ben oui.|Pues claro.
+Ben non.|Pues no.
+Mais si !|¡Que sí!
+Mais non !|¡Que no!
+Moi non plus.|Yo tampoco.
+Moi aussi.|Yo también.
+Moi, je préfère le thé.|Yo prefiero el té.
+Ah bon ?|¿Ah, sí?
+Ah bon ? Je savais pas.|¿Ah, sí? No lo sabía.
+Tiens, regarde.|Toma, mira.
+Tiens, prends ça.|Toma, coge esto.
+Tiens, voilà ton frère.|Mira, ahí viene tu hermano.
+Dis donc, tu as grandi !|¡Oye, cuánto has crecido!
+Dis, tu viens ?|Oye, ¿vienes?
+Au fait, tu as payé la facture ?|Por cierto, ¿has pagado la factura?
+En fait, je préfère rester.|En realidad, prefiero quedarme.
+Du coup, on fait comment ?|Entonces, ¿cómo lo hacemos?
+Figure-toi qu'il est venu.|Pues resulta que vino.
+Il paraît que c'est très bien.|Dicen que está muy bien.
+On dirait qu'il va pleuvoir.|Parece que va a llover.
+On dirait ton père.|Pareces tu padre.
+Il ressemble à sa mère.|Se parece a su madre.
+Elle s'entend bien avec sa belle-mère.|Se lleva bien con su suegra.
+Ils se sont disputés.|Han discutido.
+Ils se disputent tout le temps.|Están todo el día discutiendo.
+Ils se sont séparés l'année dernière.|Se separaron el año pasado.
+Elle attend un bébé.|Está esperando un bebé.
+Elle a accouché hier soir.|Dio a luz anoche.
+Il s'est fait virer.|Lo han echado del trabajo.
+Il cherche du boulot.|Está buscando trabajo.
+Je suis débordé en ce moment.|Ahora mismo estoy hasta arriba.
+Je suis débordée de boulot.|Estoy hasta arriba de trabajo.
+J'en ai marre de mon chef.|Mi jefe me tiene harto.
+J'en ai marre de tout ça.|Estoy harto de todo esto.
+Il m'énerve.|Me pone de los nervios.
+Je suis à bout de nerfs.|Estoy de los nervios.
+Je suis crevé, je vais me coucher.|Estoy hecho polvo, me voy a la cama.
+Elle est crevée.|Está hecha polvo.
+J'ai pas fermé l'œil de la nuit.|No he pegado ojo en toda la noche.
+J'ai mal dormi.|He dormido mal.
+Il ronfle comme un camion.|Ronca como un oso.
+Tu m'as fait peur !|¡Qué susto me has dado!
+Tu m'as fait une de ces peurs !|¡Menudo susto me has dado!
+J'ai fait tomber mon téléphone.|Se me ha caído el móvil.
+J'ai fait tomber le verre.|Se me ha caído el vaso.
+Tu as fait tomber quelque chose.|Se te ha caído algo.
+Le vase est tombé.|Se ha caído el jarrón.
+La télé ne marche plus.|La tele ya no funciona.
+Mon ordinateur est en panne.|Se me ha estropeado el ordenador.
+On est tombés en panne sur l'autoroute.|Se nos averió el coche en la autopista.
+J'ai plus de batterie.|Me he quedado sin batería.
+On n'a plus d'œufs.|Nos hemos quedado sin huevos.
+Il n'y a plus de papier toilette.|No queda papel higiénico.
+J'ai enfermé les clés à l'intérieur.|Me he dejado las llaves dentro.
+J'ai laissé les clés dans la voiture.|Me he dejado las llaves en el coche.
+Elle ne répond pas au téléphone.|No coge el teléfono.
+Il ne décroche pas.|No lo coge.
+Rappelle-moi plus tard.|Llámame luego.
+Je te rappelle dans cinq minutes.|Te llamo en cinco minutos.
+Envoie-moi un message quand tu arrives.|Mándame un mensaje cuando llegues.
+Il y a eu une coupure de courant.|Se ha ido la luz.
+Il n'y a plus de courant.|Se ha ido la luz.
+Le disjoncteur a sauté.|Ha saltado el diferencial.
+Le disjoncteur a encore sauté.|Han vuelto a saltar los plomos.
+Le lave-vaisselle fuit.|El lavavajillas pierde agua.
+Tu peux vider le lave-vaisselle ?|¿Puedes vaciar el lavavajillas?
+Je viens de passer la serpillière.|Acabo de fregar el suelo.
+Je viens de laver le sol, ne marche pas là.|Acabo de fregar, no pises ahí.
+Je viens de manger.|Acabo de comer.
+Il vient de partir.|Se acaba de ir.
+Tu fais la vaisselle ?|¿Friegas los platos?
+C'est à toi de faire la vaisselle.|Te toca fregar los platos.
+Je dois étendre le linge.|Tengo que tender la ropa.
+Tu as passé l'aspirateur ?|¿Has pasado la aspiradora?
+J'ai pas le temps de cuisiner.|No me da tiempo a cocinar.
+J'ai pas eu le temps.|No me ha dado tiempo.
+On n'aura pas le temps.|No nos va a dar tiempo.
+Prends ton temps.|Tómate tu tiempo.
+Il se fait tard.|Se hace tarde.
+On va être en retard.|Vamos a llegar tarde.
+On est en avance.|Hemos llegado pronto.
+Il est toujours en retard.|Siempre llega tarde.
+Couvre-toi, il fait froid.|Abrígate, que hace frío.
+Enlève ton manteau, il fait chaud.|Quítate el abrigo, que hace calor.
+Attention, ça glisse.|Cuidado, que resbala.
+Attention à la marche.|Cuidado con el escalón.
+Fais gaffe !|¡Ten cuidado!
+Fais gaffe à la voiture.|Cuidado con el coche.
+Regarde où tu mets les pieds.|Mira por dónde pisas.
+Je crève de chaud.|Me estoy asando.
+Il fait une chaleur à mourir.|Hace un calor que te mueres.
+On étouffe ici.|Aquí no se puede respirar del calor.
+Je suis gelé.|Estoy helado.
+Je meurs de faim.|Me muero de hambre.
+J'ai un petit creux.|Tengo un poco de hambre.
+Tu as soif ?|¿Tienes sed?
+J'ai la gorge sèche.|Tengo la garganta seca.
+J'arrête pas de tousser.|No paro de toser.
+Il arrête pas de pleurer.|No para de llorar.
+Elle n'arrête pas de parler.|No para de hablar.
+Tu me passes le sel ?|¿Me pasas la sal?
+Passe-moi l'eau, s'il te plaît.|Pásame el agua, por favor.
+Donne-moi un coup de main.|Échame una mano.
+Tu peux me donner un coup de main ?|¿Me echas una mano?
+On met la table ?|¿Ponemos la mesa?
+Tu débarrasses la table ?|¿Quitas la mesa?
+On commande chinois ?|¿Pedimos comida china?
+On mange quoi ce soir ?|¿Qué cenamos esta noche?
+On va manger au resto.|Vamos a comer a un restaurante.
+On s'est régalés.|Hemos comido de maravilla.
+Ça a été, le repas ?|¿Qué tal la comida?
+C'était délicieux.|Estaba riquísimo.
+Je te sers un café ?|¿Te pongo un café?
+Vous me mettez un kilo de tomates ?|¿Me pone un kilo de tomates?
+Je voudrais un café au lait, s'il vous plaît.|¿Me pone un café con leche, por favor?
+Je peux payer ?|¿Me cobra?
+Je peux vous régler ?|¿Me cobra, por favor?
+Garde la monnaie.|Quédate con el cambio.
+Tu as de la monnaie ?|¿Tienes suelto?
+Il faut mettre de l'essence.|Hay que echar gasolina.
+J'ai fait le plein.|He llenado el depósito.
+Je cherche une place pour me garer.|Estoy buscando sitio para aparcar.
+Je suis coincé dans les bouchons.|Estoy en un atasco.
+Il y a plein de bouchons.|Hay muchísimo atasco.
+J'ai pris une amende.|Me han puesto una multa.
+Tourne à droite au feu.|Gira a la derecha en el semáforo.
+C'est tout droit.|Es todo recto.
+On est perdus.|Nos hemos perdido.
+On est bientôt arrivés ?|¿Falta mucho?
+On arrive bientôt.|Ya casi hemos llegado.
+Comment ça s'est passé ?|¿Qué tal ha ido?
+Ça s'est bien passé ?|¿Ha ido bien?
+Ça s'est très bien passé.|Ha ido genial.
+Comment s'est passée ta journée ?|¿Qué tal te ha ido el día?
+Ça a été, l'école ?|¿Qué tal el cole?
+Ça a été ?|¿Qué tal ha ido?
+Ça va, toi ?|¿Tú qué tal?
+Ça va pas ?|¿Qué te pasa?
+Qu'est-ce qui t'arrive ?|¿Qué te pasa?
+Qu'est-ce qu'il y a ?|¿Qué pasa?
+Qu'est-ce qui se passe ?|¿Qué está pasando?
+Bof, pas terrible.|Pues regular.
+Bof, ça va.|Bueno, tirando.
+C'était pas terrible.|No ha sido gran cosa.
+Pas mal, et toi ?|Bien, ¿y tú?
+Comme d'habitude.|Como siempre.
+Comme tu veux.|Como quieras.
+Comme si de rien n'était.|Como si nada.
+Ça dépend.|Depende.
+Ça m'étonne pas.|No me extraña.
+J'en sais rien.|Ni idea.
+Aucune idée.|Ni idea.
+J'ai aucune idée.|No tengo ni idea.
+J'ai rien compris.|No he entendido nada.
+J'ai rien entendu.|No he oído nada.
+J'ai rien fait !|¡Yo no he hecho nada!
+Tu m'écoutes ?|¿Me estás escuchando?
+Je t'écoute.|Dime.
+Tu m'entends ?|¿Me oyes?
+Je t'entends mal.|Te oigo mal.
+Parle moins fort.|Habla más bajo.
+Tu as appris la nouvelle ?|¿Te has enterado de la noticia?
+Tu as appris pour ton oncle ?|¿Te has enterado de lo de tu tío?
+Tu es au courant pour Marie ?|¿Te has enterado de lo de Marie?
+Je suis pas au courant.|No me he enterado.
+Il s'est rien passé.|No ha pasado nada.
+Tu veux que j'aille le chercher ?|¿Quieres que vaya a buscarlo?
+Je vais chercher les enfants à l'école.|Voy a recoger a los niños al cole.
+Je vais chercher le pain.|Voy a por el pan.
+Je descends la poubelle.|Bajo la basura.
+Je descends acheter du lait.|Bajo a por leche.
+Va chercher ton frère.|Ve a buscar a tu hermano.
+Rapporte-moi du pain.|Tráeme pan.
+Apporte-moi un verre d'eau.|Tráeme un vaso de agua.
+Fais tes devoirs.|Haz los deberes.
+Mets-toi au travail.|Ponte a trabajar.
+Mets-toi aux devoirs.|Ponte con los deberes.
+On m'a donné plein de devoirs.|Me han puesto un montón de deberes.
+Mets ton pyjama.|Ponte el pijama.
+Habille-toi vite.|Vístete rápido.
+Va te laver.|Ve a lavarte.
+Va prendre ta douche.|Ve a ducharte.
+Réveille-toi, c'est l'heure.|Despierta, que ya es la hora.
+Lève-toi.|Levántate.
+Viens là.|Ven aquí.
+Viens dans mes bras.|Dame un abrazo.
+Fais-moi un bisou.|Dame un beso.
+Gros bisous.|Muchos besos.
+Je t'aime fort.|Te quiero mucho.
+Tu me manques beaucoup.|Te echo mucho de menos.
+Mes parents me manquent.|Echo de menos a mis padres.
+Ta grand-mère te manque ?|¿Echas de menos a tu abuela?
+Je t'ai manqué ?|¿Me has echado de menos?
+J'ai hâte d'être en vacances.|Tengo muchas ganas de vacaciones.
+J'ai hâte de vous voir.|Tengo muchas ganas de veros.
+On se voit bientôt, j'espère.|A ver si nos vemos pronto.
+Passe le bonjour à tes parents.|Saluda a tus padres de mi parte.
+Comment vont tes parents ?|¿Qué tal están tus padres?
+Le temps passe vite.|El tiempo pasa volando.
+Comme le temps passe !|¡Cómo pasa el tiempo!
+Comme tu as grandi !|¡Cuánto has crecido!
+Comme c'est beau !|¡Qué bonito!
+Qu'est-ce que c'est beau !|¡Qué bonito es!
+Qu'est-ce que tu es belle !|¡Qué guapa estás!
+Les enfants, à table !|¡Niños, a comer!
+À table !|¡A comer!
+C'est prêt !|¡Ya está la comida!
+Mamie, tu veux t'asseoir ?|Abuela, ¿quieres sentarte?
+Papi est au jardin.|El abuelo está en el jardín.
+On va chez papi et mamie dimanche.|El domingo vamos a casa de los abuelos.
+On va à la plage.|Vamos a la playa.
+On était au bord de la mer.|Estuvimos en la playa.
+On a passé une semaine à la montagne.|Pasamos una semana en la montaña.
+On part en vacances samedi.|Nos vamos de vacaciones el sábado.
+Tu as fait les valises ?|¿Has hecho las maletas?
+Le train a deux heures de retard.|El tren lleva dos horas de retraso.
+On a raté l'avion.|Hemos perdido el avión.
+J'ai raté le bus.|He perdido el autobús.
+Tu vas rater le bus.|Vas a perder el autobús.
+Il a gagné au loto.|Le ha tocado la lotería.
+On a gagné deux à un.|Hemos ganado dos a uno.
+Qui a gagné le match ?|¿Quién ha ganado el partido?
+Le match commence à neuf heures.|El partido empieza a las nueve.
+Tu connais mon cousin ?|¿Conoces a mi primo?
+Je te présente ma femme.|Te presento a mi mujer.
+Mon mari rentre tard.|Mi marido llega tarde.
+Son copain est espagnol.|Su novio es español.
+Mon petit copain vient dîner.|Mi novio viene a cenar.
+Le gamin veut pas dormir.|El niño no quiere dormir.
+Il fait un caprice.|Tiene una rabieta.
+Il boude dans sa chambre.|Está enfurruñado en su habitación.
+Il est puni.|Está castigado.
+Tu es privé de télé.|Te quedas sin tele.
+Si tu manges pas, pas de dessert.|Si no comes, no hay postre.
+Si vous êtes sages, on ira au parc.|Si os portáis bien, iremos al parque.
+C'est la dernière fois que je te le dis.|Es la última vez que te lo digo.
+Combien de fois je dois te le dire ?|¿Cuántas veces te lo tengo que decir?
+Je te l'avais dit.|Ya te lo dije.
+Tu vois, je te l'avais dit.|¿Ves? Te lo dije.
+Demande à ta mère.|Pregúntale a tu madre.
+On verra.|Ya veremos.
+On verra demain.|Mañana ya veremos.
+C'est pour ça que je t'appelle.|Por eso te llamo.
+Ça sert à rien.|No sirve de nada.
+Ça sert à quoi ?|¿Para qué sirve?
+Il y a du monde.|Hay mucha gente.
+Il y a trop de monde ici.|Aquí hay demasiada gente.
+Tout le monde est là ?|¿Estamos todos?
+Il manque quelqu'un.|Falta alguien.
+Il manque du sel.|Le falta sal.
+C'est trop salé.|Está muy salado.
+Vous restez dormir ?|¿Os quedáis a dormir?
+Vous restez manger avec nous ?|¿Os quedáis a comer con nosotros?
+Avec plaisir.|Encantados.
+On ne veut pas déranger.|No queremos molestar.
+Vous ne dérangez pas du tout.|No molestáis para nada.
+Entrez, entrez, faites comme chez vous.|Pasad, pasad, estáis en vuestra casa.
+Fais comme chez toi.|Estás en tu casa.
+Ça fait plaisir de vous voir.|Qué alegría veros.
+Vous allez bien ?|¿Qué tal estáis?
+Merci d'être venus.|Gracias por venir.
+Rentrez bien.|Id con cuidado.
+Appelle-moi quand tu es rentré.|Llámame cuando llegues a casa.
