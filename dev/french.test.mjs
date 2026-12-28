@@ -80,3 +80,44 @@ test('"Hola, buenos días" is one greeting in French', async () => {
   const { toFrench } = await import('../docs/french.js');
   assert.equal(await toFrench('Hola, buenos días.', async () => 'Bonjour, bonjour.'), 'Bonjour.');
 });
+
+test('"vous" at home is vosotros: the translator is told who it is for, and the word comes off again', async () => {
+  const asked = [];
+  assert.equal(await fromFrench('Vous venez ?', pretend({ 'Vous venez, les enfants ?': '¿Venís, chicos?' }, asked)), '¿Venís?');
+  assert.deepEqual(asked, ['Vous venez, les enfants ?']);
+  // to a stranger it stays "usted", and "rendez-vous" is not "vous"
+  assert.equal(await fromFrench('Bonjour madame, vous avez du pain ?', pretend({ 'Bonjour madame, vous avez du pain ?': 'Buenos días, señora, ¿tiene pan?' })), 'Buenos días, señora, ¿tiene pan?');
+  assert.equal(await fromFrench("J'ai un rendez-vous chez le médecin.", pretend({ "J'ai un rendez-vous chez le médecin.": 'Tengo cita con el médico.' })), 'Tengo cita con el médico.');
+  // not taken off cleanly: the plain sentence is used
+  assert.equal(await fromFrench('Je vous présente mon mari.', pretend({ 'Je vous présente mon mari, les enfants.': 'Os presento a mi marido, a los niños.', 'Je vous présente mon mari.': 'Os presento a mi marido.' })), 'Os presento a mi marido.');
+});
+
+test('sayings from Spain are made plain before going to French', async () => {
+  for (const [said, plain] of [['Qué chollo.', 'Qué barato.'], ['Se ha ido la luz.', 'No hay electricidad.'], ['Mi jefa me tiene harta.', 'Estoy harta de mi jefa.'], ['Que se aguante.', 'Es su problema.']]) {
+    const asked = [];
+    await toFrench(said, pretend({ [plain]: 'x' }, asked));
+    assert.deepEqual(asked, [plain]);
+  }
+});
+
+test('"porfa" is said to someone you know: s\'il te plaît', async () => {
+  assert.equal(await toFrench('Tráeme agua, porfa.', async () => "Apporte-moi de l'eau, s'il vous plaît."), "Apporte-moi de l'eau, s'il te plaît.");
+  assert.equal(await toFrench('Un café, por favor.', async () => "Un café, s'il vous plaît."), "Un café, s'il vous plaît.");
+});
+
+test('hundreds and thousands go to the translators in figures', async () => {
+  const { frenchFigures, spanishFigures } = await import('../docs/french.js');
+  assert.equal(frenchFigures('Neuf cents euros par mois.'), '900 euros par mois.');
+  assert.equal(frenchFigures('Mille deux cent quatre-vingt-douze.'), '1292.');
+  assert.equal(frenchFigures('En mille neuf cent soixante-quinze.'), 'En 1975.');
+  assert.equal(frenchFigures('Elle a vingt et un ans et cent amis.'), 'Elle a vingt et un ans et cent amis.');
+  assert.equal(spanishFigures('Novecientos euros al mes.'), '900 euros al mes.');
+  assert.equal(spanishFigures('Mil doscientos treinta y cinco.'), '1235.');
+  assert.equal(spanishFigures('Tiene noventa y dos años.'), 'Tiene noventa y dos años.');
+});
+
+test('a half the translator left out is asked for by itself', async () => {
+  const { bothHalves } = await import('../docs/french.js');
+  const answers = { "Je n'ai plus de batterie, tu me prêtes ton chargeur ?": '¿Me lo prestas?', "Je n'ai plus de batterie.": 'No tengo batería.', 'Tu me prêtes ton chargeur ?': '¿Me prestas tu cargador?' };
+  assert.equal(await bothHalves("Je n'ai plus de batterie, tu me prêtes ton chargeur ?", async (s) => answers[s]), 'No tengo batería, ¿me prestas tu cargador?');
+});

@@ -31,6 +31,27 @@ Translation, compared with one reference each (chrF, higher is better):
   sometimes used where the reference has "rompí". The translators may have learnt from Tatoeba.
 - Going through English (French to English to Spanish) scored about the same and took longer.
 
+## Taught more everyday speech (2026-12-28)
+
+Before and after further training (`teach/`) and new rules in `docs/french.js`, through the app's
+own code, on 40 new family lines each way that nothing had been tuned on:
+
+| | Before | After |
+|---|---|---|
+| French to Spanish, chrF | 62.6 | 68.1 |
+| Spanish to French, chrF | 62.0 | 66.2 |
+| French to Spanish, lines clearly wrong | 7 of 40 | 4 of 40 |
+| Spanish to French, lines clearly wrong | 12 of 40 | 11 of 40 |
+
+- The lines, the references and the marking are Claude's, knowing which answer was which.
+- Reading those lines showed three faults, fixed afterwards: hundreds ("neuf cents" became nine
+  cents), a half sentence left out at a comma, and some sayings. After that 2 of 40 were still
+  clearly wrong each way, but those lines were no longer unseen.
+- "vous" is now taken as several people one knows (vosotros) unless the line sounds formal
+  (monsieur, pouvez-vous, votre banque). One stranger addressed without such a word gets vosotros.
+- On 78 lines the phone heard in real recordings, most of what is wrong was heard wrong first,
+  and the new translators do not mend that.
+
 Still weak: names and brands, unfinished sentences, and slang that is not in `docs/french.js`.
 
 ## Gemini, for real (2026-12-27)
