@@ -1,7 +1,6 @@
-// The ways the app can translate, each written "from-to". Every pair has Spanish
-// on one side. The way chosen is kept on the phone as `direction`, and everything
+// The ways the app can translate, each written "from-to". The way chosen is kept on the phone as `direction`, and everything
 // that depends on the languages asks for it by this name.
-export const EVERY_WAY = ['en-es', 'es-en', 'fr-es', 'es-fr'];
+export const EVERY_WAY = ['en-es', 'es-en', 'fr-es', 'es-fr', 'fr-en', 'en-fr'];
 const FIRST = 'en-es';
 
 // A way that this version knows; anything else becomes the first one.

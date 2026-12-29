@@ -1,4 +1,4 @@
-# learn.py <es|fr> : learns to tell the listener's own language from the other, from what
+# learn.py <es|fr|en> : learns to tell the listener's own language from the other, from what
 # listen.py kept, and writes the numbers for docs/language-check.js to <ear>.json. The limits
 # come only from voices it learned from (each scored by a copy that never heard them):
 # they give up this share of the own language. The rest are unseen voices, for testing.
@@ -9,7 +9,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold
 
 ear = sys.argv[1]
-STRENGTH, GIVE_UP = {'es': (.003, .01), 'fr': (.002, .01)}[ear]
+STRENGTH, GIVE_UP = {'es': (.003, .01), 'fr': (.002, .01), 'en': (.002, .01)}[ear]
 LENGTHS = (1.6, 3.2, 7)
 source = (Path(__file__).resolve().parents[3] / 'docs/spanish-words.js').read_text(encoding='utf-8')
 known = set(source[source.index("'") + 1:source.rindex("'")].split())

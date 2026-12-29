@@ -12,8 +12,8 @@ const word = (source) => new RegExp(`(^|[^${L}])(?:${source})(?![${L}])`, 'giu')
 const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const like = (model, w) => (/^\p{Lu}/u.test(model) ? capital(w) : w);
 // Swaps whole words for others, keeping a capital. $1, $2… are the groups.
-const swap = (rules) => rules.map(([from, to]) => [word(from), to]);
-function change(text, rules) {
+export const swap = (rules) => rules.map(([from, to]) => [word(from), to]);
+export function change(text, rules) {
   let t = text;
   for (const [find, to] of rules) {
     t = t.replace(find, (all, gap, ...rest) => {
@@ -44,7 +44,7 @@ export function tidyFrench(text) {
   return sentences(t).map((s) => (ASKS.test(s) ? s.replace(/\.$/, ' ?') : s)).join(' ');
 }
 
-const sentences = (text) => frases(text).reduce((all, s) => {
+export const sentences = (text) => frases(text).reduce((all, s) => {
   if (/(?:^|\s)(?:M|Mme|Mlle|St|Ste)\.$/.test(all[all.length - 1] || '')) all[all.length - 1] += ` ${s}`;
   else all.push(s);
   return all;
@@ -112,7 +112,8 @@ const ne = (rest) => (VOWEL.test(rest) ? `n'${rest}` : `ne ${rest}`);
 const NOT = 'pas|jamais|rien|personne|plus(?= (?:de|d\'|du|le|la|les|rien|personne|jamais|envie|besoin|faim|soif|mal|là|un|une|\\p{L}+(?:er|ir|re)(?![\\p{L}]))|[.,?!]|$)(?! d\\p{L}* [^.?!]* que )';
 const MISSING = [
   [new RegExp(`(^|[^${L}])(${WHO}) (?!ne |n')((?:${PRONOUN})*)(${L}+)( (?:vraiment|même|encore|toujours|du tout))? (${NOT})(?![${L}])`, 'giu'),
-    (m, gap, who, pro, verb, how = '', no) => `${gap}${who} ${ne(pro + verb)}${how} ${no}`],
+    // "Ça ne nous regarde pas" has its "ne" already
+    (m, gap, who, pro, verb, how = '', no, at, all) => (/(?:^|[^\p{L}])ne$/iu.test(all.slice(0, at)) ? m : `${gap}${who} ${ne(pro + verb)}${how} ${no}`)],
   [new RegExp(`(^|[^${L}])(j)'((?:en |y )?)(${L}+)( (?:vraiment|même|encore|toujours))? (${NOT})(?![${L}])`, 'giu'),
     (m, gap, j, pro, verb, how = '', no) => `${gap}${j}e ${ne(pro + verb)}${how} ${no}`],
   [new RegExp(`(^|[^${L}])(c)'(est|était) (${NOT})(?![${L}])`, 'giu'), (m, gap, c, v, no) => `${gap}${c}e n'${v} ${no}`],
@@ -172,6 +173,7 @@ const FILLERS = [
 
 export function plainFrench(text) {
   let t = change(frenchFigures(text), SPOKEN);
+  t = t.replace(/(^|[^\p{L}])(tu) tu (?=es|étais|en |arrives)/giu, "$1$2 t'"); // "tu t'es trompé" is right as it is
   for (const [find, put] of [...THERE, ...MISSING, ...DAYTIME]) t = t.replace(find, put);
   t = change(t, IDIOMS);
   for (const [find, put] of FILLERS) t = t.replace(find, put);
@@ -287,7 +289,7 @@ const FIXES = [
 ];
 
 // The translators sometimes write marks as a web page's code does: "l &apos ; avènement".
-const readable = (t) => t.replace(/ ?& ?apos ?; ?/g, "'").replace(/& ?quot ?;/g, '"').replace(/& ?amp ?;/g, '&');
+export const readable = (t) => t.replace(/ ?& ?apos ?; ?/g, "'").replace(/& ?quot ?;/g, '"').replace(/& ?amp ?;/g, '&');
 
 const NOBODY = { text: '', plural: false, before: '', greeted: '', after: '' };
 
@@ -347,7 +349,7 @@ const AFTER_FRENCH = swap([
 ]);
 const CLOCK = /(^|[^\p{L}\d])((?:a |de )?las?) (\d{1,2}):(\d\d)(?!\d)/giu;
 // French writes a space before these marks; one that does not break the line.
-const spaced = (t) => t.replace(/\s*([?!;:»])/g, (m, mark, at, all) => (/\d/.test(all[at - 1] || '') && mark === ':' ? mark : `\u00a0${mark}`)).replace(/\u00a0([?!])\u00a0(?=[?!])/g, '\u00a0$1').replace(/«\s*/g, '«\u00a0');
+export const spaced = (t) => t.replace(/\s*([?!;:»])/g, (m, mark, at, all) => (/\d/.test(all[at - 1] || '') && mark === ':' ? mark : `\u00a0${mark}`)).replace(/\u00a0([?!])\u00a0(?=[?!])/g, '\u00a0$1').replace(/«\s*/g, '«\u00a0');
 
 export async function toFrench(spanish, translate) {
   const french = [];

@@ -122,13 +122,12 @@ if (SPANISH) {
   document.getElementById('back').lastChild.textContent = 'Menú';
   document.getElementById('profiles').firstChild.textContent = 'Perfiles de voz';
   document.getElementById('read-es').after(document.getElementById('read-en')); // the reader's own language first
-  document.getElementById('read-es').classList.remove('other');
-  document.getElementById('read-en').classList.add('other');
 }
-// With French, the text to read aloud for a voice profile is offered in French.
-$('read-fr').hidden = ![FROM, TO].includes('fr');
-$('read-en').hidden = !$('read-fr').hidden;
-if (SPANISH) { $('read-es').after($('read-fr')); $('read-fr').classList.add('other'); }
+// The text to read aloud for a voice profile is offered in the two languages in use.
+const texts = [...document.querySelectorAll('#profile-reading .read')];
+if (SPANISH) $('read-es').after($('read-fr'));
+for (const text of texts) text.hidden = ![FROM, TO].includes(text.lang);
+[...document.querySelectorAll('#profile-reading .read:not([hidden])')].forEach((text, i) => text.classList.toggle('other', i > 0));
 const tidyHeard = { en: tidy, es: tidySpanish, fr: tidyFrench }[FROM];
 
 // ---------- Status ----------
@@ -1465,7 +1464,7 @@ async function finishRecording(keep) {
 showProfiles();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '29 December 2026, update 20';
+const VERSION = '29 December 2026, update 21';
 const MONTHS = { January: 'enero', February: 'febrero', March: 'marzo', April: 'abril', May: 'mayo', June: 'junio', July: 'julio', August: 'agosto', September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre' };
 const VERSION_ES = VERSION.replace(/^(\d+) (\w+) (\d+), update (\d+)$/, (all, day, month, year, n) => `${day} de ${MONTHS[month]} de ${year}, actualización ${n}`);
 for (const place of document.querySelectorAll('.version')) place.textContent = tr(`Version: ${VERSION}`, `Versión: ${VERSION_ES}`);

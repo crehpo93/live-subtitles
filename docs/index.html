@@ -44,7 +44,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outl
 .ways { display: flex; padding: 2px; border-radius: 9px; background: var(--group); margin: 0 auto 26px; max-width: 360px; }
 .ways button { flex: 1; min-height: 34px; padding: 6px 4px; border-radius: 7px; font-size: 14px; font-weight: 600; color: var(--grey); }
 .ways button[aria-checked="true"] { background: #636366; color: #fff; box-shadow: 0 3px 8px rgb(0 0 0 / .12), 0 3px 1px rgb(0 0 0 / .04); }
-/* Two pairs of languages, each with its two ways side by side. */
+/* Each pair of languages has its two ways side by side. */
 .ways.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 .ways.pairs button { font-size: min(14px, 3.7vw); white-space: nowrap; }
 .ways.in-sheet { background: var(--raised); max-width: none; margin-bottom: 8px; }
@@ -318,7 +318,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 <section id="welcome" aria-labelledby="welcome-title">
   <img src="icon-180.png" alt="">
   <h1 id="welcome-title" data-es="Subtítulos en directo">Live Subtitles</h1>
-  <div class="ways pairs first" role="radiogroup" aria-label="Translate" data-es-label="Traducir"><button type="button" role="radio" data-way="en-es" data-es="Inglés → Español">English → Spanish</button><button type="button" role="radio" data-way="es-en" data-es="Español → Inglés">Spanish → English</button><button type="button" role="radio" data-way="fr-es" data-es="Francés → Español">French → Spanish</button><button type="button" role="radio" data-way="es-fr" data-es="Español → Francés">Spanish → French</button></div>
+  <div class="ways pairs first" role="radiogroup" aria-label="Translate" data-es-label="Traducir"><button type="button" role="radio" data-way="en-es" data-es="Inglés → Español">English → Spanish</button><button type="button" role="radio" data-way="es-en" data-es="Español → Inglés">Spanish → English</button><button type="button" role="radio" data-way="fr-es" data-es="Francés → Español">French → Spanish</button><button type="button" role="radio" data-way="es-fr" data-es="Español → Francés">Spanish → French</button><button type="button" role="radio" data-way="fr-en" data-es="Francés → Inglés">French → English</button><button type="button" role="radio" data-way="en-fr" data-es="Inglés → Francés">English → French</button></div>
   <div class="ways clouds pick" role="radiogroup" aria-label="Translation" data-es-label="Traducción"><button type="button" role="radio" data-cloud="off" data-es="En el móvil">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
   <div class="welcome-key" id="welcome-key-group" hidden><input class="cloud-key-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>
   <p class="pick-note" id="pick-note"></p>
@@ -345,7 +345,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 
 <main id="lines" aria-live="polite">
   <section id="intro">
-    <div class="ways pairs" role="radiogroup" aria-label="Translate" data-es-label="Traducir"><button type="button" role="radio" data-way="en-es" data-es="Inglés → Español">English → Spanish</button><button type="button" role="radio" data-way="es-en" data-es="Español → Inglés">Spanish → English</button><button type="button" role="radio" data-way="fr-es" data-es="Francés → Español">French → Spanish</button><button type="button" role="radio" data-way="es-fr" data-es="Español → Francés">Spanish → French</button></div>
+    <div class="ways pairs" role="radiogroup" aria-label="Translate" data-es-label="Traducir"><button type="button" role="radio" data-way="en-es" data-es="Inglés → Español">English → Spanish</button><button type="button" role="radio" data-way="es-en" data-es="Español → Inglés">Spanish → English</button><button type="button" role="radio" data-way="fr-es" data-es="Francés → Español">French → Spanish</button><button type="button" role="radio" data-way="es-fr" data-es="Español → Francés">Spanish → French</button><button type="button" role="radio" data-way="fr-en" data-es="Francés → Inglés">French → English</button><button type="button" role="radio" data-way="en-fr" data-es="Inglés → Francés">English → French</button></div>
     <p class="big" id="intro-say">Tap the red button and speak English.</p>
     <p id="intro-see">Spanish subtitles will appear here.</p>
     <p class="version ver"></p>
@@ -376,7 +376,7 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
     </div>
   </div>
   <p class="note" data-es="Tamaño del texto">Text size</p>
-  <div class="ways pairs in-sheet" role="radiogroup" aria-label="Translate" data-es-label="Traducir"><button type="button" role="radio" data-way="en-es" data-es="Inglés → Español">English → Spanish</button><button type="button" role="radio" data-way="es-en" data-es="Español → Inglés">Spanish → English</button><button type="button" role="radio" data-way="fr-es" data-es="Francés → Español">French → Spanish</button><button type="button" role="radio" data-way="es-fr" data-es="Español → Francés">Spanish → French</button></div>
+  <div class="ways pairs in-sheet" role="radiogroup" aria-label="Translate" data-es-label="Traducir"><button type="button" role="radio" data-way="en-es" data-es="Inglés → Español">English → Spanish</button><button type="button" role="radio" data-way="es-en" data-es="Español → Inglés">Spanish → English</button><button type="button" role="radio" data-way="fr-es" data-es="Francés → Español">French → Spanish</button><button type="button" role="radio" data-way="es-fr" data-es="Español → Francés">Spanish → French</button><button type="button" role="radio" data-way="fr-en" data-es="Francés → Inglés">French → English</button><button type="button" role="radio" data-way="en-fr" data-es="Inglés → Francés">English → French</button></div>
   <p class="note" data-es="Traducir.">Translate.</p>
   <div class="ways in-sheet" role="radiogroup" aria-label="App language" data-es-label="Idioma de la app"><button type="button" role="radio" data-ui="en" lang="en">English</button><button type="button" role="radio" data-ui="es" lang="es">Español</button></div>
   <p class="note" data-es="Idioma de la app: botones, mensajes y ajustes.">App language: buttons, messages and settings.</p>

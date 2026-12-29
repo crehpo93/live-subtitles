@@ -103,13 +103,27 @@ test('listening for French, Spanish is left out and French is kept', () => {
   ]) assert.equal(frenchNotSpanish(seconds, score, text), false, text);
 });
 
+test('French and English are told apart by both listeners', () => {
+  const left = (way) => (seconds, score, text, out) => assert.equal(otherLanguage({ score, th: check[way].th }, text, seconds), out, text);
+  const french = left('fr-en');
+  french(1.6, -3.001, 'De sping driving direct.', true);
+  french(3.2, -4.043, 'considérable.', true);
+  french(1.6, 4.538, 'Un truc de radio.', false);
+  french(3.2, 6.131, "Bah c'était drôle en plus en même temps. Le deux je l'ai pas vu, mais.", false);
+  const english = left('en-fr');
+  english(1.6, -4.461, 'Enough of that coach to know.', true);
+  english(3.2, -5.3, 'for example in the workase', true);
+  english(1.6, 1.288, 'We will campaign for an economy.', false);
+  english(3.2, 4.525, "That's true. Just brainstorm, yeah.", false);
+});
+
 test('words give and take points in the same order as they were learned', () => {
   assert.deepEqual(wordSigns('', 2), [0, 0, 0, 0, 0]);
   assert.deepEqual(wordSigns('Y mañana ygave', 2), [0.5, 0.5, 0.5, 0.5, 0.5]);
 });
 
 test('every check has a number for each signal of its listener', () => {
-  for (const [way, size] of [['en-es', 512], ['es-en', 1025], ['fr-es', 512], ['es-fr', 1025]]) {
+  for (const [way, size] of [['en-es', 512], ['es-en', 1025], ['fr-es', 512], ['es-fr', 1025], ['fr-en', 512], ['en-fr', 512]]) {
     assert.equal(check[way].w.length, size + 2, way);
     assert.equal(check[way].th.length, 3, way);
   }

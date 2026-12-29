@@ -788,9 +788,14 @@ export function knowNames(list) {
     .map((name) => [sound(name.trim()), name.trim()]);
 }
 
+const familyNames = (text) => knownNames(text, named);
 export function aragonWords(text) {
   let t = text;
   for (const [find, put] of MISHEARD) t = t.replace(find, put);
+  return knownNames(t, [...named, ...SOUNDS]);
+}
+
+function knownNames(t, names) {
   // A capital inside a sentence: a name the listener did not know.
   return t.replace(/\p{Lu}\p{Ll}{3,}(?!\p{L})/gu, (word, at) => {
     if (/(?:^|[.!?])\s*$/.test(t.slice(0, at)) || /\p{L}$/u.test(t.slice(0, at))) return word;
@@ -798,7 +803,7 @@ export function aragonWords(text) {
     let best = null;
     let least = Infinity;
     const room = heard.length >= 9 ? 2 : heard.length >= 6 ? 1 : 0;
-    for (const [known, name] of [...named, ...SOUNDS]) {
+    for (const [known, name] of names) {
       const d = apart(heard, known);
       if (d <= room && d < least) [best, least] = [name, d];
     }
@@ -806,8 +811,10 @@ export function aragonWords(text) {
   });
 }
 
-export function plainEnglish(text) {
-  let t = aragonWords(text.trim().replace(/’/g, "'"));
+// `aragon`: look for places and food of Aragón in what was heard. Not when the subtitles are French.
+export function plainEnglish(text, aragon = true) {
+  let t = text.trim().replace(/’/g, "'");
+  t = aragon ? aragonWords(t) : familyNames(t);
   for (const [find, put] of RULES) t = t.replace(find, put);
   return t
     // ¶ marks where one thought may end: a full stop only if a new one follows.

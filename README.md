@@ -2,7 +2,7 @@
 
 A web app for iPhone and iPad. It listens to people speaking English and shows
 large Spanish subtitles as they talk, or the other way round: Spanish in, English
-subtitles out. It does the same for French and Spanish. The way is chosen before starting. Open it in Safari, or add it to
+subtitles out. It does the same for French and Spanish, and for French and English. The way is chosen before starting. Open it in Safari, or add it to
 the Home Screen to use it as an app.
 
 It is free: no account, no key and no paid service.
@@ -39,6 +39,12 @@ It is free: no account, no key and no paid service.
   everyday dialogue from [OpenSubtitles](https://opus.nlpl.eu/OpenSubtitles) by way of OPUS, in
   `docs/translator-fr-es-2/` and `docs/translator-es-fr-2/`. `docs/french.js` makes spoken French plain ("y a plus de lait")
   and the answer sound like Spain. How well it does is in `dev/french/measured.md`.
+- **French and English:** the same two listeners. The translators are
+  [opus-mt-fr-en](https://huggingface.co/Helsinki-NLP/opus-mt-fr-en) and
+  [opus-mt-en-fr](https://huggingface.co/Helsinki-NLP/opus-mt-en-fr) (Helsinki-NLP, Apache 2.0,
+  converted by Xenova), prepared the same way, in `docs/translator-fr-en-1/` and
+  `docs/translator-en-fr-1/`. `docs/french-english.js` makes the English British and the French
+  "tu" at home. How well it does is in `dev/french-english/measured.md`.
 - **Spanish from Spain:** the translation is adjusted to how people speak in Spain
   (vosotros, "he ido", zumo), with a few words from Aragón.
 - **Without internet:** once downloaded, the app opens and translates offline. A new
@@ -64,6 +70,7 @@ It is free: no account, no key and no paid service.
 - `docs/slang.js`: slang and idioms, the place to fix a phrase that translates badly
 - `docs/spanish.js`: the same for Spanish to English
 - `docs/french.js`: the same for French and Spanish
+- `docs/french-english.js`: the same for French and English
 - `docs/own-language.js`: leaves out speech in the other language; see `docs/language-check.md`
 - `docs/spain.js`: Spanish from Spain; the Aragón words are in their own list
 - `docs/sw.js`: keeps a copy of the app so it opens without internet. List every new file there

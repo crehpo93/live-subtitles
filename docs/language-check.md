@@ -107,3 +107,31 @@ The tools are in `dev/language-check/french/`: `cut.py` takes clips from the
 collections' parquet files, `listen.py` plays them to the listeners, `learn.py`
 works out the numbers and prints this table. A new French or Spanish listener needs
 all of it again.
+
+## French and English
+
+The French listener now leaves out English, and the English listener leaves out French.
+The numbers for the other four ways are unchanged. They were learned and tested the same way
+as French and Spanish, from 1,589 recordings in each language: MINDS-14,
+FLEURS (validation), Multilingual LibriSpeech and LibriSpeech (dev), VoxPopuli (validation),
+AMI meetings, with near and far microphones, and French lessons
+(MEscriva/french-education-speech, MIT).
+
+Tested on recordings it never learned from. Each number is hidden or left out of all:
+
+| | 1.6 s | 3.2 s | 7 s |
+|---|---|---|---|
+| Listening for French: French hidden | 3 of 800 | 5 of 792 | 2 of 708 |
+| Listening for French: English left out | 76% | 96% | 98% |
+| the same, or nothing written | 88% | 98% | 98% |
+| Listening for English: English hidden | 3 of 876 | 3 of 803 | 2 of 580 |
+| Listening for English: French left out | 76% | 96% | 99.7% |
+| the same, or nothing written | 81% | 96% | 99.7% |
+
+The English voices are Scottish, Irish, Welsh and northern, books, the European Parliament and
+meetings; the French ones are books, the European Parliament and lessons. The lessons do not
+say who is speaking, so a few voices may be in both the learning and the testing.
+
+Weak spots: about a quarter of phrases under 2 seconds in the other language still get through,
+and more of the French lessons (44%) and of English from a far microphone (58%). Of the English
+hidden, most was from a far microphone. Not tried on a phone.
