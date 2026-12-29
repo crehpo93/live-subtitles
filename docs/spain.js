@@ -109,8 +109,8 @@ const IR = `vivir abrir escribir subir recibir decidir descubrir compartir permi
  reír:i freír:i corregir:i perseguir:i`;
 
 const strip = (s) => s.replace(/[áéíóú]/g, (c) => 'aeiou'['áéíóú'.indexOf(c)]);
-const VERBS = new Set();   // infinitives, without accents
-const FORMS = new Map();   // tú form -> vosotros form
+export const VERBS = new Set();   // infinitives, without accents
+export const FORMS = new Map();   // tú form -> vosotros form
 const ORDERS = new Map();  // tú command, without accents -> vosotros command
 
 function bend(stem, change) {

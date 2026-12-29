@@ -2,7 +2,7 @@
 
 A web app for iPhone and iPad. It listens to people speaking English and shows
 large Spanish subtitles as they talk, or the other way round: Spanish in, English
-subtitles out. The way is chosen before starting. Open it in Safari, or add it to
+subtitles out. It does the same for French and Spanish. The way is chosen before starting. Open it in Safari, or add it to
 the Home Screen to use it as an app.
 
 It is free: no account, no key and no paid service.
@@ -30,6 +30,15 @@ It is free: no account, no key and no paid service.
   splitter rebuilt so that it reads Spanish words correctly. It is in `docs/translator-es-1/`.
   `docs/spanish.js` first turns Spain and Aragón words into plain Spanish
   (curro, pozal, zagal, cierzo).
+- **French and Spanish:** [LinTO FastConformer](https://huggingface.co/linagora/linto_stt_fr_fastconformer_pc)
+  (LINAGORA, CC BY 4.0), which learnt from French conversations, listens to French on the device,
+  in a 4-bit copy in `docs/listener-fr-1/`. Spanish is heard as above. The translators are
+  [opus-mt-fr-es](https://huggingface.co/Helsinki-NLP/opus-mt-fr-es) and
+  [opus-mt-es-fr](https://huggingface.co/Helsinki-NLP/opus-mt-es-fr) (Helsinki-NLP, Apache 2.0,
+  converted by Xenova), each with its word splitter rebuilt and trained further for this app on
+  everyday dialogue from [OpenSubtitles](https://opus.nlpl.eu/OpenSubtitles) by way of OPUS, in
+  `docs/translator-fr-es-2/` and `docs/translator-es-fr-2/`. `docs/french.js` makes spoken French plain ("y a plus de lait")
+  and the answer sound like Spain. How well it does is in `dev/french/measured.md`.
 - **Spanish from Spain:** the translation is adjusted to how people speak in Spain
   (vosotros, "he ido", zumo), with a few words from Aragón.
 - **Without internet:** once downloaded, the app opens and translates offline. A new
@@ -51,8 +60,10 @@ It is free: no account, no key and no paid service.
 - `docs/`: the app, served by GitHub Pages
 - `docs/translator-1/`: the translator. Phones keep it, so a new one needs a new folder name
 - `docs/listener-es-1/`: the Spanish listener, kept the same way
+- `docs/pairs.js`: the ways it can translate; `dev/pairs.md` says how to add a pair of languages
 - `docs/slang.js`: slang and idioms, the place to fix a phrase that translates badly
 - `docs/spanish.js`: the same for Spanish to English
+- `docs/french.js`: the same for French and Spanish
 - `docs/own-language.js`: leaves out speech in the other language; see `docs/language-check.md`
 - `docs/spain.js`: Spanish from Spain; the Aragón words are in their own list
 - `docs/sw.js`: keeps a copy of the app so it opens without internet. List every new file there

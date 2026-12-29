@@ -107,3 +107,26 @@ test('an answer in the wrong language is noticed, and a right one is kept', () =
   assert.ok(!untranslated('Bravo!', 'es', 'en'));
   assert.ok(!untranslated('¿Vemos The Lord of the Rings en casa?', 'en', 'es'));
 });
+
+test('French and Spanish have their own instructions, and English keeps its own', () => {
+  for (const [from, to] of [['fr', 'es'], ['es', 'fr']]) {
+    const said = instructions(from, to, true);
+    assert.match(said, new RegExp(`talking in ${from === 'fr' ? 'French' : 'Spanish'}`));
+    assert.doesNotMatch(said, /undefined|British|half seven|isn't it/);
+    assert.match(said, /cumplir ocho años/);
+  }
+  assert.doesNotMatch(instructions('en', 'es') + instructions('es', 'en'), /French|putain/);
+});
+
+test('French written down instead of translated is noticed, shared little words or not', () => {
+  assert.equal(untranslated("Il faut que je parte avec elle.", 'fr', 'es'), true);
+  assert.equal(untranslated('No me lo creo, es para ti.', 'es', 'fr'), true);
+  assert.equal(untranslated('La de Marie está aquí.', 'fr', 'es'), false);
+  assert.equal(untranslated("C'est le vélo de Marie.", 'es', 'fr'), false);
+});
+
+test('a French line with sound comes back translated', async (t) => {
+  const sent = pretend(t, () => hears("Tu n'as pas vu mes clés ?", '¿No has visto mis llaves?'));
+  assert.equal(await cloudTranslate('gemini', 'k', { from: 'fr', to: 'es', text: 'tu as pas vu mes clé', who: 'Ana', earlier: [], sound: SOUND }), '¿No has visto mis llaves?');
+  assert.match(sent[0].systemInstruction.parts[0].text, /exactly what is said, in French/);
+});

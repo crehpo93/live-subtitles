@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import check from '../docs/language-check.js';
-import { otherLanguage, realSpanish } from '../docs/own-language.js';
+import { otherLanguage, realSpanish, wordSigns } from '../docs/own-language.js';
 
 // Each line was played to the app's own listeners: seconds, score, and what they wrote.
-const spanish = (seconds, score, text) => otherLanguage({ score, th: check.es.th, wordsTell: true }, text, seconds);
-const english = (seconds, score, text) => otherLanguage({ score, th: check.en.th }, text, seconds);
+const spanish = (seconds, score, text) => otherLanguage({ score, th: check['es-en'].th, wordsTell: true }, text, seconds);
+const english = (seconds, score, text) => otherLanguage({ score, th: check['en-es'].th }, text, seconds);
 
 test('correct Spanish is kept', () => {
   for (const [seconds, score, text] of [
@@ -25,7 +25,7 @@ test('Spanish in an odd voice is saved by its real words', () => {
     [5.4, 0.33, 'La reunión empieza las diez, pero yo voy a negarr ru portrotarme por el tráfico.'],
     [5.2, 0.49, 'compramos los billetes de avión para Londres porque estaban de cerca.'],
   ]) {
-    assert.equal(otherLanguage({ score, th: check.es.th }, text, seconds), true, `hidden before: ${text}`);
+    assert.equal(otherLanguage({ score, th: check['es-en'].th }, text, seconds), true, `hidden before: ${text}`);
     assert.equal(spanish(seconds, score, text), false, text);
   }
 });
@@ -41,8 +41,8 @@ test('English is still left out when listening for Spanish', () => {
 });
 
 test('words cannot save what sounds nothing like Spanish, nor a brief phrase', () => {
-  assert.equal(spanish(3, check.es.th[1] - 1.5, 'mañana vamos al partido'), true);
-  assert.equal(spanish(1.5, check.es.th[0] - 0.2, 'mañana vamos al partido'), true);
+  assert.equal(spanish(3, check['es-en'].th[1] - 1.5, 'mañana vamos al partido'), true);
+  assert.equal(spanish(1.5, check['es-en'].th[0] - 0.2, 'mañana vamos al partido'), true);
 });
 
 test('only long real words count', () => {
@@ -70,3 +70,47 @@ test('Spanish is still left out when listening for English, however fluent it re
 });
 
 test('a listener without a score leaves nothing out', () => assert.equal(otherLanguage({}, 'hola', 3), false));
+
+// French and Spanish. Unseen voices, played to the app's own listeners in a browser.
+const spanishNotFrench = (seconds, score, text) => otherLanguage({ score, th: check['es-fr'].th, words: check['es-fr'].words }, text, seconds);
+const frenchNotSpanish = (seconds, score, text) => otherLanguage({ score, th: check['fr-es'].th }, text, seconds);
+
+test('listening for Spanish, French is left out and Spanish is kept', () => {
+  for (const [seconds, score, text] of [
+    [1.6, -4.361, 'L du mo, o no conden'],
+    [3.2, -5.706, 'las modificación proposé por la Comisión en la'],
+    [3.2, -3.963, 'Los actores social f el me tipo de analis.'],
+    [3.2, -4.83, 'pues la emoción con la que eltrang personaje había pronu'],
+  ]) assert.equal(spanishNotFrench(seconds, score, text), true, text);
+  for (const [seconds, score, text] of [
+    [1.6, -0.199, 'Si yove hoy, no sabrá.'],
+    [1.6, 1.594, 'Salió al mercado nuevo mo.'],
+    [3.2, 0.789, 'Si sus Señorías aprueban estos presupuestos y responde.'],
+    [3.2, 1.336, 'Voy a ver primero la película original y luego veré la nuevave.'],
+  ]) assert.equal(spanishNotFrench(seconds, score, text), false, text);
+});
+
+test('listening for French, Spanish is left out and French is kept', () => {
+  for (const [seconds, score, text] of [
+    [1.6, -3.75, 'Salut à Mercao.'],
+    [1.6, -4.275, "Bah primaire l'appelait."],
+    [3.2, -6.297, "Boyer primaire l'appel est le roi de la noire."],
+  ]) assert.equal(frenchNotSpanish(seconds, score, text), true, text);
+  for (const [seconds, score, text] of [
+    [1.6, -0.065, "Ah oui, c'est pas une signature."],
+    [1.6, 0.874, 'Ça me plaît.'],
+    [3.2, 0.689, "Ça, qu'une conférence c'est plus dire un université."],
+  ]) assert.equal(frenchNotSpanish(seconds, score, text), false, text);
+});
+
+test('words give and take points in the same order as they were learned', () => {
+  assert.deepEqual(wordSigns('', 2), [0, 0, 0, 0, 0]);
+  assert.deepEqual(wordSigns('Y mañana ygave', 2), [0.5, 0.5, 0.5, 0.5, 0.5]);
+});
+
+test('every check has a number for each signal of its listener', () => {
+  for (const [way, size] of [['en-es', 512], ['es-en', 1025], ['fr-es', 512], ['es-fr', 1025]]) {
+    assert.equal(check[way].w.length, size + 2, way);
+    assert.equal(check[way].th.length, 3, way);
+  }
+});

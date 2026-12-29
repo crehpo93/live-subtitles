@@ -2,8 +2,10 @@ import { Segmenter, tidy, joinable, joined } from './segmenter.js';
 import { People, isOther, heardTalking } from './people.js';
 import { Microphone } from './mic.js';
 import { tidySpanish } from './spanish.js';
+import { tidyFrench } from './french.js';
 import { CLOUDS, EARLIER, cloudTranslate, familyCode, readFamilyCode } from './cloud.js';
-import { WAYS, fetchWay } from './ways.js';
+import { EVERY_WAY, asWay, languages, wayBack, savedFlag } from './pairs.js';
+import { sizeOf, sizeToGet, fetchWay } from './ways.js';
 import { pack, unpack, asText } from './conversation.js';
 import { Film } from './film.js';
 import { Steady } from './steady.js';
@@ -100,9 +102,9 @@ const OWN_EARS = MUST_LISTEN || store.get('voices', '0') === '1';
 let voicesOn = OWN_EARS && store.get('voices', '1') === '1';
 store.remove('soniox-key'); // from when this used a paid service
 
-// Which way to translate, chosen before starting: English to Spanish, or Spanish to English.
-const FROM = store.get('direction', 'en-es') === 'es-en' ? 'es' : 'en';
-const TO = FROM === 'es' ? 'en' : 'es';
+// Which way to translate, chosen before starting (see pairs.js).
+const WAY = asWay(store.get('direction', ''));
+const { from: FROM, to: TO } = languages(WAY);
 
 // The app's own words are all in one language, chosen in Settings; at first,
 // the phone's language. The subtitles follow the way of translating instead.
@@ -123,7 +125,11 @@ if (SPANISH) {
   document.getElementById('read-es').classList.remove('other');
   document.getElementById('read-en').classList.add('other');
 }
-const tidyHeard = (text) => (FROM === 'es' ? tidySpanish(text) : tidy(text));
+// With French, the text to read aloud for a voice profile is offered in French.
+$('read-fr').hidden = ![FROM, TO].includes('fr');
+$('read-en').hidden = !$('read-fr').hidden;
+if (SPANISH) { $('read-es').after($('read-fr')); $('read-fr').classList.add('other'); }
+const tidyHeard = { en: tidy, es: tidySpanish, fr: tidyFrench }[FROM];
 
 // ---------- Status ----------
 
@@ -368,7 +374,7 @@ function forgetSound(keep = 0) {
   for (const line of [...lines.values()].slice(0, keep ? -keep : undefined)) line.sound = null;
 }
 
-const segmenter = new Segmenter({ onLive: showSpeaking, onFinal: showSpoken });
+const segmenter = new Segmenter({ from: FROM, onLive: showSpeaking, onFinal: showSpoken });
 
 // What the page heard by itself.
 function showHeard(data) {
@@ -401,15 +407,16 @@ let worker = null;        // translates
 let ears = null;          // listens, when the page has to do that itself
 let translatorReady = false; // everything needed has loaded
 const loaded = { worker: 0, ears: 0 };
-const TOTAL = OWN_EARS ? (FROM === 'es' ? 195e6 : 258e6) : 113e6;
-const savedFlag = (from) => (OWN_EARS ? 'app-saved' : 'translator-saved') + (from === 'es' ? '-es' : '');
-const SAVED = savedFlag(FROM);
+const VOICES_SIZE = OWN_EARS ? 9e6 : 0; // what tells speech from noise, and one voice from another
+const TOTAL = sizeOf(WAY, OWN_EARS) + VOICES_SIZE;
+const isSaved = (way) => store.get(savedFlag(way, OWN_EARS), '') === '1';
+const SAVED = savedFlag(WAY, OWN_EARS);
 // One download brings both ways: once this way is ready, the other way's files
 // come quietly, so switching later needs no second download.
-const OTHER = TO; // the other way listens to the language this way shows
-const OTHER_SIZE = WAYS[OTHER].size.translator + (OWN_EARS ? WAYS[OTHER].size.listener : 0);
+// Another pair of languages is only downloaded when someone chooses it.
+const OTHER = wayBack(WAY);
 let otherWay = null; // how far the other way has come, in percent, while it downloads
-let firstTime = store.get(SAVED, '') !== '1'; // shows the welcome screen until the first download
+let firstTime = !isSaved(WAY); // shows the welcome screen until the first download
 
 // The round button: start and stop listening, or download before that.
 function setMain(label, { on = false, disabled = false } = {}) {
@@ -438,7 +445,7 @@ function loadModel(file, name, whenReady, onMessage = showHeard) {
   const model = new Worker(file, { type: 'module' });
   model.onerror = () => translatorFailed();
   model.onmessage = ({ data }) => {
-    if (data.type === 'worker-ready') model.postMessage({ type: 'load', from: FROM, voices: voicesOn, names: usedNames, ignoreOther: store.get('ignore-other', '1') === '1', sound: soundOn() });
+    if (data.type === 'worker-ready') model.postMessage({ type: 'load', from: FROM, to: TO, voices: voicesOn, names: usedNames, ignoreOther: store.get('ignore-other', '1') === '1', sound: soundOn() });
     else if (data.type === 'progress') {
       loaded[name] = data.loaded;
       showProgress();
@@ -469,7 +476,7 @@ function allLoaded() {
 }
 
 async function getOtherWay() {
-  if (store.get(savedFlag(OTHER), '') === '1' || otherWay !== null) return;
+  if (isSaved(OTHER) || otherWay !== null) return;
   otherWay = 0;
   try {
     await fetchWay(OTHER, {
@@ -480,7 +487,7 @@ async function getOtherWay() {
         if (percent !== otherWay) { otherWay = percent; showReady(); }
       },
     });
-    store.set(savedFlag(OTHER), '1');
+    store.set(savedFlag(OTHER, OWN_EARS), '1');
   } catch (e) {
     console.warn('The other way did not download; it tries again next time.', e?.message || e);
   }
@@ -489,8 +496,8 @@ async function getOtherWay() {
 }
 
 const readyText = () => (otherWay === null ? tr('Ready', 'Listo')
-  : tr(`Ready. Also downloading ${LANGUAGE[OTHER]} → ${LANGUAGE[FROM]}: ${otherWay} %`,
-    `Listo. Descargando también ${LANGUAGE[OTHER]} → ${LANGUAGE[FROM]}: ${otherWay} %`));
+  : tr(`Ready. Also downloading ${LANGUAGE[TO]} → ${LANGUAGE[FROM]}: ${otherWay} %`,
+    `Listo. Descargando también ${LANGUAGE[TO]} → ${LANGUAGE[FROM]}: ${otherWay} %`));
 
 // Waiting, with nothing more important to say.
 function showReady() {
@@ -821,7 +828,7 @@ async function checkKey({ again = false } = {}) {
   let ok = null;
   let text;
   try {
-    const out = await cloudTranslate(which, key, { from: FROM, to: TO, text: FROM === 'es' ? 'hola cómo estás' : 'hi how are you', who: 'someone', earlier: [] });
+    const out = await cloudTranslate(which, key, { from: FROM, to: TO, text: { en: 'hi how are you', es: 'hola cómo estás', fr: 'salut comment ça va' }[FROM], who: 'someone', earlier: [] });
     ok = !!out;
     text = out ? tr(`The ${name} key works: “${out}”`, `La clave de ${name} funciona: «${out}»`)
       : tr(`${name} answered, but not with a translation.`, `${name} ha respondido, pero no con una traducción.`);
@@ -868,7 +875,7 @@ async function keepAwake(on) {
 function listen() {
   const r = new Recognition();
   recogniser = r;
-  r.lang = FROM === 'es' ? 'es-ES' : 'en-US';
+  r.lang = { en: 'en-US', es: 'es-ES', fr: 'fr-FR' }[FROM];
   r.continuous = true;
   r.interimResults = true;
   r.maxAlternatives = 1;
@@ -1029,9 +1036,10 @@ function showIdle() {
   if (!translatorReady) {
     setMain(firstTime ? tr('Download', 'Descargar') : tr('Try again', 'Reintentar'));
     // Both ways, unless the other one is already on this phone.
-    const bytes = TOTAL + (store.get(savedFlag(OTHER), '') === '1' ? 0 : OTHER_SIZE);
+    const saved = EVERY_WAY.filter(isSaved);
+    const bytes = sizeToGet([WAY, OTHER], saved, OWN_EARS) + (saved.length ? 0 : VOICES_SIZE);
     const megabytes = Math.round(bytes / 1e7) * 10;
-    return say(store.get(savedFlag(OTHER), '') === '1'
+    return say(isSaved(OTHER)
       ? tr(`Downloads once, about ${megabytes} MB. Wi-Fi is best.`, `Se descarga una sola vez, unos ${megabytes} MB. Mejor con wifi.`)
       : tr(`Downloads once, about ${megabytes} MB, for both ways. Wi-Fi is best.`, `Se descarga una sola vez, unos ${megabytes} MB, para los dos sentidos. Mejor con wifi.`));
   }
@@ -1179,7 +1187,7 @@ function joinPrevious(line) {
   }
   if (!before?.raw || !before.told || line.begin - before.end > 2.5) return;
   if (voicesOn && (!line.person || line.person !== before.person)) return;
-  if (!joinable(before.raw, line.raw)) return;
+  if (!joinable(before.raw, line.raw, FROM)) return;
   const text = joined(before.raw, line.raw);
   if (text.split(/\s+/).length > MOST_JOINED) return;
   before.raw = text;
@@ -1432,7 +1440,7 @@ async function finishRecording(keep) {
 showProfiles();
 
 // Change this with every update, so people can tell which one they have.
-const VERSION = '25 December 2026, update 18';
+const VERSION = '27 December 2026, update 19';
 const MONTHS = { January: 'enero', February: 'febrero', March: 'marzo', April: 'abril', May: 'mayo', June: 'junio', July: 'julio', August: 'agosto', September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre' };
 const VERSION_ES = VERSION.replace(/^(\d+) (\w+) (\d+), update (\d+)$/, (all, day, month, year, n) => `${day} de ${MONTHS[month]} de ${year}, actualización ${n}`);
 for (const place of document.querySelectorAll('.version')) place.textContent = tr(`Version: ${VERSION}`, `Versión: ${VERSION_ES}`);
@@ -1571,20 +1579,20 @@ for (const panel of document.querySelectorAll('dialog')) {
 
 // ---------- Which way ----------
 
-const LANGUAGE = SPANISH ? { en: 'Inglés', es: 'Español' } : { en: 'English', es: 'Spanish' };
+const LANGUAGE = SPANISH ? { en: 'Inglés', es: 'Español', fr: 'Francés' } : { en: 'English', es: 'Spanish', fr: 'French' };
 const language = (code) => (SPANISH ? LANGUAGE[code].toLowerCase() : LANGUAGE[code]); // in the middle of a sentence
 function showDirection() {
   for (const button of document.querySelectorAll('.ways button[data-way]')) {
-    button.setAttribute('aria-checked', String(button.dataset.way === `${FROM}-${TO}`));
+    button.setAttribute('aria-checked', String(button.dataset.way === WAY));
     button.onclick = () => {
-      if (button.dataset.way === `${FROM}-${TO}`) return menuOpen && closeMenu();
+      if (button.dataset.way === WAY) return menuOpen && closeMenu();
       if (wanted) stop();
       store.set('direction', button.dataset.way);
-      location.reload(); // the other way needs other models
+      location.reload(); // another way needs other models
     };
   }
   $('hears').textContent = tr(`Listens to ${language(FROM)}`, `Escucha ${language(FROM)}`);
-  $('shows').textContent = TO === 'es' ? tr('Shows Spanish from Spain', 'Muestra español de España') : tr('Shows English', 'Muestra inglés');
+  $('shows').textContent = TO === 'es' ? tr('Shows Spanish from Spain', 'Muestra español de España') : tr(`Shows ${language(TO)}`, `Muestra ${language(TO)}`);
   $('intro-say').textContent = tr(`Tap the red button and speak ${language(FROM)}.`, `Toca el botón rojo y habla en ${language(FROM)}.`);
   $('intro-see').textContent = tr(`${language(TO)} subtitles will appear here.`, `Aquí saldrán los subtítulos en ${language(TO)}.`);
   $('english-label').textContent = tr(`Show ${language(FROM)}`, `Mostrar ${language(FROM)}`);

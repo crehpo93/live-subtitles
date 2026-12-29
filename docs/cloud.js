@@ -15,22 +15,44 @@ const WAIT = 5000;          // after this the on-phone translation is kept
 const SOUND_WAIT = 4000;    // after this the line is sent again without its sound
 const RATE = 16000;         // of the sound, as the listener hears it
 
-const LANGUAGE = { es: 'Spanish', en: 'English' };
+const LANGUAGE = { es: 'Spanish', en: 'English', fr: 'French' };
+
+const STYLE = {
+  es: "Spanish as spoken in Spain, in Aragón: Spain's everyday words (coche, móvil, ordenador) and the natural way a Spanish family talks at home. Use tú when someone speaks to one person, and vosotros only when they clearly speak to several.",
+  en: 'natural British English, the way a family talks at home.',
+  fr: 'natural French as spoken in France, the way a family talks at home. Use tu when someone speaks to one person they know, and vous for several people or when the Spanish says usted.',
+};
+
+// What each pair needs watching for. With French on either side, its own list.
+const CARE = {
+  english: [
+    "Take care with British ways of saying ages and times: \"turning eight\" means having an eighth birthday (in Spanish \"cumple ocho\", never \"hace ocho años\"), \"half seven\" means 7:30.",
+  ],
+  french: [
+    'Take care with spoken French: "on" nearly always means "we" (On y va: Vamos), "ne" is often dropped (je sais pas: no sé), "vous" to several people is vosotros and to one person politely is usted, and "plus" can mean "no longer".',
+    'Leave out hesitations (euh, bah, eh). "Voilà" is "eso es" or "bueno", "quoi" at the end of a sentence adds nothing, and "vous" to a shop, a bank or a stranger is usted. Use slang only where the speaker does.',
+    'Ages and times: "il va avoir huit ans" is "va a cumplir ocho años", "il y a huit ans" is "hace ocho años", "sept heures et demie" is "las siete y media", "quinze heures" is "las tres de la tarde".',
+    'Take care with words that look alike: "constipado" is "enrhumé", "embarazada" is "enceinte", "largo" is "long", "salir" is "sortir", "entendre" is "oír", "attendre" is "esperar".',
+  ],
+};
+const MILD = {
+  english: "(Blimey: Vaya or Madre mía; ¡Mentira!: Liar or That's not true); never write hostia, joder, coño, bullshit or similar",
+  french: "(Mince or Zut: Vaya or Ostras; ¡Mentira!: C'est pas vrai); never write hostia, joder, coño, putain, merde or similar",
+};
 
 // The same instructions for both. They answer the mistakes seen in the tests.
 export function instructions(from, to, withSound = false) {
-  const style = to === 'es'
-    ? "Spanish as spoken in Spain, in Aragón: Spain's everyday words (coche, móvil, ordenador) and the natural way a Spanish family talks at home. Use tú when someone speaks to one person, and vosotros only when they clearly speak to several."
-    : 'natural British English, the way a family talks at home.';
+  const pair = from === 'fr' || to === 'fr' ? 'french' : 'english';
+  const tag = pair === 'french' ? 'hein ?' : "isn't it?";
   return [
-    `You write live subtitles. People in a family are talking in ${LANGUAGE[from]}; translate into ${style}`,
+    `You write live subtitles. People in a family are talking in ${LANGUAGE[from]}; translate into ${STYLE[to]}`,
     'The text comes from speech recognition, so question marks and commas are often missing and some words may be misheard.',
     ...(withSound ? [`You also get the sound of the new line. Listen to it first and write in "heard" exactly what is said, in ${LANGUAGE[from]}; the text is only the phone's guess, so do not copy its mistakes, and use it only where the sound is unclear. Then write in "translation" the translation of what you heard into ${LANGUAGE[to]}.`] : []),
     'Use the earlier lines to understand who and what is meant, and quietly fix obvious mishearings. If unsure, translate what was heard.',
-    'Write normal punctuation. If the line is a question, keep it a question, with a question mark; tag questions too ("isn\'t it?", "¿no?").',
-    "Take care with British ways of saying ages and times: \"turning eight\" means having an eighth birthday (in Spanish \"cumple ocho\", never \"hace ocho años\"), \"half seven\" means 7:30.",
+    `Write normal punctuation. If the line is a question, keep it a question, with a question mark; tag questions too ("${tag}", "¿no?").`,
+    ...CARE[pair],
     "Keep people's names exactly as said, and keep amounts and money as said (euros stay euros, pounds stay pounds).",
-    'Keep the tone, and keep it as mild as the speaker: children may be reading. Mild words stay mild (Blimey: Vaya or Madre mía; ¡Mentira!: Liar or That\'s not true); never write hostia, joder, coño, bullshit or similar unless the speaker said a swear word.',
+    `Keep the tone, and keep it as mild as the speaker: children may be reading. Mild words stay mild ${MILD[pair]} unless the speaker said a swear word.`,
     `Translate only the new line: never answer it, never add other lines. ${withSound ? 'Put nothing else in the translation' : 'Reply with the translation and nothing else'}: no quotes, no notes.`,
   ].join(' ');
 }
@@ -71,7 +93,7 @@ export function usable(answer, text) {
   const out = String(answer ?? '').trim().replace(/^["“«]+|["”»]+$/g, '').trim();
   if (!out || out.includes('\n')) return null;
   if (out.length > text.length * 2.5 + 40) return null;
-  const NOTE = /mishear|transcri|speech recognition|reconocimiento de voz|\btranslat(?:ion|ed|e)\b|\btraduc|^note\b|\(note|nota:/i;
+  const NOTE = /mishear|transcri|speech recognition|reconocimiento de voz|reconnaissance vocale|mal entendu|\btraduit|\btranslat(?:ion|ed|e)\b|\btraduc|^note\b(?! (?:ça|cela|bien|que|le|la|les)\b)|\(note|nota:/i;
   if (NOTE.test(out) && !NOTE.test(text)) return null;
   // "turning eight" is a birthday, not "eight years ago"
   if (/\bturn(?:s|ing)\s+\w+/i.test(text)) return out.replace(/\bhace (\w+) años\b/, 'cumple $1 años');
@@ -83,11 +105,13 @@ export function usable(answer, text) {
 const LITTLE = {
   es: new Set('el la los las un una de del que y en es está por con para se te lo le mi tu su muy pero si sí como cuando ya al'.split(' ')),
   en: new Set("the a an of to and in is are it it's i i'm you he she we they my your for with on at that this do have what not".split(' ')),
+  fr: new Set("le la les un une des du de et est que qui dans pour avec pas ne ce c'est je j'ai tu t'as il elle nous vous on mais au aux ça sa mon ma ton ta n'est qu'il qu'on y'a".split(' ')),
 };
 export function untranslated(out, from, to) {
   const words = out.toLowerCase().replace(/’/g, "'").split(/[^\p{L}']+/u);
-  const count = (language) => words.filter((w) => LITTLE[language].has(w)).length;
-  return count(from) >= 2 && count(to) === 0;
+  // French and Spanish share some (la, de, que): those tell nothing.
+  const count = (language, not) => words.filter((w) => LITTLE[language].has(w) && !LITTLE[not].has(w)).length;
+  return count(from, to) >= 2 && count(to, from) === 0;
 }
 
 // A family link carries the engine to start with and every key after

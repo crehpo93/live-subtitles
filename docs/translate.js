@@ -1,7 +1,9 @@
 // One heard line of English -> Spanish as it is said in Spain, or Spanish -> English.
+// French is in french.js. TRANSLATE, at the end, has them all by way.
 import { plainEnglish, sentences } from './slang.js';
 import { tidy } from './segmenter.js';
 import { readSpeech, likeSpain, toSeveral } from './spain.js';
+import { fromFrench, toFrench } from './french.js';
 import { plainSpanish, frases, likeEnglish, tidySpanish, joinShort } from './spanish.js';
 
 // `translate` turns one English sentence into Spanish.
@@ -32,3 +34,5 @@ export async function toEnglish(spanish, translate) {
   for (const part of joinShort(frases(plainSpanish(tidySpanish(spanish))))) { const plain = tidySpanish(part); english.push(likeEnglish(await translate(plain), plain)); }
   return english.join(' ');
 }
+
+export const TRANSLATE = { 'en-es': toSpanish, 'es-en': toEnglish, 'fr-es': fromFrench, 'es-fr': toFrench };
