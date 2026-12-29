@@ -20,9 +20,11 @@ export const TRANSLATORS = {
   'es-en': translator('translator-es-1', 114.8e6), // opus-mt-es-en, with a word splitter that reads Spanish
   'fr-es': translator('translator-fr-es-2', 125.3e6), // opus-mt-fr-es, taught everyday speech (dev/french/teach)
   'es-fr': translator('translator-es-fr-2', 125.3e6), // opus-mt-es-fr, the same
+  'fr-en': translator('translator-fr-en-1', 109.1e6), // opus-mt-fr-en, taught everyday speech (dev/french-english)
+  'en-fr': translator('translator-en-fr-1', 109.1e6), // opus-mt-en-fr, the same
 };
 
-// By the language listened to: the Spanish one serves both pairs.
+// By the language listened to: each one serves two pairs.
 export const LISTENERS = {
   en: { files: [`${PARAKEET}encoder-model.int8.onnx`, `${PARAKEET}decoder_joint-model.int8.onnx`], size: 136.5e6 },
   es: { files: ['listener-es-1/model.onnx'], size: 70.7e6 },

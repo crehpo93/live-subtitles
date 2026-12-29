@@ -23,7 +23,7 @@ const STYLE = {
   fr: 'natural French as spoken in France, the way a family talks at home. Use tu when someone speaks to one person they know, and vous for several people or when the Spanish says usted.',
 };
 
-// What each pair needs watching for. With French on either side, its own list.
+// What each pair needs watching for.
 const CARE = {
   english: [
     "Take care with British ways of saying ages and times: \"turning eight\" means having an eighth birthday (in Spanish \"cumple ocho\", never \"hace ocho años\"), \"half seven\" means 7:30.",
@@ -34,22 +34,31 @@ const CARE = {
     'Ages and times: "il va avoir huit ans" is "va a cumplir ocho años", "il y a huit ans" is "hace ocho años", "sept heures et demie" is "las siete y media", "quinze heures" is "las tres de la tarde".',
     'Take care with words that look alike: "constipado" is "enrhumé", "embarazada" is "enceinte", "largo" is "long", "salir" is "sortir", "entendre" is "oír", "attendre" is "esperar".',
   ],
+  frenchEnglish: [
+    'Take care with spoken French: "on" nearly always means "we", "ne" is often dropped (je sais pas: I don\'t know), and "plus" can mean "no longer" (y a plus de lait: there\'s no milk left).',
+    'Leave out hesitations (euh, bah, um). "Quoi" at the end of a sentence adds nothing. Use slang only where the speaker does. Into French, "you" is tu unless they clearly speak to several people or politely to a stranger.',
+    'Ages and times: "il va avoir huit ans" is "he\'s turning eight", "half seven" is "sept heures et demie", "quinze heures" is "three o\'clock".',
+    'Take care with words that look alike: "actuellement" is "at the moment", "sensible" is "sensitive", "librairie" is "bookshop", "assister à" is "to attend", "passer un examen" is "to sit an exam", "déception" is "disappointment", "ma belle-mère" is nearly always "my mother-in-law".',
+  ],
 };
 const MILD = {
   english: "(Blimey: Vaya or Madre mía; ¡Mentira!: Liar or That's not true); never write hostia, joder, coño, bullshit or similar",
   french: "(Mince or Zut: Vaya or Ostras; ¡Mentira!: C'est pas vrai); never write hostia, joder, coño, putain, merde or similar",
+  frenchEnglish: "(Mince or Zut: Oh no; Blimey: Ça alors); never write putain, merde, bordel, shit, bullshit or similar",
 };
 
 // The same instructions for both. They answer the mistakes seen in the tests.
 export function instructions(from, to, withSound = false) {
-  const pair = from === 'fr' || to === 'fr' ? 'french' : 'english';
-  const tag = pair === 'french' ? 'hein ?' : "isn't it?";
+  const both = [from, to];
+  const pair = !both.includes('fr') ? 'english' : both.includes('en') ? 'frenchEnglish' : 'french';
+  const tags = both.map((language) => ({ en: "isn't it?", es: '¿no?', fr: 'hein ?' })[language]);
+  if (tags[0] === '¿no?') tags.reverse(); // the Spanish one last
   return [
-    `You write live subtitles. People in a family are talking in ${LANGUAGE[from]}; translate into ${STYLE[to]}`,
+    `You write live subtitles. People in a family are talking in ${LANGUAGE[from]}; translate into ${from === 'en' ? STYLE[to].replace('the Spanish says usted', 'they speak politely to a stranger') : STYLE[to]}`,
     'The text comes from speech recognition, so question marks and commas are often missing and some words may be misheard.',
     ...(withSound ? [`You also get the sound of the new line. Listen to it first and write in "heard" exactly what is said, in ${LANGUAGE[from]}; the text is only the phone's guess, so do not copy its mistakes, and use it only where the sound is unclear. Then write in "translation" the translation of what you heard into ${LANGUAGE[to]}.`] : []),
     'Use the earlier lines to understand who and what is meant, and quietly fix obvious mishearings. If unsure, translate what was heard.',
-    `Write normal punctuation. If the line is a question, keep it a question, with a question mark; tag questions too ("${tag}", "¿no?").`,
+    `Write normal punctuation. If the line is a question, keep it a question, with a question mark; tag questions too ("${tags[0]}", "${tags[1]}").`,
     ...CARE[pair],
     "Keep people's names exactly as said, and keep amounts and money as said (euros stay euros, pounds stay pounds).",
     `Keep the tone, and keep it as mild as the speaker: children may be reading. Mild words stay mild ${MILD[pair]} unless the speaker said a swear word.`,

@@ -1,6 +1,7 @@
 # Adding a pair of languages
 
-A way of translating is written `from-to`: `en-es`, `es-en`, `fr-es`, `es-fr`. `docs/pairs.js`
+A way of translating is written `from-to`: `en-es`, `es-en`, `fr-es`, `es-fr`,
+`fr-en`, `en-fr`. `docs/pairs.js`
 lists them. Everything else looks a way, or the language listened to, up in a table:
 
 | What | Where | Key |
@@ -14,3 +15,6 @@ lists them. Everything else looks a way, or the language listened to, up in a ta
 
 The workers are loaded with `{ type: 'load', from, to }`.
 A listener without a language check leaves nothing out.
+
+GitHub Pages allows a site of about 1 GB. With three pairs `docs/` is 876 MB, and a pair adds
+about 220 MB of translators, so a fourth needs its models kept somewhere else.
