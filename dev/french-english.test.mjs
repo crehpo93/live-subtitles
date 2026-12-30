@@ -1,7 +1,7 @@
 // French and English, both ways, with a stand-in for the translator.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { frenchToEnglish, englishToFrench, likeBritish, plainForFrench } from '../docs/french-english.js';
+import { frenchToEnglish, englishToFrench, likeBritish, keepNames, breaksOff, plainForFrench } from '../docs/french-english.js';
 import { plainFrench } from '../docs/french.js';
 import { instructions } from '../docs/cloud.js';
 
@@ -96,4 +96,40 @@ test('"a plus de fièvre" is said to have none, but "a plus de jouets" may be mo
     await frenchToEnglish(heard, translate);
     assert.equal(asked[0], plain);
   }
+});
+
+test('a line that breaks off stays open', async () => {
+  const { asked, translate } = fake({ 'Je ne peux pas venir parce que': "I can't come because." });
+  assert.equal(await frenchToEnglish('Je peux pas venir parce que', translate), "I can't come because");
+  assert.deepEqual(asked, ['Je ne peux pas venir parce que']);
+  for (const [line, language, off] of [
+    ['Et je lui ai dit que', 'fr', true], ['Mais si.', 'fr', false], ['Je le sais.', 'fr', false], ['Il est où', 'fr', true], ['Il est où.', 'fr', false], ['Prends-le.', 'fr', false],
+    ['I went there because', 'en', true], ['I know that.', 'en', false], ['She told me that', 'en', true], ['Who is it for?', 'en', false],
+  ]) assert.equal(breaksOff(line, language), off, line);
+});
+
+test('names stay as they were said', () => {
+  assert.equal(keepNames('Camille a vu Théo.', 'Camille saw Theo.'), 'Camille saw Théo.');
+  assert.equal(keepNames('Je vais à Paris.', "I'm going to Paris."), "I'm going to Paris.");
+  assert.equal(keepNames('Élodie est là.', 'Elodie is here.'), 'Élodie is here.');
+});
+
+test('everyday phrases with a second meaning reach the translator in the right one', async () => {
+  const french = [
+    ['Pourquoi tu fais la tête ?', 'Pourquoi tu boudes ?'], ['Il fait la tête de turc.', 'Il fait la tête de turc.'], ['Demande à ta maîtresse demain.', 'Demande à ta professeure demain.'],
+    ['À table !', 'Le repas est prêt !'], ['Qui est à table ?', 'Qui est à table ?'],
+    ["Il est tombé, mais il n'a rien.", 'Il est tombé, mais il va bien.'], ["Il n'a rien dit.", "Il n'a rien dit."],
+    ['Le plombier passe entre huit heures et midi.', 'Le plombier vient entre huit heures et midi.'],
+  ];
+  for (const [heard, plain] of french) { const { asked, translate } = fake(); await frenchToEnglish(heard, translate); assert.equal(asked.join(' '), plain); }
+  const english = [
+    ["It's been engaged since this morning.", /phone line's been busy/], ['She got engaged to Paul.', /engaged to Paul/], ['No way!', /don't believe it/],
+    ['Can you turn it down?', /turn the sound down/], ['He turned it down.', /He turned it down/],
+    ['He comes between eight and twelve.', /between eight o'clock and noon/], ['They called her Louise after her grandmother.', /Louise, like her grandmother/],
+  ];
+  for (const [heard, plain] of english) { const { asked, translate } = fake(); await englishToFrench(heard, translate); assert.match(asked[0], plain); }
+  const { translate } = fake({ "I can't eat any more.": 'Je peux plus manger.', 'Have you known each other long?': 'Tu te connais depuis longtemps ?' });
+  assert.equal(await englishToFrench("I can't eat any more.", translate), 'Je ne peux plus manger.');
+  assert.equal(await englishToFrench('I told him that', fake({ 'I told him that.': 'Je lui ai dit ça' }).translate), 'Je lui ai dit que');
+  assert.match(await englishToFrench('Have you known each other long?', translate), /^Vous vous connaissez/);
 });

@@ -30,3 +30,25 @@ English to French.
 
 Still weak: names and brands, unfinished sentences, "his" or "her" where French does not say
 which, and "tu" or "vous" where English does not say.
+
+## Update 22: taught by a larger translator (2026-12-30)
+
+The same way of measuring, whole app against whole app, with the `family-*` lines:
+
+| chrF++ | Update 21 | Update 22 |
+|---|---|---|
+| French to English, 50 lines nothing was tuned on | 67.0 | 72.7 |
+| English to French, 50 such lines | 67.3 | 69.8 |
+| French to English, lines clearly wrong | 12 of 50 | 8 of 50 |
+| English to French, lines clearly wrong | 8 of 50 | 5 of 50 |
+| French to English, the 60 lines tuned on | 64.7 | 71.9 |
+| English to French, the 60 lines tuned on | 64.9 | 71.9 |
+
+- Claude did the marking, once, knowing which answer was which. These lines have more idioms than
+  those of update 21, so the counts of the two tables cannot be compared.
+- The large model itself scored 72.9 and 72.3 on the 60 lines.
+- Reading the 50 lines showed a few faults, fixed afterwards: "faire la tête", "maîtresse", "it's been
+  engaged", "no way", a line ending in "that". They are no longer unseen.
+- On 30 lines each way of real speech as the listeners wrote it, the new translators leave out less,
+  but nonsense heard still gives nonsense. Mishearing is now the main weak point.
+- Tried and dropped: beam search, Helsinki's larger tc-big models, and a 1.8B version of the large model.

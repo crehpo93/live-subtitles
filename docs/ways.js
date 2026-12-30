@@ -20,8 +20,8 @@ export const TRANSLATORS = {
   'es-en': translator('translator-es-1', 114.8e6), // opus-mt-es-en, with a word splitter that reads Spanish
   'fr-es': translator('translator-fr-es-2', 125.3e6), // opus-mt-fr-es, taught everyday speech (dev/french/teach)
   'es-fr': translator('translator-es-fr-2', 125.3e6), // opus-mt-es-fr, the same
-  'fr-en': translator('translator-fr-en-1', 109.1e6), // opus-mt-fr-en, taught everyday speech (dev/french-english)
-  'en-fr': translator('translator-en-fr-1', 109.1e6), // opus-mt-en-fr, the same
+  'fr-en': translator('translator-fr-en-2', 109.1e6), // opus-mt-fr-en, taught everyday speech (dev/french-english)
+  'en-fr': translator('translator-en-fr-2', 109.1e6), // opus-mt-en-fr, the same
 };
 
 // By the language listened to: each one serves two pairs.

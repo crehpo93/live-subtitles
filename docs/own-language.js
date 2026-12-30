@@ -46,11 +46,14 @@ export function wordSigns(text, seconds) {
   ];
 }
 
-export function otherLanguage({ score, th, wordsTell, words: points }, text, seconds) {
+// `justOther`: a moment ago someone was speaking the other language. A brief phrase is
+// hard to tell by its sound alone, and then it is probably theirs too, so it must sound
+// more like the listener's own language (`after`) to be kept.
+export function otherLanguage({ score, th, wordsTell, words: points, after }, text, seconds, justOther = false) {
   if (score === undefined) return false;
   if (points) wordSigns(text, seconds).forEach((sign, i) => { score += points[i] * sign; });
   const brief = seconds < 2.2;
-  const least = brief ? th[0] : seconds < 5 ? th[1] : th[2];
+  const least = brief ? (justOther && after !== undefined ? after : th[0]) : seconds < 5 ? th[1] : th[2];
   if (score >= least) return false;
   return !(wordsTell && !brief && score > least - DOUBT && realSpanish(text));
 }

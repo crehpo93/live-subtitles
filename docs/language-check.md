@@ -135,3 +135,22 @@ say who is speaking, so a few voices may be in both the learning and the testing
 Weak spots: about a quarter of phrases under 2 seconds in the other language still get through,
 and more of the French lessons (44%) and of English from a far microphone (58%). Of the English
 hidden, most was from a far microphone. Not tried on a phone.
+
+### Right after the other language (update 22, only French and English)
+
+A phrase under 2.2 seconds that follows a phrase in the other language must sound a little more
+like the language listened for (`after` in `docs/language-check.js`, applied in
+`docs/own-language.js`). It counts for 5 seconds after a phrase that was surely in the other
+language by sound alone, and ends as soon as someone speaks the right one.
+
+On the same test recordings, cut to 1.6 seconds, as if each followed the other language:
+
+| | Before | Now |
+|---|---|---|
+| Listening for French: English left out | 76% | 89% |
+| Listening for English: French left out | 76% | 88% |
+| French hidden by mistake | 0.4% | 3.5% |
+| English hidden by mistake | 0.3% | 1.5% |
+
+So the first very short answer after a change of language is hidden a little more often. In
+every other place the numbers above stay as they were.

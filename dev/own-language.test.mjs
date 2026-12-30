@@ -128,3 +128,12 @@ test('every check has a number for each signal of its listener', () => {
     assert.equal(check[way].th.length, 3, way);
   }
 });
+
+test('right after the other language, a brief phrase must sound more like its own', () => {
+  const told = { score: -1.5, th: check['fr-en'].th, after: check['fr-en'].after };
+  assert.equal(otherLanguage(told, 'Votre idience', 1.6), false);
+  assert.equal(otherLanguage(told, 'Votre idience', 1.6, true), true);
+  assert.equal(otherLanguage({ ...told, score: 1 }, 'Ça me plaît.', 1.6, true), false);
+  assert.equal(otherLanguage({ ...told, score: -1.2 }, 'Une phrase plus longue.', 3.2, true), false);
+  assert.equal(otherLanguage({ score: -1.5, th: check['fr-es'].th }, 'Votre idience', 1.6, true), false);
+});
