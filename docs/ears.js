@@ -7,6 +7,7 @@ import { AutoModel, AutoProcessor, Tensor, env } from 'https://cdn.jsdelivr.net/
 import { LISTEN } from './parakeet.js';
 import { otherLanguage } from './own-language.js';
 import { turns, divide, alike } from './turns.js';
+import { wordsOf, usualness, splitter, recheck, rewrite, namesIn } from './learned.js';
 
 env.allowLocalModels = false;
 
@@ -41,6 +42,9 @@ let ignoreOther = true;            // leave out speech in the other language
 let wroteOther = false;            // the latest writing was the other language
 let surelyOther = false;           // and by its sound alone, whatever came before it
 let otherUntil = -1;                // for a moment after a phrase in the other language, brief ones are doubted
+let learning = false;              // tell the page which names were heard, so it can offer them
+let knownWords = [];               // the family's own words (see learned.js)
+let usual, split;                  // what comparing with them needs
 let soundWanted = false;           // the page wants the sound of each finished line too
 let following = false;             // only some people are wanted: say who is speaking before what they say
 let unhurried = false;             // tests send all the sound at once, so being behind means nothing
@@ -59,7 +63,7 @@ let speaking = false;
 let spoken = 0;
 let quiet = 0;
 let sinceLive = 0;
-let guess = { spoken: 0, text: '', ends: [] }; // the latest guess, and how much speech it covered
+let guess = { spoken: 0, text: '', ends: [], trace: null }; // the latest guess, and how much speech it covered
 let wroteEnds = [];                // when the sentences of the latest writing ended, in seconds
 let writeCost = 0;                 // how long writing down takes, per second of sound
 let liveCost = 0;                  // how long the last guess took, in samples
@@ -93,6 +97,8 @@ async function load() {
     config: { model_type: 'custom' }, dtype: 'fp32', device: 'wasm', progress_callback,
   });
   writer = await LISTEN[from](progress_callback, other);
+  usual = usualness((await import(`./usual-${from}.js`)).default);
+  split = splitter(writer.texts);
   if (voicesWanted) await loadVoices(progress_callback);
   reset();
   await writer(new Float32Array(RATE)); // warm up
@@ -114,7 +120,7 @@ function newPhrase(carry = [], carryLikelihoods = []) {
   speaking = carry.length > 0;
   spoken = carry.length * FRAME;
   quiet = sinceLive = checked = looked = 0;
-  guess = { spoken: 0, text: '', ends: [] };
+  guess = { spoken: 0, text: '', ends: [], trace: null };
 }
 
 function join(frames) {
@@ -196,6 +202,20 @@ function quietestRecent() {
   return best + 1;
 }
 
+// A finished phrase: words the listener was not sure of are compared with the
+// family's own. Gives the text again, and the names in it if learning is on.
+async function own(text, trace) {
+  if (!text || !trace || !(knownWords.length || learning)) return { text, names: [] };
+  try {
+    const words = wordsOf(trace.pieces, from);
+    const changes = await recheck(words, knownWords, { language: from, usual, split, fit: trace.fit });
+    return { text: changes.length ? rewrite(words, changes) : text, names: learning ? namesIn(words.filter((_, i) => !changes.some((c) => i >= c.i && i < c.i + c.n)), usual) : [] };
+  } catch (e) { // what was heard is still good
+    postMessage({ type: 'trouble', message: String(e?.message || e) });
+    return { text, names: [] };
+  }
+}
+
 async function settle(count) {
   const said = phrase.slice(0, count);
   const begin = ((clock - phrase.length) * FRAME) / RATE;
@@ -203,13 +223,15 @@ async function settle(count) {
   const voiced = said.map((_, i) => i).filter((i) => likelihoods[i] > SPEECH);
   const likely = likelihoods.slice(0, count);
   const enough = spoken >= SHORTEST;
-  const ready = count === phrase.length && guess.spoken === spoken ? guess.text : null;
+  const ready = count === phrase.length && guess.spoken === spoken ? guess : null;
   newPhrase(phrase.slice(count), likelihoods.slice(count));
-  const text = enough ? ready ?? await write(said) : '';
+  const wrote = enough ? ready?.text ?? await write(said) : '';
   if (enough && surelyOther) otherUntil = clock + OTHER_LASTS;
-  else if (text) otherUntil = -1;
-  const ends = !enough ? [] : ready !== null ? guess.ends : wroteEnds;
+  else if (wrote) otherUntil = -1;
+  const ends = !enough ? [] : ready ? ready.ends : wroteEnds;
+  const { text, names } = await own(wrote, ready ? ready.trace : writer.trace);
   const number = ++phraseNumber;
+  if (names.length) postMessage({ type: 'names', names });
   const heard = { type: 'heard', final: true, text, phrase: number, begin, end, sound: text ? soundOf(said) : null };
   const known = text && voicesWanted && voices && voiced.length * FRAME >= RATE / 2;
   const whose = { number, text, said, likely, voiced, begin, ends };
@@ -384,7 +406,7 @@ async function work() {
       const covered = spoken;
       const likely = quiet >= BREATH;
       const text = await write(phrase);
-      guess = { spoken: covered, text, ends: wroteEnds };
+      guess = { spoken: covered, text, ends: wroteEnds, trace: writer.trace };
       if (text) postMessage({ type: 'heard', final: false, likely, text });
     }
     await new Promise((r) => setTimeout(r, 0)); // let newer audio in
@@ -400,6 +422,8 @@ onmessage = ({ data }) => {
     other = data.to || (from === 'es' ? 'en' : 'es');
     ignoreOther = data.ignoreOther !== false;
     soundWanted = !!data.sound;
+    learning = !!data.learning;
+    knownWords = data.known || [];
     unhurried = !!data.unhurried;
     load().catch((e) => postMessage({ type: 'load-error', message: String(e?.message || e) }));
   } else if (data.type === 'audio') {
@@ -411,6 +435,9 @@ onmessage = ({ data }) => {
     work().catch(failed);
   } else if (data.type === 'ignore-other') {
     ignoreOther = data.on;
+  } else if (data.type === 'own-words') {
+    learning = !!data.learning;
+    knownWords = data.known || [];
   } else if (data.type === 'sound') {
     soundWanted = data.on;
   } else if (data.type === 'follow') {
