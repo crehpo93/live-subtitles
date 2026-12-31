@@ -39,3 +39,12 @@ and read French (FLEURS) 6.1 to 5.6, both after the first round only; read Engli
   any teaching it heard as well (22.1 against 22.3 on 80 phrases).
 - Tried and dropped: blending the taught weights with the original ones, which helped only while the lessons
   were split into the wrong pieces (see `README.md`).
+
+## Tried for the translators, and dropped
+
+The translators were taught 5,900 conversation lines too (with and without the listener's mistakes), translated
+by Hy-MT3-7B as in `../french-english/teacher/`. On 200 unseen conversation lines each way the score against that
+same model went up (chrF++ 43.5 to 46.8 French to English, 52.4 to 55.5 English to French), but on 40 household
+lines translated separately it went down (75.0 to 71.8, 73.3 to 72.6). Comparing 60 changed lines without knowing
+which was which, Claude found the new one better in 13 and the old one in 12. It had learned the larger model's manner more
+than better meaning, so the app keeps update 22's translators. What still spoils these lines is misheard words.
