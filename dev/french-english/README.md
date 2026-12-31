@@ -1,6 +1,6 @@
 # Teaching the French and English translators more everyday speech
 
-How `docs/translator-fr-en-1` and `docs/translator-en-fr-1` were made from Helsinki-NLP's
+How `docs/translator-fr-en-2` and `docs/translator-en-fr-2` were made from Helsinki-NLP's
 opus-mt models, on 4 processor cores and no graphics card. Results are in `measured.md`.
 The scripts expect to run in one work folder outside the repository, with these beside them:
 
@@ -20,6 +20,18 @@ The scripts expect to run in one work folder outside the repository, with these 
    and `../french/teach/export.py` puts them in the ONNX files and makes them 8-bit.
    `tokenizer.json` comes from `../french/make-tokenizer.py`.
 
+That gave the translators of update 21. Those of update 22 learned from a larger one, in `teacher/`:
+
+6. `pick.py` chooses lines that sound like a family, `hear.py` writes down what the app's listeners
+   hear in real recordings, and `mess.mjs` mixes those lines in.
+7. `translate.py` has Hy-MT3-7B (Tencent, Apache 2.0, in 4 bits, run by llama.cpp) translate them,
+   about 1.3 lines a second on 4 cores. It took two and a half hours for 9,400 lines.
+8. `build.py 25000 3` drops the bad ones (4%), uses the rest in both directions, and adds
+   `phrases.txt`, `phrases2.txt` and 25,000 of the film lines.
+9. `train.py fr-en 40 <update 21's weights> <out>` reads all of it once, in about 13 minutes.
+   A second round (`build.py 14000 4`) sounded more natural but made more mistakes. French to English
+   is the first round alone; English to French is 70% the first and 30% the second.
+
 `run.mjs fr-en lines/fr-dev.txt <model folder>` translates a list through the app's own code.
 In `lines/`, `dev` was read while fixing things. `final` was written before the last check and
-read only then. The subtitles themselves are not in the repository.
+read only then. `family-dev` and `family-final` are the same for update 22. The subtitles themselves are not in the repository.

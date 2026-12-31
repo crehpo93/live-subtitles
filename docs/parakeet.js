@@ -167,6 +167,7 @@ export async function loadParakeet(progress_callback, other = 'es') {
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+/g, ' ').trim();
   };
   run.th = telling?.th;
+  run.after = telling?.after;
   return run;
 }
 
@@ -231,6 +232,7 @@ export async function loadSpanish(progress_callback, other = 'en') {
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+([.,?!])/g, '$1').replace(/\s+/g, ' ').trim();
   };
   run.th = telling?.th;
+  run.after = telling?.after;
   run.words = telling?.words;
   run.wordsTell = other === 'en';
   return run;
@@ -287,6 +289,7 @@ export async function loadFrench(progress_callback, other = 'es') {
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+([.,?!])/g, '$1').replace(/\s+/g, ' ').trim();
   };
   run.th = telling?.th;
+  run.after = telling?.after;
   return run;
 }
 

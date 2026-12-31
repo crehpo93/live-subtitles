@@ -17,6 +17,7 @@ const SILENCE = 0.2;               // and below which it may be ending
 const PAUSE = 0.65 * RATE;         // quiet that ends a phrase
 const BREATH = 0.2 * RATE;         // quiet that may be the end: write it down now, to be ready
 const LEAD_IN = 0.3 * RATE;        // kept from before speech was noticed
+const OTHER_LASTS = Math.round((5 * RATE) / FRAME); // frames
 const SHORTEST = 0.25 * RATE;      // anything briefer is a click or cough
 const LONGEST = 9 * RATE;          // talking non-stop: cut at the quietest recent moment
 const LONGEST_SLOW = 6.5 * RATE;   // the same on a slow device: a little less accurate, but seconds sooner
@@ -38,6 +39,8 @@ let from = 'en';                   // the language to listen for
 let other = 'es';                  // and the one it is translated into, which may be left out
 let ignoreOther = true;            // leave out speech in the other language
 let wroteOther = false;            // the latest writing was the other language
+let surelyOther = false;           // and by its sound alone, whatever came before it
+let otherUntil = -1;                // for a moment after a phrase in the other language, brief ones are doubted
 let soundWanted = false;           // the page wants the sound of each finished line too
 let following = false;             // only some people are wanted: say who is speaking before what they say
 let unhurried = false;             // tests send all the sound at once, so being behind means nothing
@@ -101,6 +104,7 @@ function reset() {
   memory = new Tensor('float32', new Float32Array(2 * 128), [2, 1, 128]);
   audio = new Float32Array(0);
   clock = 0;
+  otherUntil = -1;
   newPhrase();
 }
 
@@ -133,7 +137,8 @@ async function write(frames) {
   wroteEnds = writer.ends || [];
   // Someone speaking the other language: the listener would make up words in
   // its own, which only confuses. Leave it out, as if it were noise.
-  wroteOther = ignoreOther && otherLanguage(writer, text, sound.length / RATE);
+  surelyOther = ignoreOther && otherLanguage(writer, text, sound.length / RATE);
+  wroteOther = surelyOther || (ignoreOther && otherLanguage(writer, text, sound.length / RATE, clock - frames.length < otherUntil));
   liveCost = ((performance.now() - began) / 1000) * RATE;
   if (sound.length >= 2 * RATE) writeCost += (liveCost / sound.length - writeCost) * (writeCost ? 0.3 : 1);
   return /\p{L}/u.test(text) && !wroteOther ? text.trim() : '';
@@ -201,6 +206,8 @@ async function settle(count) {
   const ready = count === phrase.length && guess.spoken === spoken ? guess.text : null;
   newPhrase(phrase.slice(count), likelihoods.slice(count));
   const text = enough ? ready ?? await write(said) : '';
+  if (enough && surelyOther) otherUntil = clock + OTHER_LASTS;
+  else if (text) otherUntil = -1;
   const ends = !enough ? [] : ready !== null ? guess.ends : wroteEnds;
   const number = ++phraseNumber;
   const heard = { type: 'heard', final: true, text, phrase: number, begin, end, sound: text ? soundOf(said) : null };

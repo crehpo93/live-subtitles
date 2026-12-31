@@ -1,0 +1,287 @@
+Elle m'a posé un lapin.|She stood me up.
+Il m'a encore posé un lapin.|He stood me up again.
+On passe à table !|Dinner's ready!
+À table, tout le monde !|Come and eat, everyone!
+Ça capte mal ici.|The signal's bad here.
+J'ai plus de réseau.|I've got no signal.
+Il s'est fait opérer du dos.|He had back surgery.
+Elle s'est fait voler son sac.|She had her bag stolen.
+Je me suis fait couper les cheveux.|I had my hair cut.
+On se fait un resto ce soir ?|Shall we go out for dinner tonight?
+On se fait un film ?|Shall we watch a film?
+On n'a qu'à y aller demain.|Let's just go tomorrow.
+T'as qu'à lui demander.|Just ask him.
+T'as qu'à prendre le bus.|Why don't you just take the bus?
+Le facteur est passé ?|Has the postman been?
+Le livreur passe cet après-midi.|The delivery man's coming this afternoon.
+Je passe te prendre à huit heures.|I'll pick you up at eight.
+On passera vous voir dimanche.|We'll come and see you on Sunday.
+Il n'a rien, juste une petite bosse.|He's fine, just a little bump.
+Heureusement, personne n'a rien.|Luckily nobody was hurt.
+Qu'est-ce que tu as ?|What's the matter?
+Qu'est-ce qu'il a, le petit ?|What's wrong with the little one?
+Mes beaux-parents arrivent demain.|My in-laws are arriving tomorrow.
+Mon beau-père est à la retraite.|My father-in-law is retired.
+Mon beau-frère nous a aidés.|My brother-in-law helped us.
+Ma belle-sœur attend des jumeaux.|My sister-in-law is expecting twins.
+C'est l'heure du goûter.|It's snack time.
+Tu veux quoi pour le goûter ?|What do you want for your snack?
+Attache ta ceinture.|Put your seat belt on.
+On se gèle ici.|It's freezing in here.
+On crève de chaud.|We're boiling.
+Je suis crevée, je vais au lit.|I'm shattered, I'm going to bed.
+Je suis à la bourre, je file.|I'm running late, I'm off.
+Bon, j'y vais, à plus tard.|Right, I'm off, see you later.
+Bon ben, on fait comme ça.|Right then, let's do that.
+Du coup, on se voit quand ?|So when are we meeting up?
+Du coup, je sais pas quoi faire.|So I don't know what to do.
+Bref, c'était une catastrophe.|Anyway, it was a disaster.
+Tiens, voilà ta sœur.|Oh look, here's your sister.
+Tiens, prends ça.|Here, take this.
+Dis donc, il est tard !|Goodness, it's late!
+Dis, tu peux m'aider ?|Hey, can you help me?
+Allez, on se dépêche !|Come on, hurry up!
+Allez, courage !|Come on, you can do it!
+Ça y est, j'ai fini.|There, I've finished.
+Ça y est, ils sont là.|They're here at last.
+J'en ai pour cinq minutes.|I'll be five minutes.
+T'en as pour longtemps ?|Will you be long?
+Ça vaut pas le coup.|It's not worth it.
+Ça vaut le coup d'essayer.|It's worth a try.
+J'ai pas la tête à ça.|I'm not in the mood for that.
+Ça me fait de la peine.|It makes me sad.
+Tu me fais marcher ?|Are you having me on?
+Il m'énerve, celui-là.|He gets on my nerves.
+Lâche-moi un peu.|Give me a break.
+Laisse tomber.|Forget it.
+Fais pas l'idiot.|Don't be silly.
+Fais un effort.|Make an effort.
+Fais voir.|Let me see.
+Fais attention en traversant.|Be careful crossing the road.
+Tu m'étonnes !|I'm not surprised!
+Ça m'étonnerait.|I doubt it.
+Ça se voit.|You can tell.
+Ça ne se fait pas.|You don't do that.
+Ça dépend du temps.|It depends on the weather.
+Ça ira mieux demain.|It'll be better tomorrow.
+Ça me dépasse.|It's beyond me.
+N'importe quoi !|What rubbish!
+Il raconte n'importe quoi.|He's talking rubbish.
+Tant pis, on fera sans.|Never mind, we'll manage without.
+Tant mieux pour elle.|Good for her.
+Il est toujours dans la lune.|He's always got his head in the clouds.
+Elle a la grosse tête.|She's got a big head.
+Il a un poil dans la main.|He's bone idle.
+J'ai un petit creux.|I'm a bit peckish.
+J'ai une faim de loup.|I'm starving.
+On a mangé comme quatre.|We ate like horses.
+Il pleut des cordes.|It's pouring with rain.
+Il fait un froid de canard.|It's freezing cold.
+Ça sent le brûlé.|I can smell burning.
+Ça s'est bien passé, l'entretien ?|Did the interview go well?
+J'ai eu le poste !|I got the job!
+Il s'est fait virer.|He got sacked.
+Elle est en arrêt maladie.|She's off sick.
+Je suis en congé demain.|I'm off tomorrow.
+Il fait le pont, il revient lundi.|He's taken a long weekend, he's back on Monday.
+On est coincés dans les bouchons.|We're stuck in traffic.
+Je suis tombé en panne d'essence.|I ran out of petrol.
+J'ai crevé un pneu.|I've got a flat tyre.
+Tu peux me déposer à la gare ?|Can you drop me at the station?
+On prend un verre ?|Shall we have a drink?
+C'est ma tournée.|It's my round.
+C'est moi qui invite.|It's on me.
+L'addition, s'il vous plaît.|The bill, please.
+On partage ?|Shall we split it?
+Ça coûte les yeux de la tête.|It costs a fortune.
+C'est donné !|It's a bargain!
+Tu as de la monnaie ?|Have you got any change?
+Il me doit cinquante euros.|He owes me fifty euros.
+On est dans le rouge ce mois-ci.|We're overdrawn this month.
+Range tes affaires, ça traîne partout.|Tidy your things up, they're all over the place.
+Tu as fait ton lit ?|Have you made your bed?
+Mets la table, s'il te plaît.|Lay the table, please.
+Débarrasse la table.|Clear the table.
+C'est ton tour de débarrasser.|It's your turn to clear the table.
+Lance une machine, s'il te plaît.|Put a wash on, please.
+Étends le linge.|Hang the washing out.
+Le linge est encore mouillé.|The washing's still wet.
+Tu peux passer l'aspirateur ?|Can you do the hoovering?
+L'évier est bouché.|The sink's blocked.
+Il y a une fuite sous l'évier.|There's a leak under the sink.
+L'ampoule a grillé.|The bulb's gone.
+Baisse un peu la musique.|Turn the music down a bit.
+Monte le son, j'entends rien.|Turn it up, I can't hear a thing.
+Éteins la télé en sortant.|Turn the TV off when you leave.
+Ferme la porte, il y a un courant d'air.|Shut the door, there's a draught.
+Il a de la température ce matin.|He's got a temperature this morning.
+J'ai la tête qui tourne.|I feel dizzy.
+J'ai mal au cœur.|I feel sick.
+J'ai attrapé froid.|I've caught a cold.
+Il a vomi toute la nuit.|He was sick all night.
+Elle s'est foulé la cheville.|She's sprained her ankle.
+Ça me gratte.|It's itchy.
+T'as pris tes cachets ?|Have you taken your tablets?
+Prends soin de toi.|Look after yourself.
+Remets-toi vite.|Get well soon.
+Elle attend un bébé pour avril.|She's having a baby in April.
+Il fait ses nuits maintenant.|He sleeps through the night now.
+Il faut changer sa couche.|His nappy needs changing.
+Il marche déjà ?|Is he walking already?
+Il perce ses dents.|He's teething.
+Il est en quatrième.|He's in Year Nine.
+Elle passe en sixième en septembre.|She starts secondary school in September.
+J'ai eu une bonne note en anglais.|I got a good mark in English.
+La prof est sévère.|The teacher's strict.
+J'ai séché les cours.|I skipped lessons.
+Tu as des devoirs pour demain ?|Have you got homework for tomorrow?
+Va te brosser les dents.|Go and brush your teeth.
+Encore une histoire, s'il te plaît.|One more story, please.
+C'est pas juste !|It's not fair!
+C'est pas moi, c'est lui !|It wasn't me, it was him!
+Il m'a tapé !|He hit me!
+Rends-lui son jouet.|Give him his toy back.
+Dis pardon à ta sœur.|Say sorry to your sister.
+Dis bonjour à la dame.|Say hello to the lady.
+On dit merci.|Say thank you.
+Arrête d'embêter le chat.|Stop bothering the cat.
+Descends de là tout de suite !|Get down from there right now!
+Donne-moi la main pour traverser.|Hold my hand to cross the road.
+Je t'avais prévenu.|I warned you.
+Je compte jusqu'à trois.|I'm counting to three.
+T'es puni.|You're grounded.
+Ils sortent ensemble depuis un mois.|They've been going out for a month.
+Elle s'est fait larguer.|She got dumped.
+Ils se sont remis ensemble.|They've got back together.
+Ils se sont engueulés.|They had a row.
+Ils ne se parlent plus.|They're not speaking any more.
+On s'entend bien.|We get on well.
+Je la connais de vue.|I know her by sight.
+Ça fait un bail !|It's been ages!
+Ça fait plaisir de te voir.|It's good to see you.
+Quoi de neuf ?|What's new?
+Rien de spécial.|Nothing much.
+On fait aller.|Can't complain.
+Comment vont tes parents ?|How are your parents?
+Passe le bonjour à ta mère.|Say hello to your mum for me.
+Embrasse les enfants.|Give the kids a kiss from me.
+Faites comme chez vous.|Make yourselves at home.
+Asseyez-vous, je vous en prie.|Please, sit down.
+Vous voulez boire quelque chose ?|Would you like something to drink?
+Vous avez trouvé facilement ?|Did you find it all right?
+Fallait pas !|You shouldn't have!
+Servez-vous, il y en a plein.|Help yourselves, there's plenty.
+Ça a l'air bon.|That looks good.
+C'est bon, j'ai compris.|All right, I get it.
+C'est bon, on peut y aller.|OK, we can go.
+C'est délicieux, je peux avoir la recette ?|It's delicious, can I have the recipe?
+Il n'en reste plus.|There's none left.
+Il en reste un peu si tu veux.|There's a bit left if you want it.
+J'en reprendrais bien un peu.|I wouldn't mind a bit more.
+Ça manque de sel.|It needs salt.
+C'est trop cuit.|It's overcooked.
+Le lait a tourné.|The milk's gone off.
+Mets-le au frigo.|Put it in the fridge.
+Sors le poulet du four.|Take the chicken out of the oven.
+Fais chauffer l'eau pour les pâtes.|Put the water on for the pasta.
+On mange quoi à midi ?|What's for lunch?
+Qu'est-ce qu'on mange ce soir ?|What's for dinner tonight?
+Un café, ça te dit ?|Do you fancy a coffee?
+Ça te dirait d'aller à la plage ?|Do you fancy going to the beach?
+Il fait beau, on va se balader ?|It's nice out, shall we go for a walk?
+Vous partez où cet été ?|Where are you going this summer?
+On a loué un gîte en Bretagne.|We've rented a cottage in Brittany.
+L'avion a trois heures de retard.|The plane's three hours late.
+On a raté la correspondance.|We missed our connection.
+J'ai oublié mon passeport à la maison.|I've left my passport at home.
+T'as pris ton chargeur ?|Have you got your charger?
+Je trouve plus mes lunettes.|I can't find my glasses.
+J'ai perdu mes clés, encore une fois.|I've lost my keys, again.
+Elles sont où, les clés ?|Where are the keys?
+Elles sont sur le meuble de l'entrée.|They're on the unit in the hall.
+Il est où, papa ?|Where's Dad?
+Il est parti faire une course.|He's just popped out.
+Il est rentré tard hier soir.|He got home late last night.
+Il devrait pas tarder.|He shouldn't be long.
+On t'attend en bas.|We're waiting for you downstairs.
+Je descends, deux minutes.|I'm coming down, two minutes.
+Tu montes ?|Are you coming up?
+T'es prête ?|Are you ready?
+T'es où, là ?|Where are you?
+Je suis presque arrivé.|I'm nearly there.
+Je me suis perdu.|I got lost.
+Tournez à gauche au feu.|Turn left at the lights.
+C'est juste en face de la pharmacie.|It's just opposite the chemist's.
+C'est à deux pas.|It's just round the corner.
+Je t'entends très mal.|I can hardly hear you.
+Ça a coupé.|We got cut off.
+J'ai plus de batterie.|My battery's dead.
+Envoie-moi l'adresse par texto.|Text me the address.
+Je te tiens au courant.|I'll keep you posted.
+Tiens-moi au courant.|Let me know how it goes.
+Je lui en ai parlé hier.|I spoke to him about it yesterday.
+Je lui ai rien dit.|I didn't tell her anything.
+Je leur ai dit de venir plus tôt.|I told them to come earlier.
+Il lui a offert des fleurs.|He gave her flowers.
+Je m'en occupe.|I'll take care of it.
+Je m'en souviens pas.|I don't remember.
+Je m'en doutais.|I thought as much.
+Je n'y peux rien.|There's nothing I can do about it.
+J'y suis pour rien.|It's not my fault.
+J'y crois pas !|I don't believe it!
+J'aurais pas dû dire ça.|I shouldn't have said that.
+T'aurais pu m'appeler.|You could have called me.
+On aurait dû partir plus tôt.|We should have left earlier.
+Si on avait su, on serait venus.|If we'd known, we'd have come.
+Il a failli rater son avion.|He nearly missed his plane.
+Je viens de rentrer.|I've just got home.
+Elle vient de partir.|She's just left.
+Il venait de se réveiller.|He'd just woken up.
+J'étais en train de dormir.|I was asleep.
+On allait partir quand il a appelé.|We were about to leave when he called.
+Avant, on habitait à la campagne.|We used to live in the country.
+À l'époque, il n'y avait pas de portables.|There were no mobiles back then.
+Mon grand-père travaillait à l'usine.|My grandad used to work at the factory.
+Il est mort l'année dernière.|He died last year.
+Toutes mes condoléances.|I'm so sorry for your loss.
+Bon anniversaire, Léa !|Happy birthday, Léa!
+Hugo a eu son permis du premier coup.|Hugo passed his driving test first time.
+Manon arrive demain par le train de midi.|Manon's arriving tomorrow on the midday train.
+Demande à Inès si elle veut venir.|Ask Inès if she wants to come.
+Pablo et Elena viennent dîner samedi.|Pablo and Elena are coming to dinner on Saturday.
+Antoine a oublié son cartable chez Lucas.|Antoine left his school bag at Lucas's.
+Tu as vu Chloé ces derniers temps ?|Have you seen Chloé lately?
+Jules, viens mettre tes chaussures.|Jules, come and put your shoes on.
+Élodie s'est mariée à Bordeaux.|Élodie got married in Bordeaux.
+Et là, il m'a regardé et|And then he looked at me and
+Je pensais que tu allais|I thought you were going to
+Le problème, c'est que|The problem is that
+Tu sais, quand on était à|You know, when we were in
+Si jamais tu vois|If you happen to see
+Elle m'a dit qu'elle|She told me she
+Je me demande si|I wonder if
+On pourrait peut-être|Maybe we could
+C'est pour ça que|That's why
+Il y avait une dame qui|There was a lady who
+Il aura fallu attendre longtemps, mais|It took a long time, but
+Parce que sinon, on va|Because otherwise we'll
+Euh, attends, je réfléchis.|Hang on, let me think.
+Oui, enfin, je crois.|Yes, well, I think so.
+Ben oui, évidemment.|Well yes, obviously.
+Ah bon ? Je savais pas.|Really? I didn't know.
+Ah ouais, quand même !|Wow, that's a lot!
+Mais si, je te l'ai dit hier !|Yes I did, I told you yesterday!
+Moi non plus.|Me neither.
+Moi aussi, j'en veux.|I want some too.
+Pas question.|No way.
+Peut-être bien.|Could be.
+Comme tu veux.|Up to you.
+Ça m'est égal.|I don't mind.
+Vas-y, je t'écoute.|Go on, I'm listening.
+Vous avez passé un bon week-end, les enfants ?|Did you have a nice weekend, kids?
+On vous appelle dès qu'on arrive.|We'll call you as soon as we get there.
+Je vous dois combien ?|How much do I owe you?
+Vous auriez l'heure, s'il vous plaît ?|Have you got the time, please?
+Rentre bien.|Get home safely.
+Dors bien.|Sleep well.
+À demain, sans faute.|See you tomorrow, without fail.

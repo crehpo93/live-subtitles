@@ -42,8 +42,9 @@ It is free: no account, no key and no paid service.
 - **French and English:** the same two listeners. The translators are
   [opus-mt-fr-en](https://huggingface.co/Helsinki-NLP/opus-mt-fr-en) and
   [opus-mt-en-fr](https://huggingface.co/Helsinki-NLP/opus-mt-en-fr) (Helsinki-NLP, Apache 2.0,
-  converted by Xenova), prepared the same way, in `docs/translator-fr-en-1/` and
-  `docs/translator-en-fr-1/`. `docs/french-english.js` makes the English British and the French
+  converted by Xenova), prepared the same way, in `docs/translator-fr-en-2/` and
+  `docs/translator-en-fr-2/`. They also learned from the translations of a much larger open model,
+  [Hy-MT3-7B](https://huggingface.co/tencent/Hy-MT3-7B) (Tencent, Apache 2.0), which is not in the app. `docs/french-english.js` makes the English British and the French
   "tu" at home. How well it does is in `dev/french-english/measured.md`.
 - **Spanish from Spain:** the translation is adjusted to how people speak in Spain
   (vosotros, "he ido", zumo), with a few words from Aragón.
