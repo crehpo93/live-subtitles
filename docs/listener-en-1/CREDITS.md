@@ -18,7 +18,7 @@ Because EdAcc is share-alike, the files in this folder are offered under
 
 Changes made for this app: the further teaching above; and the weights put into the ONNX export by
 [OpenVoiceOS](https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx)
-(CC BY 4.0) and reduced, `encoder.onnx` to 4 bits in blocks of 32 with 8-bit convolutions, and
+(CC BY 4.0) and reduced, `encoder.onnx` to 4 bits in blocks of 32 with 8 bits for the convolutions one step wide, and
 `speller.onnx` to 8 bits.
 
 Its word pieces are in `../parakeet-words.js`. How it was taught is in `dev/conversations/`.

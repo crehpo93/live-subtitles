@@ -19,7 +19,7 @@ Changes made for this app:
 - `encoder.onnx`: these weights put into the ONNX export of the NVIDIA model by
   [OpenVoiceOS](https://huggingface.co/OpenVoiceOS-Model-Exports/stt_fr_fastconformer_hybrid_large_pc_onnx)
   (CC BY 4.0), its last (CTC) layer left out, and reduced: 4-bit weights in blocks of
-  32, and 8-bit convolutions.
+  32, and 8 bits for the convolutions one step wide.
 - `speller.onnx`: the prediction and joint parts, written out as ONNX and reduced to 8 bits.
 
 Its word pieces are in `../parakeet-fr-words.js`. `dev/french/` has the tools that made the files,

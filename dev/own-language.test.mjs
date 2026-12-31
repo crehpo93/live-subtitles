@@ -54,18 +54,18 @@ test('only long real words count', () => {
 
 test('English from the far end of a meeting table is kept', () => {
   for (const [seconds, score, text] of [
-    [4.43, -0.044, "Yeah, you can't see it informatis in the distance party something."],
-    [2.64, 0.54, 'I wanna see exactly how we look.'],
-    [2.73, 1.051, 'Or should I just sort of generally look at all these stuff?'],
-    [3.2, 1.559, 'Wanted to look unclattered and daunting to the cast wearing.'],
+    [4.43, 0.234, "Yeah, you can't season it so we can part or something."],
+    [2.64, 0.209, 'I wanna see exactly how much people look into.'],
+    [2.73, -0.142, 'Or should I just sort of generally look at only itself?'],
+    [3.2, 1.894, 'Wanted to look unclattered and daunting to the cast wearing.'],
   ]) assert.equal(english(seconds, score, text), false, text);
 });
 
 test('Spanish is still left out when listening for English, however fluent it reads', () => {
   for (const [seconds, score, text] of [
-    [3.2, -0.366, 'Not in tendonada.'],
-    [3.2, -0.775, 'Regardless President, Gordon Brown has'],
-    [2.62, -1.125, 'Venezuela noi democracy.'],
+    [3.2, -1.11, 'Not in tendonada.'],
+    [3.2, -0.966, 'Regardless President Gordon Brown.'],
+    [2.62, -1.223, 'Venezuela no I democracy.'],
   ]) assert.equal(english(seconds, score, text), true, text);
 });
 
@@ -92,29 +92,29 @@ test('listening for Spanish, French is left out and Spanish is kept', () => {
 
 test('listening for French, Spanish is left out and French is kept', () => {
   for (const [seconds, score, text] of [
-    [1.6, -3.75, 'Salut à Mercao.'],
-    [1.6, -4.275, "Bah primaire l'appelait."],
-    [3.2, -6.297, "Boyer primaire l'appel est le roi de la noire."],
+    [1.6, -4.23, 'Personnelle.'],
+    [1.6, -5.008, "Commencer l'estoral cinéma."],
+    [3.2, -4.454, 'La pareil des cubrians de Negro panios.'],
   ]) assert.equal(frenchNotSpanish(seconds, score, text), true, text);
   for (const [seconds, score, text] of [
-    [1.6, -0.065, "Ah oui, c'est pas une signature."],
-    [1.6, 0.874, 'Ça me plaît.'],
-    [3.2, 0.689, "Ça, qu'une conférence c'est plus dire un université."],
+    [1.6, 8.352, "Donc c'est."],
+    [1.6, 6.006, 'Un truc de radio.'],
+    [3.2, 5.901, "La conséquence sera l'épuisement de la chaudière et"],
   ]) assert.equal(frenchNotSpanish(seconds, score, text), false, text);
 });
 
 test('French and English are told apart by both listeners', () => {
   const left = (way) => (seconds, score, text, out) => assert.equal(otherLanguage({ score, th: check[way].th }, text, seconds), out, text);
   const french = left('fr-en');
-  french(1.6, -3.001, 'De sping driving direct.', true);
-  french(3.2, -4.043, 'considérable.', true);
-  french(1.6, 4.538, 'Un truc de radio.', false);
-  french(3.2, 6.131, "Bah c'était drôle en plus en même temps. Le deux je l'ai pas vu, mais.", false);
+  french(1.6, -5.328, 'Wood idiot.', true);
+  french(3.2, -3.654, 'Tout en juillet gardien.', true);
+  french(1.6, -0.542, 'Mais du coup.', false);
+  french(3.2, 9.017, 'Guillaume approchait, tant mieux.', false);
   const english = left('en-fr');
-  english(1.6, -4.461, 'Enough of that coach to know.', true);
-  english(3.2, -5.3, 'for example in the workase', true);
-  english(1.6, 1.288, 'We will campaign for an economy.', false);
-  english(3.2, 4.525, "That's true. Just brainstorm, yeah.", false);
+  english(1.6, -2.024, 'Let us suppose the motive.', true);
+  english(3.2, -3.333, 'Appreciate skele open source paragraph on the past.', true);
+  english(1.6, 4.018, 'It may lack cohesion at.', false);
+  english(3.2, 6.494, 'And fearst thou because I vanish and am seen no more.', false);
 });
 
 test('words give and take points in the same order as they were learned', () => {
@@ -134,6 +134,6 @@ test('right after the other language, a brief phrase must sound more like its ow
   assert.equal(otherLanguage(told, 'Votre idience', 1.6), false);
   assert.equal(otherLanguage(told, 'Votre idience', 1.6, true), true);
   assert.equal(otherLanguage({ ...told, score: 1 }, 'Ça me plaît.', 1.6, true), false);
-  assert.equal(otherLanguage({ ...told, score: -1.1 }, 'Une phrase plus longue.', 3.2, true), false);
+  assert.equal(otherLanguage({ ...told, after: 0, score: -0.9 }, 'Une phrase plus longue.', 3.2, true), false);
   assert.equal(otherLanguage({ score: -1.5, th: check['fr-es'].th }, 'Votre idience', 1.6, true), false);
 });

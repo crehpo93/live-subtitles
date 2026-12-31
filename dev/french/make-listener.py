@@ -7,7 +7,7 @@ import numpy as np
 import onnx
 from onnx import TensorProto as T, helper as h, numpy_helper as H
 from onnxruntime.quantization import QuantType, quantize_dynamic
-from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
+from smaller import smaller
 
 NVIDIA, LINTO, GRAPH, OUT = sys.argv[1:]
 TYPES = {'FloatStorage': np.float32, 'LongStorage': np.int64, 'HalfStorage': np.float16, 'IntStorage': np.int32}
@@ -94,12 +94,9 @@ del g.node[:], g.initializer[:]
 g.node.extend(reversed(keep))
 g.initializer.extend(weights)
 
-# 3. Smaller: 4-bit weights in blocks of 32, 8-bit convolutions.
+# 3. Smaller (smaller.py).
 os.makedirs(OUT, exist_ok=True)
-q = MatMulNBitsQuantizer(model, bits=4, block_size=32, is_symmetric=False, accuracy_level=4)
-q.process()
-q.model.save_model_to_file(f'{OUT}/tmp.onnx', False)
-quantize_dynamic(f'{OUT}/tmp.onnx', f'{OUT}/encoder.onnx', op_types_to_quantize=['Conv'], weight_type=QuantType.QUInt8)
+smaller(model, f'{OUT}/encoder.onnx')
 
 # 4. The speller: the last piece and a moment of sound in, a score for each piece out.
 W = {k: v.astype(np.float32) for k, v in new.items() if k.startswith(('decoder.', 'joint.'))}

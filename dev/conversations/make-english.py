@@ -7,7 +7,8 @@ import numpy as np
 import onnx
 from onnx import TensorProto as T, helper as h, numpy_helper as H
 from onnxruntime.quantization import QuantType, quantize_dynamic
-from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../french'))
+from smaller import smaller
 
 NVIDIA, TAUGHT, GRAPHS, OUT = sys.argv[1:]
 TYPES = {'FloatStorage': np.float32, 'LongStorage': np.int64, 'HalfStorage': np.float16, 'IntStorage': np.int32}
@@ -79,9 +80,7 @@ def put(name):
         t.CopyFrom(H.from_array(np.ascontiguousarray(w, np.float32).reshape(x.shape), t.name))
     print(name, n, 'weights put,', 'left as they were:', odd); return model
 os.makedirs(OUT, exist_ok=True)
-q = MatMulNBitsQuantizer(put('encoder-model'), bits=4, block_size=32, is_symmetric=False, accuracy_level=4); q.process()
-q.model.save_model_to_file(f'{OUT}/tmp.onnx', False)
-quantize_dynamic(f'{OUT}/tmp.onnx', f'{OUT}/encoder.onnx', op_types_to_quantize=['Conv'], weight_type=QuantType.QUInt8)
+smaller(put('encoder-model'), f'{OUT}/encoder.onnx')
 onnx.save(put('decoder_joint-model'), f'{OUT}/tmp.onnx')
 quantize_dynamic(f'{OUT}/tmp.onnx', f'{OUT}/speller.onnx', weight_type=QuantType.QUInt8, op_types_to_quantize=['MatMul', 'LSTM', 'Gather'])
 os.remove(f'{OUT}/tmp.onnx')

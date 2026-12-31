@@ -25,9 +25,9 @@ export const TRANSLATORS = {
 
 // By the language listened to: each one serves two pairs.
 export const LISTENERS = {
-  en: { files: ['listener-en-1/encoder.onnx', 'listener-en-1/speller.onnx'], size: 102.2e6 },
+  en: { files: ['listener-en-1/encoder.onnx', 'listener-en-1/speller.onnx'], size: 104.7e6 },
   es: { files: ['listener-es-1/model.onnx'], size: 70.7e6 },
-  fr: { files: ['listener-fr-2/encoder.onnx', 'listener-fr-2/speller.onnx'], size: 102.2e6 },
+  fr: { files: ['listener-fr-2/encoder.onnx', 'listener-fr-2/speller.onnx'], size: 104.7e6 },
 };
 
 const partsOf = (way, listener) => [TRANSLATORS[way], ...(listener ? [LISTENERS[languages(way).from]] : [])];
