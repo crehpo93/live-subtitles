@@ -54,18 +54,18 @@ test('only long real words count', () => {
 
 test('English from the far end of a meeting table is kept', () => {
   for (const [seconds, score, text] of [
-    [3.43, -0.544, "get told I think he's four months around."],
-    [2.3, -0.632, 'So this is great under twenty fifth.'],
-    [2.27, -0.625, 'Well, was that you were doing it?'],
-    [3.95, -0.613, "Yeah, I think it's yesterday in one earlier years this year."],
+    [4.43, -0.044, "Yeah, you can't see it informatis in the distance party something."],
+    [2.64, 0.54, 'I wanna see exactly how we look.'],
+    [2.73, 1.051, 'Or should I just sort of generally look at all these stuff?'],
+    [3.2, 1.559, 'Wanted to look unclattered and daunting to the cast wearing.'],
   ]) assert.equal(english(seconds, score, text), false, text);
 });
 
 test('Spanish is still left out when listening for English, however fluent it reads', () => {
   for (const [seconds, score, text] of [
-    [3, -1.194, 'But I like so shampoo'],
-    [3.5, -1.204, 'Me that the most obligated to our demo is in a fair'],
-    [2.5, -1.244, 'Are we thought going away soon that they sold them out?'],
+    [3.2, -0.366, 'Not in tendonada.'],
+    [3.2, -0.775, 'Regardless President, Gordon Brown has'],
+    [2.62, -1.125, 'Venezuela noi democracy.'],
   ]) assert.equal(english(seconds, score, text), true, text);
 });
 
@@ -134,6 +134,6 @@ test('right after the other language, a brief phrase must sound more like its ow
   assert.equal(otherLanguage(told, 'Votre idience', 1.6), false);
   assert.equal(otherLanguage(told, 'Votre idience', 1.6, true), true);
   assert.equal(otherLanguage({ ...told, score: 1 }, 'Ça me plaît.', 1.6, true), false);
-  assert.equal(otherLanguage({ ...told, score: -1.2 }, 'Une phrase plus longue.', 3.2, true), false);
+  assert.equal(otherLanguage({ ...told, score: -1.1 }, 'Une phrase plus longue.', 3.2, true), false);
   assert.equal(otherLanguage({ score: -1.5, th: check['fr-es'].th }, 'Votre idience', 1.6, true), false);
 });
