@@ -33,15 +33,11 @@ test('phones that have the app keep their choice and their downloads', () => {
 });
 
 test('each listener is the one the listener loads', () => {
-  const english = quoted(parakeet, 'MODEL');
-  for (const url of LISTENERS.en.files) {
-    assert.ok(url.startsWith(`https://huggingface.co/${english}/resolve/main/`), url);
-    assert.ok(parakeet.includes(`part('${url.split('/').pop().replace(/\.onnx$/, '')}')`), url);
-  }
+  const spelled = (name) => [...parakeet.matchAll(new RegExp(`nextToTheApp\\(${name}, '(\\w+)'`, 'g'))].map((m) => `${quoted(parakeet, name)}/${m[1]}.onnx`);
+  assert.deepEqual(LISTENERS.en.files, spelled('ENGLISH'));
   assert.deepEqual(LISTENERS.es.files, [`${quoted(parakeet, 'SPANISH')}/model.onnx`]);
-  const french = [...parakeet.matchAll(/nextToTheApp\(FRENCH, '(\w+)'/g)].map((m) => `${quoted(parakeet, 'FRENCH')}/${m[1]}.onnx`);
-  assert.deepEqual(LISTENERS.fr.files, french);
-  assert.equal(french.length, 2);
+  assert.deepEqual(LISTENERS.fr.files, spelled('FRENCH'));
+  assert.equal(LISTENERS.en.files.length + LISTENERS.fr.files.length, 4);
 });
 
 test('files kept with the app are there, and the sizes are about right', () => {

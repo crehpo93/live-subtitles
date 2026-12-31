@@ -6,7 +6,6 @@
 import { languages } from './pairs.js';
 
 const STORE = 'transformers-cache'; // where the models keep what they downloaded
-const PARAKEET = 'https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx/resolve/main/';
 const TRANSLATOR = ['config.json', 'tokenizer_config.json', 'generation_config.json', 'tokenizer.json',
   'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx'];
 
@@ -26,9 +25,9 @@ export const TRANSLATORS = {
 
 // By the language listened to: each one serves two pairs.
 export const LISTENERS = {
-  en: { files: [`${PARAKEET}encoder-model.int8.onnx`, `${PARAKEET}decoder_joint-model.int8.onnx`], size: 136.5e6 },
+  en: { files: ['listener-en-1/encoder.onnx', 'listener-en-1/speller.onnx'], size: 102.2e6 },
   es: { files: ['listener-es-1/model.onnx'], size: 70.7e6 },
-  fr: { files: ['listener-fr-1/encoder.onnx', 'listener-fr-1/speller.onnx'], size: 102.2e6 },
+  fr: { files: ['listener-fr-2/encoder.onnx', 'listener-fr-2/speller.onnx'], size: 102.2e6 },
 };
 
 const partsOf = (way, listener) => [TRANSLATORS[way], ...(listener ? [LISTENERS[languages(way).from]] : [])];

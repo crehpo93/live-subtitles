@@ -1,8 +1,8 @@
-# Makes docs/listener-fr-1 from three open models (see its CREDITS.md):
-#   python make-listener.py <nvidia .nemo unpacked> <linto .nemo unpacked> <OpenVoiceOS model.onnx> <out folder>
+# Makes docs/listener-fr-2 from three open models (see its CREDITS.md):
+#   python make-listener.py <nvidia .nemo unpacked> <linto .nemo unpacked, or the folder taught further in dev/conversations> <OpenVoiceOS model.onnx> <out folder>
 # Needs: pip install numpy onnx onnx_ir onnxruntime
 # The checkpoints are read without PyTorch, and nothing in them is run.
-import collections, os, pickle, sys, zipfile
+import collections, os, pickle, re, sys, zipfile
 import numpy as np
 import onnx
 from onnx import TensorProto as T, helper as h, numpy_helper as H
@@ -14,6 +14,16 @@ TYPES = {'FloatStorage': np.float32, 'LongStorage': np.int64, 'HalfStorage': np.
 
 
 def load(folder):
+    if os.path.exists(f'{folder}/model.safetensors'):  # taught further with transformers: the same weights under other names
+        from safetensors.numpy import load_file
+        out = {}
+        for k, v in load_file(f'{folder}/model.safetensors').items():
+            k = re.sub(r'\b([qkv])_proj\b', r'linear_\1', k.replace('relative_k_proj', 'linear_pos')).replace('o_proj', 'linear_out').replace('conv.norm.', 'conv.batch_norm.')
+            k = re.sub(r'\bbias_([uv])$', r'pos_bias_\1', k)
+            for a, b in (('encoder.subsampling.linear', 'encoder.pre_encode.out'), ('encoder.subsampling.layers', 'encoder.pre_encode.conv'), ('decoder.embedding', 'decoder.prediction.embed'),
+                         ('decoder.lstm', 'decoder.prediction.dec_rnn.lstm'), ('decoder.decoder_projector', 'joint.pred'), ('encoder_projector', 'joint.enc'), ('joint.head', 'joint.joint_net.2')): k = k.replace(a, b) if k.startswith(a) else k
+            out[k] = v
+        return out
     z = zipfile.ZipFile(f'{folder}/model_weights.ckpt')
     name = next(n for n in z.namelist() if n.endswith('data.pkl'))
     root = name[:-len('data.pkl')]
@@ -62,6 +72,7 @@ for t in g.initializer:
     off, k, turned = min(((float(np.abs(w - x.reshape(shape)).max()), k, turned)
                           for shape in {x.shape, x.squeeze().shape} for k, turned, w in by_shape[shape]), default=(9, '', False))
     assert off < 1e-4, f'{t.name} was not found'
+    if k not in new: continue  # the CTC layer, left out below
     w = new[k].T if turned else new[k]
     t.CopyFrom(H.from_array(np.ascontiguousarray(w, np.float32).reshape(x.shape), t.name))
 

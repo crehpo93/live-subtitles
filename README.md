@@ -14,8 +14,8 @@ It is free: no account, no key and no paid service.
 - **In a Safari tab:** Safari turns speech into text.
 - **As a Home Screen app:** iPhones do not offer Safari's speech recognition there,
   so [Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m)
-  (NVIDIA, CC BY 4.0, [converted](https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx)
-  by OpenVoiceOS) listens on the device instead. Add `?app` to the address to try this
+  (NVIDIA, CC BY 4.0) listens on the device instead, in a 4-bit copy in `docs/listener-en-1/` that
+  was taught further for this app on real conversations (`dev/conversations/`). Add `?app` to the address to try this
   in any browser.
 - **Voices:** a small model
   ([WeSpeaker ResNet34](https://huggingface.co/onnx-community/wespeaker-voxceleb-resnet34-LM),
@@ -32,7 +32,8 @@ It is free: no account, no key and no paid service.
   (curro, pozal, zagal, cierzo).
 - **French and Spanish:** [LinTO FastConformer](https://huggingface.co/linagora/linto_stt_fr_fastconformer_pc)
   (LINAGORA, CC BY 4.0), which learnt from French conversations, listens to French on the device,
-  in a 4-bit copy in `docs/listener-fr-1/`. Spanish is heard as above. The translators are
+  in a 4-bit copy in `docs/listener-fr-2/`, taught further for this app on more of them
+  (`dev/conversations/`). Spanish is heard as above. The translators are
   [opus-mt-fr-es](https://huggingface.co/Helsinki-NLP/opus-mt-fr-es) and
   [opus-mt-es-fr](https://huggingface.co/Helsinki-NLP/opus-mt-es-fr) (Helsinki-NLP, Apache 2.0,
   converted by Xenova), each with its word splitter rebuilt and trained further for this app on
