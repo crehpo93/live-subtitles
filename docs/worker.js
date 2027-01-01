@@ -17,7 +17,7 @@ env.remotePathTemplate = '{model}/';
 async function dropOldModels() {
   const cache = await caches.open('transformers-cache');
   for (const { url } of await cache.keys()) {
-    if (/\/(?:Xenova\/opus-mt-en-es|onnx-community\/moonshine-base-ONNX)\//.test(url)) await cache.delete(url);
+    if (/\/(?:Xenova\/opus-mt-en-es|onnx-community\/moonshine-base-ONNX|OpenVoiceOS-Model-Exports\/nvidia-parakeet-tdt_ctc-110m-onnx|listener-fr-1)\//.test(url)) await cache.delete(url);
   }
 }
 

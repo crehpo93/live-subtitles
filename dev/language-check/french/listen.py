@@ -1,6 +1,5 @@
 # listen.py <clips> <es|fr|en> [part/parts] : plays the clips in data/ to one of the app's listeners
-# (docs/listener-es-1, docs/listener-fr-1, or for English the two files of Parakeet named in
-# docs/ways.js, downloaded into the folder PARAKEET), cut to 1.6, 3.2 and 7 seconds, and keeps in
+# (docs/listener-es-1, docs/listener-fr-2, docs/listener-en-1, or the folder LISTENER), cut to 1.6, 3.2 and 7 seconds, and keeps in
 # heard/ what the check looks at: the averaged signals, how sure it was, and the words.
 import json, os, sys
 from pathlib import Path
@@ -15,11 +14,9 @@ pieces = json.loads(source[source.index('['):source.rindex(']') + 1])
 blank = len(pieces) - 1
 options = ort.SessionOptions()
 options.intra_op_num_threads = 1
-folder = Path(os.environ.get('PARAKEET', '.')) if ear == 'en' else DOCS / f'listener-{ear}-1'
+folder = Path(os.environ.get('LISTENER') or DOCS / {'en': 'listener-en-1', 'es': 'listener-es-1', 'fr': 'listener-fr-2'}[ear])
 open_file = lambda name: ort.InferenceSession(str(folder / name), options)
-if ear == 'en':
-    encoder, speller = open_file('encoder-model.int8.onnx'), open_file('decoder_joint-model.int8.onnx')
-elif ear == 'es':
+if ear == 'es':
     model = open_file('model.onnx')
 else:
     encoder, speller = open_file('encoder.onnx'), open_file('speller.onnx')

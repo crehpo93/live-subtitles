@@ -9,7 +9,9 @@ import check from './language-check.js';
 import { languageScore } from './own-language.js';
 import { fitSpelled, fitSteps } from './learned.js';
 
-const MODEL = 'OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx';
+// Taught further for this app on real conversations (see listener-en-1/CREDITS.md).
+// Phones keep what they downloaded, so a new version needs a new folder name.
+const ENGLISH = 'listener-en-1';
 const RATE = 16000;
 const SIZE = 512;    // transform
 const WINDOW = 400;  // 25 ms
@@ -123,11 +125,8 @@ function traceOf({ texts, ids, sure, at, steps, soonest, fit }) {
 // `other` is the language to leave out.
 export async function loadParakeet(progress_callback, other = 'es') {
   const telling = check[`en-${other}`]; // without one, nothing is left out
-  const part = (model_file_name) => AutoModel.from_pretrained(MODEL, {
-    config: { model_type: 'custom' }, subfolder: '', model_file_name, dtype: 'fp32', device: 'wasm', progress_callback,
-  });
-  const encoder = await part('encoder-model.int8');
-  const speller = await part('decoder_joint-model.int8');
+  const encoder = await nextToTheApp(ENGLISH, 'encoder', progress_callback);
+  const speller = await nextToTheApp(ENGLISH, 'speller', progress_callback);
   const blank = pieces.length - 1;
   const one = new Tensor('int32', Int32Array.of(1), [1]);
   const fresh = () => new Tensor('float32', new Float32Array(640), [1, 1, 640]);
@@ -276,10 +275,10 @@ export async function loadSpanish(progress_callback, other = 'en') {
 }
 
 // French: LinTO's FastConformer (CC BY 4.0), the French relative of the Spanish
-// one, taught by LINAGORA on conversations too. It has a second part that spells,
+// one, taught by LINAGORA on conversations too, and further for this app. It has a second part that spells,
 // as the English one does: on real conversations it gets about a tenth fewer
-// words wrong than the quick half alone. See listener-fr-1/CREDITS.md.
-const FRENCH = 'listener-fr-1';
+// words wrong than the quick half alone. See listener-fr-2/CREDITS.md.
+const FRENCH = 'listener-fr-2';
 
 export async function loadFrench(progress_callback, other = 'es') {
   const telling = check[`fr-${other}`];
