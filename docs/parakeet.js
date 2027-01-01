@@ -7,6 +7,7 @@ import piezas from './parakeet-es-words.js';
 import morceaux from './parakeet-fr-words.js';
 import check from './language-check.js';
 import { languageScore } from './own-language.js';
+import { fitSpelled, fitSteps } from './learned.js';
 
 const MODEL = 'OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx';
 const RATE = 16000;
@@ -96,6 +97,29 @@ export function features(sound) {
   return { data: out, count };
 }
 
+// The speller is asked the same thing several times when words are compared.
+const remembering = (spell) => async (t, state) => {
+  state.asked ??= new Map();
+  if (!state.asked.has(t)) state.asked.set(t, await spell(t, state));
+  return state.asked.get(t);
+};
+
+// Each listener leaves a trace of its latest writing, so that a word it was not
+// sure of can be compared with others (see learned.js): the pieces, how sure it
+// was of each, and how well other pieces fit between two of them. `at` holds the
+// moment of each piece; `soonest` is how soon after a piece the next may come.
+const MARK = /^▁?[.,?!;:…]+$/;
+function traceOf({ texts, ids, sure, at, steps, soonest, fit }) {
+  return {
+    pieces: ids.map((id, i) => ({ text: texts[id], sure: sure[i] })),
+    fit: (first, end, others) => {
+      const from = Math.min(first ? at[first - 1] + soonest : 0, at[first]);
+      const to = Math.min(steps, Math.max(from + 1, end < ids.length ? at[end] : at[end - 1] + 6));
+      return fit(first, others ?? ids.slice(first, end).filter((id) => !MARK.test(texts[id])), from, to);
+    },
+  };
+}
+
 // `other` is the language to leave out.
 export async function loadParakeet(progress_callback, other = 'es') {
   const telling = check[`en-${other}`]; // without one, nothing is left out
@@ -134,28 +158,32 @@ export async function loadParakeet(progress_callback, other = 'es') {
     }
     const sure = [];
     let text = '';
-    let last = blank;
-    let [a, b] = [fresh(), fresh()];
+    let state = { last: blank, a: fresh(), b: fresh() };
     const ends = []; // when each sentence ended, in seconds
+    const [ids, at, states] = [[], [], []];
+    const spell = remembering(async (t, state) => {
+      const next = await speller({
+        encoder_outputs: new Tensor('float32', Float32Array.from({ length: width }, (_, i) => outputs.data[i * steps + t]), [1, width, 1]),
+        targets: new Tensor('int32', Int32Array.of(state.last), [1, 1]),
+        target_length: one,
+        input_states_1: state.a,
+        input_states_2: state.b,
+      });
+      return { scores: next.outputs.data, next: (piece) => ({ last: piece, a: next.output_states_1, b: next.output_states_2 }) };
+    });
     // At each moment the speller gives the next piece, and how far ahead to listen next.
     for (let t = 0, here = 0; t < steps;) {
-      const moment = Float32Array.from({ length: width }, (_, i) => outputs.data[i * steps + t]);
-      const next = await speller({
-        encoder_outputs: new Tensor('float32', moment, [1, width, 1]),
-        targets: new Tensor('int32', Int32Array.of(last), [1, 1]),
-        target_length: one,
-        input_states_1: a,
-        input_states_2: b,
-      });
-      const scores = next.outputs.data;
+      const { scores, next } = await spell(t, state);
       const piece = largest(scores, 0, blank + 1);
       let ahead = largest(scores, blank + 1, scores.length) - blank - 1;
       if (piece !== blank) {
         sure.push(logSure(scores, piece));
         text += pieces[piece];
         if (/[.?!]$/.test(pieces[piece])) ends.push(t * STEP);
-        last = piece;
-        [a, b] = [next.output_states_1, next.output_states_2];
+        ids.push(piece);
+        at.push(t);
+        states.push(state);
+        state = next(piece);
         here++;
       }
       if (!ahead && (piece === blank || here >= 10)) ahead = 1;
@@ -163,11 +191,14 @@ export async function loadParakeet(progress_callback, other = 'es') {
       t += ahead;
     }
     run.ends = ends;
+    run.trace = traceOf({ texts: pieces, ids, sure, at, steps, soonest: 1,
+      fit: (first, others, from, to) => fitSpelled({ spell, blank, jumps: true }, states[first], others, from, to) });
     if (telling) run.score = languageScore(telling, signals, sure, sound.length / RATE);
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+/g, ' ').trim();
   };
   run.th = telling?.th;
   run.after = telling?.after;
+  run.texts = pieces;
   return run;
 }
 
@@ -210,6 +241,7 @@ export async function loadSpanish(progress_callback, other = 'en') {
     const ends = [];
     const signals = new Float32Array(width);
     const sure = [];
+    const [ids, at] = [[], []];
     for (let t = 0; t < steps; t++) {
       let best = 0;
       let middle = 0;
@@ -222,11 +254,15 @@ export async function loadSpanish(progress_callback, other = 'en') {
       if (best !== last && best !== blank) {
         sure.push(scores[t * width + best]);
         text += piezas[best];
+        ids.push(best);
+        at.push(t);
         if (/[.?!]$/.test(piezas[best])) ends.push(t * STEP);
       }
       last = best;
     }
     run.ends = ends;
+    run.trace = traceOf({ texts: piezas, ids, sure, at, steps, soonest: 1,
+      fit: async (first, others, from, to) => fitSteps({ scores, width, blank }, others, from, to) });
     if (!logs) for (let k = 0; k < width; k++) signals[k] = Math.log(signals[k] + 1e-4);
     if (telling) run.score = languageScore(telling, signals, sure, sound.length / RATE);
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+([.,?!])/g, '$1').replace(/\s+/g, ' ').trim();
@@ -235,6 +271,7 @@ export async function loadSpanish(progress_callback, other = 'en') {
   run.after = telling?.after;
   run.words = telling?.words;
   run.wordsTell = other === 'en';
+  run.texts = piezas;
   return run;
 }
 
@@ -264,14 +301,17 @@ export async function loadFrench(progress_callback, other = 'es') {
     const sure = [];
     const ends = [];
     let text = '';
-    let last = blank;
-    let h = new Tensor('float32', new Float32Array(640), [1, 1, 640]);
-    let c = h;
-    for (let t = 0; t < steps; t++) {
+    const [ids, at, states] = [[], [], []];
+    const nothing = new Tensor('float32', new Float32Array(640), [1, 1, 640]);
+    let state = { last: blank, h: nothing, c: nothing };
+    const spell = remembering(async (t, { last, h, c }) => {
       const moment = new Tensor('float32', Float32Array.from({ length: width }, (_, i) => encoded.data[i * steps + t]), [1, 1, width]);
+      const next = await speller({ last: new Tensor('int64', [BigInt(last)], [1, 1]), moment, h, c });
+      return { scores: next.scores.data, next: (piece) => ({ last: piece, h: next.h2, c: next.c2 }) };
+    });
+    for (let t = 0; t < steps; t++) {
       for (let here = 0; here < MOST_AT_ONCE; here++) {
-        const next = await speller({ last: new Tensor('int64', [BigInt(last)], [1, 1]), moment, h, c });
-        const scores = next.scores.data;
+        const { scores, next } = await spell(t, state);
         let best = 0;
         for (let k = 1; k <= blank; k++) if (scores[k] > scores[best]) best = k;
         if (best === blank) break;
@@ -280,16 +320,21 @@ export async function loadFrench(progress_callback, other = 'es') {
         sure.push(-Math.log(sum));
         text += morceaux[best];
         if (/[.?!]$/.test(morceaux[best])) ends.push(t * STEP);
-        last = best;
-        [h, c] = [next.h2, next.c2];
+        ids.push(best);
+        at.push(t);
+        states.push(state);
+        state = next(best);
       }
     }
     run.ends = ends;
+    run.trace = traceOf({ texts: morceaux, ids, sure, at, steps, soonest: 0,
+      fit: (first, others, from, to) => fitSpelled({ spell, blank }, states[first], others, from, to) });
     if (telling) run.score = languageScore(telling, signals, sure, sound.length / RATE);
     return text.replace(/▁/g, ' ').replace(/<unk>/g, '').replace(/\s+([.,?!])/g, '$1').replace(/\s+/g, ' ').trim();
   };
   run.th = telling?.th;
   run.after = telling?.after;
+  run.texts = morceaux;
   return run;
 }
 

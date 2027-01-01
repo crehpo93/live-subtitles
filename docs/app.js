@@ -9,6 +9,7 @@ import { sizeOf, sizeToGet, fetchWay } from './ways.js';
 import { pack, unpack, asText } from './conversation.js';
 import { Film } from './film.js';
 import { Steady } from './steady.js';
+import { Learned } from './learned.js';
 
 const $ = (id) => document.getElementById(id);
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -381,6 +382,7 @@ function showHeard(data) {
   if (data.type === 'profile') return profileAnswer?.(data);
   if (data.type === 'voice') return showPerson(data);
   if (data.type === 'split') return splitLine(data);
+  if (data.type === 'names') return noticeNames(data.names);
   if (data.type === 'speaking') return showTalking(data);
   if (data.type !== 'heard') return;
   if (!data.final) {
@@ -444,7 +446,7 @@ function loadModel(file, name, whenReady, onMessage = showHeard) {
   const model = new Worker(file, { type: 'module' });
   model.onerror = () => translatorFailed();
   model.onmessage = ({ data }) => {
-    if (data.type === 'worker-ready') model.postMessage({ type: 'load', from: FROM, to: TO, voices: voicesOn, names: usedNames, ignoreOther: store.get('ignore-other', '1') === '1', sound: soundOn() });
+    if (data.type === 'worker-ready') model.postMessage({ type: 'load', from: FROM, to: TO, voices: voicesOn, names: usedNames, ignoreOther: store.get('ignore-other', '1') === '1', sound: soundOn(), learning, known: ownWords.known(usedNames) });
     else if (data.type === 'progress') {
       loaded[name] = data.loaded;
       showProgress();
@@ -1328,6 +1330,7 @@ function setName(name) {
   saveVoices();
   showProfiles();
   worker?.postMessage({ type: 'names', names: usedNames }); // so they are written as given
+  tellWords();
   follow(showNames);
 }
 
@@ -1455,6 +1458,7 @@ async function finishRecording(keep) {
   usedNames = [...usedNames.filter((used) => used !== name), name].slice(-12);
   store.set('people', JSON.stringify(usedNames));
   worker?.postMessage({ type: 'names', names: usedNames });
+  tellWords();
   saveVoices();
   showProfiles();
   $('profile-name').value = '';
@@ -1463,8 +1467,99 @@ async function finishRecording(keep) {
 }
 showProfiles();
 
+// ---------- Names and words the app is told, or notices (see learned.js) ----------
+
+// Only when the page does the listening: Safari's own recognition cannot be told.
+const WORDS_KEY = 'own-words';
+const ownWords = new Learned(store.get(WORDS_KEY, ''));
+let learning = OWN_EARS && store.get('learn', '0') === '1'; // off until someone turns it on
+let correcting = null; // the offer being corrected
+const keepWords = () => store.set(WORDS_KEY, ownWords.pack());
+function tellWords() {
+  ears?.postMessage({ type: 'own-words', learning, known: ownWords.known(usedNames) });
+}
+function noticeNames(heard) {
+  if (!learning) return; // turned off a moment ago
+  ownWords.notice(FROM, heard);
+  keepWords();
+  showWords();
+}
+
+function wordsSay(text, kind = '') {
+  $('words-result').textContent = text;
+  $('words-result').className = kind;
+}
+
+function showWords() {
+  const row = (word, note, ...buttons) => {
+    const item = document.createElement('li');
+    const label = document.createElement('span');
+    label.textContent = word;
+    if (note) label.append(' ', Object.assign(document.createElement('small'), { textContent: note }));
+    item.append(label, ...buttons.map(([text, name, onclick, className = '']) => {
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick, className });
+      button.setAttribute('aria-label', name);
+      return button;
+    }));
+    return item;
+  };
+  const offers = learning ? ownWords.offers(FROM, usedNames) : [];
+  $('words-count').textContent = offers.length ? tr(`${offers.length} to check`, `${offers.length} por revisar`) : ownWords.added.length || '';
+  $('offers-part').hidden = !offers.length;
+  $('offers').replaceChildren(...offers.map((offer) => row(offer.word, tr(`${offer.times} times`, `${offer.times} veces`),
+    [tr('Correct', 'Corregir'), tr(`Correct ${offer.word}`, `Corregir ${offer.word}`), () => {
+      correcting = offer;
+      $('word').value = offer.word;
+      $('word').focus();
+      wordsSay(tr(`Write what “${offer.word}” really is, then tap Add.`, `Escribe qué es en realidad «${offer.word}» y toca Añadir.`));
+    }],
+    [tr('Add', 'Añadir'), tr(`Add ${offer.word}`, `Añadir ${offer.word}`), () => addWord(offer.word)],
+    [tr('No', 'No'), tr(`Do not offer ${offer.word} again`, `No volver a proponer ${offer.word}`), () => { ownWords.refuse(FROM, offer); wordsChanged(); }, 'no'])));
+  $('added-part').hidden = !ownWords.added.length;
+  $('added').replaceChildren(...ownWords.added.map(({ word }) => row(word, '',
+    [tr('Delete', 'Borrar'), tr(`Delete ${word}`, `Borrar ${word}`), () => { ownWords.remove(word); wordsChanged(); }, 'no'])));
+}
+
+function wordsChanged() {
+  correcting = null;
+  wordsSay('');
+  keepWords();
+  tellWords();
+  showWords();
+}
+
+function addWord(word, offer = null) {
+  if (!ownWords.add(word, offer)) return wordsSay(tr('Write a name or a word of at least three letters.', 'Escribe un nombre o una palabra de al menos tres letras.'), 'problem');
+  wordsChanged();
+  $('word').value = '';
+  wordsSay(tr(`The app will listen for ${word.trim()}.`, `La app estará atenta a ${word.trim()}.`), 'good');
+}
+
+$('words-form').onsubmit = (e) => {
+  e.preventDefault();
+  addWord($('word').value, correcting);
+};
+$('words').onclick = () => {
+  $('settings-sheet').close();
+  $('word').value = '';
+  correcting = null;
+  wordsSay('');
+  showWords();
+  $('words-dialog').showModal();
+};
+$('words-done').onclick = () => $('words-dialog').close();
+$('words-part').hidden = !OWN_EARS;
+$('learn').checked = learning;
+$('learn').onchange = () => {
+  learning = $('learn').checked;
+  store.set('learn', learning ? '1' : '0');
+  if (!learning) ownWords.forgetNoticed();
+  wordsChanged();
+};
+showWords();
+
 // Change this with every update, so people can tell which one they have.
-const VERSION = '30 December 2026, update 22';
+const VERSION = '31 December 2026, update 23';
 const MONTHS = { January: 'enero', February: 'febrero', March: 'marzo', April: 'abril', May: 'mayo', June: 'junio', July: 'julio', August: 'agosto', September: 'septiembre', October: 'octubre', November: 'noviembre', December: 'diciembre' };
 const VERSION_ES = VERSION.replace(/^(\d+) (\w+) (\d+), update (\d+)$/, (all, day, month, year, n) => `${day} de ${MONTHS[month]} de ${year}, actualización ${n}`);
 for (const place of document.querySelectorAll('.version')) place.textContent = tr(`Version: ${VERSION}`, `Versión: ${VERSION_ES}`);

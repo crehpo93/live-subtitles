@@ -53,6 +53,13 @@ It is free: no account, no key and no paid service.
 - **Like a film:** while listening, one short subtitle at a time, up long enough to read.
   When it stops, the whole conversation is there. Settings can turn film style off.
   A quick answer from someone else shares the screen, with dashes.
+- **Names and words of your own:** in Settings, names, places and words can be added, and the
+  listener compares them with whatever it was not sure of. With "Learn from conversations" on
+  (it starts off), the app also notices names it keeps hearing and offers them there, to be
+  confirmed or corrected. Only names are kept, on the phone: never sound or sentences. It works
+  when the page does the listening, not with Safari's own recognition. How much it helps is in
+  `dev/learning/measured.md`. The lists of usual words come from
+  [wordfreq](https://github.com/rspeer/wordfreq) (Robyn Speer, CC BY-SA 4.0).
 - **Steady subtitles:** while someone speaks, words already on screen are rarely rewritten
   (`docs/steady.js`, measured by `dev/steady.mjs`).
 - **The conversation** stays on the phone for up to 12 hours, so a reload does not lose it,
@@ -73,6 +80,7 @@ It is free: no account, no key and no paid service.
 - `docs/french.js`: the same for French and Spanish
 - `docs/french-english.js`: the same for French and English
 - `docs/own-language.js`: leaves out speech in the other language; see `docs/language-check.md`
+- `docs/learned.js`: names and words of the people using it, and when to put them
 - `docs/spain.js`: Spanish from Spain; the Aragón words are in their own list
 - `docs/sw.js`: keeps a copy of the app so it opens without internet. List every new file there
 - `dev/`: tests and a local test server

@@ -254,30 +254,34 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
 }
 @keyframes pop { from { transform: scale(1.1); opacity: 0; } }
 #name-dialog .inside { padding: 20px 16px 16px; }
-#profiles { flex: 1; height: 50px; text-align: left; padding: 0; display: flex; justify-content: space-between; align-items: center; }
-#profiles::after { content: "›"; color: var(--faint); font-size: 22px; }
-#profiles-count { margin-left: auto; margin-right: 10px; color: var(--grey); }
-#voices-dialog {
+#profiles, .opens { flex: 1; height: 50px; text-align: left; padding: 0; display: flex; justify-content: space-between; align-items: center; }
+#profiles::after, .opens::after { content: "›"; color: var(--faint); font-size: 22px; }
+#profiles-count, .count { margin-left: auto; margin-right: 10px; color: var(--grey); }
+#voices-dialog, #words-dialog {
   width: min(380px, calc(100vw - 32px)); border-radius: 16px; background: #1e1e1e; animation: pop .2s ease-out;
 }
-#voices-dialog .inside { padding: 20px 16px 12px; }
-#voices-dialog h2 { font-size: 17px; margin: 0 0 6px; text-align: center; }
-#voices-dialog p { color: var(--grey); font-size: 13px; margin: 0 0 12px; line-height: 1.35; }
-#profile-list { list-style: none; margin: 0 0 12px; padding: 0; }
-#profile-list li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--line); }
-#profile-list li span { flex: 1; font-weight: 600; }
+:is(#voices-dialog, #words-dialog) .inside { padding: 20px 16px 12px; }
+:is(#voices-dialog, #words-dialog) h2 { font-size: 17px; margin: 0 0 6px; text-align: center; }
+:is(#voices-dialog, #words-dialog) p { color: var(--grey); font-size: 13px; margin: 0 0 12px; line-height: 1.35; }
+#profile-list, #words-dialog ul { list-style: none; margin: 0 0 12px; padding: 0; }
+#profile-list li, #words-dialog li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--line); }
+#profile-list li span, #words-dialog li span { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+#words-dialog li small { color: var(--grey); font-weight: 400; }
+#words-dialog li button { color: var(--blue); font-size: 15px; height: 44px; padding: 0 6px; }
+#words-dialog li button.no { color: var(--red); }
+#words-dialog h3 { font-size: 15px; margin: 16px 0 0; }
 #profile-list li i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
 #profile-list li button { color: var(--red); font-size: 15px; height: 44px; }
-#profile-form { display: flex; flex-direction: column; gap: 8px; }
-#profile-name { height: 40px; border-radius: 9px; border: 1px solid var(--raised); background: #000; padding: 0 10px; outline: none; }
+#profile-form, #words-form { display: flex; flex-direction: column; gap: 8px; }
+#profile-name, #word { height: 40px; border-radius: 9px; border: 1px solid var(--raised); background: #000; padding: 0 10px; outline: none; }
 .record { height: 44px; border-radius: 10px; background: #fff; color: #000; font-weight: 600; width: 100%; }
 .record:disabled { background: var(--raised); color: var(--grey); }
 #voices-dialog .read { color: #fff; font-size: 17px; line-height: 1.4; margin-bottom: 10px; }
 #voices-dialog .read.other { color: var(--grey); font-size: 15px; }
 #profile-stop { margin-top: 6px; }
-#profile-result:empty { display: none; }
-#profile-result.problem { color: #ff9f8f; }
-#profile-result.good { color: #fff; }
+#profile-result:empty, #words-result:empty { display: none; }
+#profile-result.problem, #words-result.problem { color: #ff9f8f; }
+#profile-result.good, #words-result.good { color: #fff; }
 #name-dialog h2 { font-size: 17px; margin: 0 0 4px; overflow-wrap: anywhere; }
 #name-dialog p { color: var(--grey); font-size: 13px; margin: 0 0 14px; }
 #name {
@@ -391,6 +395,13 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
     <div class="row" id="ignore-other-row"><label for="ignore-other" id="ignore-other-label">Leave out Spanish speech</label><input id="ignore-other" type="checkbox" role="switch"></div>
   </div>
   <p class="note" data-es="Nombres muestra quién habla. Toca un nombre para cambiarlo, y toca nombres arriba para seguir solo a esas personas. Si alguien habla en el otro idioma, no sale nada, para no confundir.">Names shows who is speaking. Tap a name to change it, then tap names at the top to follow only those people. If someone speaks the other language, nothing is shown, so it does not confuse.</p>
+  <div id="words-part">
+    <div class="group">
+      <div class="row"><label for="learn" data-es="Aprender de las conversaciones">Learn from conversations</label><input id="learn" type="checkbox" role="switch" aria-describedby="learn-note"></div>
+      <div class="row"><button id="words" class="opens" type="button"><span data-es="Nombres y palabras">Names and words</span><span id="words-count" class="count"></span></button></div>
+    </div>
+    <p class="note" id="learn-note" data-es="La app se fija en los nombres que oye a menudo, los diga quien los diga, y te los propone en Nombres y palabras para que los confirmes o corrijas. Así los oye mejor. Solo guarda nombres, en este móvil: nunca sonido ni frases. Al desactivarlo se borran los que aún no has añadido.">The app notices names it keeps hearing, whoever says them, and offers them in Names and words for you to confirm or correct. Then it hears them better. It keeps only names, on this phone: never sound or sentences. Turning it off erases the ones you have not added.</p>
+  </div>
   <div class="ways in-sheet clouds" role="radiogroup" aria-label="Translation" data-es-label="Traducción"><button type="button" role="radio" data-cloud="off" data-es="En el móvil">On phone</button><button type="button" role="radio" data-cloud="gemini">Gemini</button><button type="button" role="radio" data-cloud="claude">Claude</button></div>
   <div class="group" id="key-group" hidden>
     <div class="row"><input id="cloud-key" class="key cloud-key-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button id="cloud-check" type="button" data-es="Probar">Check</button></div>
@@ -426,6 +437,27 @@ input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20p
     <p id="profile-result" role="status"></p>
   </div>
   <div class="answers"><button type="button" id="voices-done" data-es="Cerrar">Close</button></div>
+</dialog>
+
+<dialog id="words-dialog" aria-labelledby="words-title">
+  <div class="inside">
+    <h2 id="words-title" data-es="Nombres y palabras">Names and words</h2>
+    <p data-es="Nombres de personas, sitios o palabras vuestras que la app oye mal. Se quedan en este móvil.">Names of people, places, or words of your own that the app mishears. They stay on this phone.</p>
+    <form id="words-form">
+      <input id="word" maxlength="30" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Name or word" placeholder="Name or word" data-es-label="Nombre o palabra" data-es-placeholder="Nombre o palabra">
+      <button class="record" data-es="Añadir">Add</button>
+    </form>
+    <p id="words-result" role="status"></p>
+    <div id="offers-part" hidden>
+      <h3 data-es="Oídos en vuestras conversaciones">Heard in your conversations</h3>
+      <ul id="offers"></ul>
+    </div>
+    <div id="added-part" hidden>
+      <h3 data-es="Los que ya conoce">The ones it knows</h3>
+      <ul id="added"></ul>
+    </div>
+  </div>
+  <div class="answers"><button type="button" id="words-done" data-es="Cerrar">Close</button></div>
 </dialog>
 
 <dialog id="name-dialog" aria-labelledby="name-title">
